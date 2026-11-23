@@ -1,9 +1,9 @@
 # The value of AppId uniquely identifies this application.
 # Do not use the same AppId value in installers for other applications.
-app_id: DE47B41F-F9FE-43D5-9243-DB15A080F621
-publisher: LayerTwo Labs
-publisher_url: https://github.com/LayerTwo-Labs/drivechain-frontends
-display_name: BitWindow
+app_id: 5D0E88C1-7A52-4E0B-9C1D-88B1D0E5F088
+publisher: Coinelius
+publisher_url: https://github.com/Coinelius/drivechain-frontends
+display_name: BitWindow Sidepot
 create_desktop_icon: true
 # See: https://jrsoftware.org/ishelp/index.php?topic=setup_defaultdirname
 # install_dir_name: "D:\\HELLO-WORLD"

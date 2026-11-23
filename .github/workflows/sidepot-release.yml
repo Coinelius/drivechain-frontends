@@ -1,0 +1,100 @@
+name: Sidepot release (Windows)
+
+# An unsigned Windows installer of BitWindow with the Sidepot sidechain (slot 88) added, attached to a release
+# of this fork. The build steps follow build.yml's bitwindow row for Windows.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["bitwindow-sidepot-v*"]
+
+permissions:
+  contents: write
+
+env:
+  GO_VERSION: "1.27"
+  FLUTTER_VERSION: "3.47.9"
+
+jobs:
+  windows:
+    # windows-2022 has Inno Setup, which makes the installer.
+    runs-on: windows-2022
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install Fastforge
+        run: dart pub global activate fastforge
+
+      - uses: extractions/setup-just@v4
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      # Freezes the hwi-daemon.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Setup build directory
+        run: |
+          BUILD_DIR="b-windows-bitwindow"
+          rm -rf "$BUILD_DIR"
+          mkdir -p "$BUILD_DIR"
+          cp -r bitwindow scripts sail_ui sidechain_core drivechain_lints third_party "$BUILD_DIR/"
+          # BitWindow opens the sidechain apps inside its own window.
+          cp -r thunder bitnames bitassets truthcoin zside photon coinshift "$BUILD_DIR/"
+          cp -r sidechain-orchestrator "$BUILD_DIR/"
+          ./scripts/mirror-go-replace-deps.sh "$BUILD_DIR"
+          mkdir -p "$BUILD_DIR/bitwindow/assets/bin"
+          echo "BUILD_DIR=$BUILD_DIR" >> $GITHUB_ENV
+
+      - name: Install Flutter dependencies
+        run: |
+          cd ${{ env.BUILD_DIR }}/bitwindow
+          ../scripts/sync-path-dep-versions.sh .
+          flutter pub get --enforce-lockfile
+
+      - name: Build app
+        run: |
+          set -e
+          cd ${{ env.BUILD_DIR }}
+          export BITWINDOW_VARIANT="standard"
+          ./scripts/build-app.sh Windows bitwindow "" "" "" "" ""
+
+      - name: List build artifacts
+        run: ls -la "${{ env.BUILD_DIR }}/bitwindow/release/"
+
+      - name: Name the installer and hash it
+        run: |
+          cd "${{ env.BUILD_DIR }}/bitwindow/release"
+          mv ./*.exe "BitWindow-Sidepot-${GITHUB_REF_NAME#bitwindow-sidepot-}-windows-setup-unsigned.exe"
+          sha256sum ./*.exe | tee SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: bitwindow-sidepot-windows
+          if-no-files-found: error
+          path: |
+            ${{ env.BUILD_DIR }}/bitwindow/release/*.exe
+            ${{ env.BUILD_DIR }}/bitwindow/release/SHA256SUMS.txt
+
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "${{ env.BUILD_DIR }}/bitwindow/release"
+          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --draft --title "$GITHUB_REF_NAME" --notes ""
+          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber ./*.exe SHA256SUMS.txt
