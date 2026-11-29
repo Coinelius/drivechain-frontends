@@ -9501,6 +9501,7 @@ class TransactionEntry extends $pb.GeneratedMessage {
     SidechainDeposit? sidechainDeposit,
     $core.int? blockHeight,
     $core.bool? abandoned,
+    $core.int? maturityConfirmations,
   }) {
     final result = TransactionEntry._();
     if (txid != null) result.txid = txid;
@@ -9521,6 +9522,7 @@ class TransactionEntry extends $pb.GeneratedMessage {
     if (sidechainDeposit != null) result.sidechainDeposit = sidechainDeposit;
     if (blockHeight != null) result.blockHeight = blockHeight;
     if (abandoned != null) result.abandoned = abandoned;
+    if (maturityConfirmations != null) result.maturityConfirmations = maturityConfirmations;
     return result;
   }
 
@@ -9554,6 +9556,7 @@ class TransactionEntry extends $pb.GeneratedMessage {
     ..aOM<SidechainDeposit>(16, _omitFieldNames ? '' : 'sidechainDeposit', subBuilder: SidechainDeposit.$_createMessage)
     ..aI(17, _omitFieldNames ? '' : 'blockHeight', fieldType: $pb.PbFieldType.OU3)
     ..aOB(18, _omitFieldNames ? '' : 'abandoned')
+    ..aI(19, _omitFieldNames ? '' : 'maturityConfirmations', fieldType: $pb.PbFieldType.OU3)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -9746,6 +9749,16 @@ class TransactionEntry extends $pb.GeneratedMessage {
   $core.bool hasAbandoned() => $_has(17);
   @$pb.TagNumber(18)
   void clearAbandoned() => $_clearField(18);
+
+  /// Confirmations at which this wallet can spend an immature coinbase output. 0 for every other entry.
+  @$pb.TagNumber(19)
+  $core.int get maturityConfirmations => $_getIZ(18);
+  @$pb.TagNumber(19)
+  set maturityConfirmations($core.int value) => $_setUnsignedInt32(18, value);
+  @$pb.TagNumber(19)
+  $core.bool hasMaturityConfirmations() => $_has(18);
+  @$pb.TagNumber(19)
+  void clearMaturityConfirmations() => $_clearField(19);
 }
 
 /// BmmBid names the BMM request one wallet transaction carries.

@@ -1291,6 +1291,8 @@ func (h *WalletHandler) transactionEntries(ctx context.Context, walletID string,
 			ReplacedByTxid: tx.Replaced(),
 			Abandoned:      tx.Abandoned,
 			WalletId:       walletID,
+
+			MaturityConfirmations: uint32(tx.MaturityConfirmations),
 		}
 	})
 
