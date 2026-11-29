@@ -1213,7 +1213,9 @@ class _CoinNewsArticlePanelState extends State<CoinNewsArticlePanel> {
     List<Comment>? comments;
     String? error;
     try {
-      comments = await api.misc.listComments(_itemId);
+      final response = await api.misc.listComments(_itemId);
+      comments = response.comments;
+      error = response.indexerError.isEmpty ? null : errorText('could not list comments: ${response.indexerError}');
     } catch (e) {
       error = errorText(e);
     }

@@ -1357,7 +1357,7 @@ class NewsFeeEstimate {
 abstract class MiscAPI {
   /// Lists the newest 1000 OP_RETURNs that match the request.
   Future<List<OPReturn>> listOPReturns(ListOPReturnRequest request);
-  Future<List<CoinNews>> listCoinNews();
+  Future<ListCoinNewsResponse> listCoinNews();
 
   /// Lists the topics that the user subscribes to.
   Future<List<Topic>> listTopics();
@@ -1402,7 +1402,7 @@ abstract class MiscAPI {
     int? feeSatPerVbyte,
     int? feeSats,
   });
-  Future<List<Comment>> listComments(String itemId);
+  Future<ListCommentsResponse> listComments(String itemId);
   Future<TimestampFileResponse> timestampFile(String filename, List<int> fileData);
   Future<List<FileTimestamp>> listTimestamps();
   Future<VerifyTimestampResponse> verifyTimestamp(List<int> fileData, String filename);
@@ -1543,10 +1543,9 @@ class _MiscAPILive implements MiscAPI {
   }
 
   @override
-  Future<List<Comment>> listComments(String itemId) async {
+  Future<ListCommentsResponse> listComments(String itemId) async {
     try {
-      final response = await _client.listComments(ListCommentsRequest()..itemId = itemId);
-      return response.comments;
+      return await _client.listComments(ListCommentsRequest()..itemId = itemId);
     } catch (e) {
       final error = 'could not list comments: ${extractConnectException(e)}';
       throw BitwindowException(error);
@@ -1570,10 +1569,9 @@ class _MiscAPILive implements MiscAPI {
   }
 
   @override
-  Future<List<CoinNews>> listCoinNews() async {
+  Future<ListCoinNewsResponse> listCoinNews() async {
     try {
-      final response = await _client.listCoinNews(ListCoinNewsRequest());
-      return response.coinNews;
+      return await _client.listCoinNews(ListCoinNewsRequest());
     } catch (e) {
       final error = 'could not list coin news: ${extractConnectException(e)}';
       throw BitwindowException(error);
