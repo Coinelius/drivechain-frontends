@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:bitwindow/providers/regtest_mining_provider.dart';
+import 'package:bitwindow/providers/regtest_truthcoin_bot.dart';
 import 'package:connectrpc/connect.dart' show Code, ConnectException;
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
@@ -37,6 +38,10 @@ enum RegtestScript {
     'CoinShift: Swap Round Trip',
     'Offer, reserve, pay from the BTC guest, prove, wait until the swap is final, '
         'then sweep the BTC with the exported descriptor.',
+  ),
+  truthcoinActivity(
+    'Truthcoin Activity',
+    'Activate Truthcoin (slot 13) and deposit 0.21 ECX, then create markets, trade and vote until you press Cancel.',
   );
 
   const RegtestScript(this.title, this.description);
@@ -75,6 +80,12 @@ class RegtestChain {
     title: 'CoinShift',
     slot: 15,
     binary: BinaryType.BINARY_TYPE_COINSHIFT,
+  );
+  static const truthcoin = RegtestChain(
+    name: 'truthcoin',
+    title: 'Truthcoin',
+    slot: 13,
+    binary: BinaryType.BINARY_TYPE_TRUTHCOIN,
   );
 }
 
@@ -142,6 +153,9 @@ abstract class RegtestScriptsBackend {
   Future<SwapTxResult> proveSwapPayment(String resId, String btcTxid);
   Future<SwapReservation?> swapReservation(String resId);
   Future<SwapGuestTxResult> sweepToBtcGuest(String offerId);
+
+  /// Calls one RPC method of the Truthcoin node.
+  Future<dynamic> truthcoin(String method, [List<dynamic>? params]);
 }
 
 class _Cancelled implements Exception {}
@@ -183,6 +197,7 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
     RegtestScriptsBackend? backend,
     RegtestMiningProvider? miner,
     Future<void> Function(Duration)? sleep,
+    this.random,
   }) : _api = backend ?? LiveRegtestScriptsBackend(),
        _minerOverride = miner,
        _sleep = sleep ?? Future.delayed;
@@ -190,6 +205,7 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
   final RegtestScriptsBackend _api;
   final RegtestMiningProvider? _minerOverride;
   final Future<void> Function(Duration) _sleep;
+  final Random? random;
 
   RegtestMiningProvider get _miner => _minerOverride ?? GetIt.I.get<RegtestMiningProvider>();
 
@@ -234,6 +250,8 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
           await _btcGuestReorg();
         case RegtestScript.coinShiftSwapRoundTrip:
           await _coinShiftSwapRoundTrip();
+        case RegtestScript.truthcoinActivity:
+          await _truthcoinActivity();
       }
       _finish(generation, script, ScriptStatus.done, '${script.title}: done');
     } on _Cancelled {
@@ -367,6 +385,63 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
     final title = chain.title;
     final follow = chain == RegtestChain.coinshift && await _startGuest();
     _check();
+    await _startChain(chain);
+
+    _check();
+    await _deposit(chain);
+
+    _check();
+    const need = withdrawSats + withdrawMainFeeSats + withdrawSideFeeSats;
+    await _mine(maturityBlocks);
+    _log('Mined $maturityBlocks blocks so the deposit matures');
+    await _bmmUntil(chain, (b) => b.availableSats >= need, 'make ${_btc(need)} ECX spendable');
+
+    _check();
+    final walletId = await _api.walletId();
+    final main = await _api.mainAddress(walletId);
+    final known = await _api.bundles(chain.slot);
+    await _api.withdraw(chain, main, withdrawSats);
+    _log('Requested a withdrawal of ${_btc(withdrawSats)} ECX to $main');
+    await _waitForBundle(chain);
+    _log('$title built a withdrawal bundle');
+
+    await _payout(chain, known);
+    _log('Withdrawal paid: ${_btc(withdrawSats)} ECX to $main');
+    await _bmm(chain);
+
+    if (follow) {
+      _check();
+      await _followGuest(chain);
+    }
+  }
+
+  /// Funds Truthcoin once, then mines a block and acts in it, until cancelled.
+  Future<void> _truthcoinActivity() async {
+    const chain = RegtestChain.truthcoin;
+    await _startChain(chain);
+
+    _check();
+    if ((await _api.balance(chain)).availableSats < depositSats ~/ 2) {
+      await _deposit(chain);
+      _check();
+      await _mine(maturityBlocks);
+      _log('Mined $maturityBlocks blocks so the deposit matures');
+      await _bmmUntil(chain, (b) => b.availableSats >= depositSats ~/ 2, 'make the deposit spendable');
+    }
+
+    final bot = TruthcoinBot(rpc: _api.truthcoin, report: _log, random: random);
+    _log('Truthcoin activity runs until you press Cancel');
+    for (;;) {
+      _check();
+      await bot.tick();
+      await _bmm(chain);
+      await _sleep(const Duration(seconds: 2));
+    }
+  }
+
+  /// Starts the node, activates its slot and mines its first block.
+  Future<void> _startChain(RegtestChain chain) async {
+    final title = chain.title;
     try {
       await _api.stopAutoBmm(chain);
     } catch (_) {
@@ -384,8 +459,11 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
     await _waitForNode(chain);
     await _bmm(chain);
     _log('$title is at height ${await _api.sidechainHeight(chain)}');
+  }
 
-    _check();
+  /// Deposits from the mainchain wallet and BMMs until the chain credits it.
+  Future<void> _deposit(RegtestChain chain) async {
+    final title = chain.title;
     final before = await _api.balance(chain);
     final walletId = await _api.walletId();
     final side = await _api.sideAddress(chain);
@@ -402,29 +480,6 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
     }
     await _bmmUntil(chain, (b) => b.totalSats >= before.totalSats + depositSats, 'credit the deposit');
     _log('$title credited the deposit');
-
-    _check();
-    const need = withdrawSats + withdrawMainFeeSats + withdrawSideFeeSats;
-    await _mine(maturityBlocks);
-    _log('Mined $maturityBlocks blocks so the deposit matures');
-    await _bmmUntil(chain, (b) => b.availableSats >= need, 'make ${_btc(need)} ECX spendable');
-
-    _check();
-    final main = await _api.mainAddress(walletId);
-    final known = await _api.bundles(chain.slot);
-    await _api.withdraw(chain, main, withdrawSats);
-    _log('Requested a withdrawal of ${_btc(withdrawSats)} ECX to $main');
-    await _waitForBundle(chain);
-    _log('$title built a withdrawal bundle');
-
-    await _payout(chain, known);
-    _log('Withdrawal paid: ${_btc(withdrawSats)} ECX to $main');
-    await _bmm(chain);
-
-    if (follow) {
-      _check();
-      await _followGuest(chain);
-    }
   }
 
   /// Starts the BTC guest and tops it up to [guestInitialBlocks]; false when this install runs none.
@@ -791,6 +846,7 @@ class LiveRegtestScriptsBackend implements RegtestScriptsBackend {
 
   SidechainRPC _rpc(RegtestChain chain) => switch (chain.binary) {
     BinaryType.BINARY_TYPE_THUNDER => GetIt.I.get<ThunderRPC>(),
+    BinaryType.BINARY_TYPE_TRUTHCOIN => GetIt.I.get<TruthcoinRPC>(),
     _ => GetIt.I.get<CoinShiftRPC>(),
   };
 
@@ -973,4 +1029,8 @@ class LiveRegtestScriptsBackend implements RegtestScriptsBackend {
 
   @override
   Future<SwapGuestTxResult> sweepToBtcGuest(String offerId) => _coinShift.sweepToBtcGuest(offerId);
+
+  @override
+  Future<dynamic> truthcoin(String method, [List<dynamic>? params]) =>
+      GetIt.I.get<TruthcoinRPC>().callRAW(method, params);
 }
