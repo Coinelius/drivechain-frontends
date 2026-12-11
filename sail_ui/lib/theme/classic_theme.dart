@@ -90,6 +90,7 @@ const SailChrome classicChrome = SailChrome(
   borderedButtons: true,
   folderTabs: true,
   navIndicator: _highlight,
+  navTabOutline: Color(0xffD0D0D0),
   tableSelection: _highlightLight,
   density: SailDensity.compact,
 );

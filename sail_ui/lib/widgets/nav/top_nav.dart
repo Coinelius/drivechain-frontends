@@ -94,7 +94,7 @@ class _TopNavState extends State<TopNav> {
                                     if (entry.value.separatorBefore)
                                       SizedBox(
                                         height: theme.chrome.density.topNavFontSize + 10,
-                                        child: VerticalDivider(width: 1, thickness: 1, color: theme.colors.divider),
+                                        child: VerticalDivider(width: 1, thickness: 1, color: theme.colors.border),
                                       ),
                                     QtTab(
                                       label: entry.value.label,
@@ -380,7 +380,7 @@ double qtTabHeight(BuildContext context) {
   return height;
 }
 
-/// A top nav tab: an icon and a label. The active tab sits in a rounded box.
+/// A top nav tab: an icon and a label in a faint rounded outline. The active tab's box is highlighted.
 class QtTab extends StatefulWidget {
   final String? label;
   final SailSVGAsset? icon;
@@ -410,6 +410,7 @@ class _QtTabState extends State<QtTab> {
     final enabled = widget.onTap != null;
     final color = widget.active || (isHovered && enabled) ? theme.colors.activeNavText : theme.colors.inactiveNavText;
     final fontSize = theme.chrome.density.topNavFontSize;
+    final outline = theme.chrome.navTabOutline ?? theme.colors.border;
 
     final tab = SelectionContainer.disabled(
       child: MouseRegion(
@@ -424,7 +425,11 @@ class _QtTabState extends State<QtTab> {
             decoration: BoxDecoration(
               color: widget.active ? theme.chrome.tableSelection ?? theme.colors.backgroundSecondary : null,
               border: Border.all(
-                color: widget.active ? theme.chrome.navIndicator ?? theme.colors.primary : Colors.transparent,
+                color: widget.active
+                    ? theme.chrome.navIndicator ?? theme.colors.primary
+                    : isHovered && enabled
+                    ? Color.lerp(outline, theme.colors.text, 0.2)!
+                    : outline,
               ),
               borderRadius: BorderRadius.circular(6),
             ),
