@@ -336,6 +336,7 @@ List<HostedTab> hostedTabs(SidechainModule module) {
     for (final (n, tab) in module.tabs.indexed)
       HostedTab(
         label: taken.contains(tab.label) ? tab.commandLabel ?? '${module.chain.name} ${tab.label}' : tab.label,
+        icon: tab.icon,
         group: [index.chainTab(n)],
         chainTab: true,
       ),

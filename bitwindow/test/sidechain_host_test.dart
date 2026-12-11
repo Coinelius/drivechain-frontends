@@ -89,7 +89,16 @@ List<String> _textsInOrder(WidgetTester tester, List<String> labels) {
 }
 
 void main() {
-  const thunderTabs = ['Parent Chain', 'Explorer', 'BMM', 'Overview', 'Console', 'Settings', 'Withdrawal Explorer'];
+  const thunderTabs = [
+    'Parent Chain',
+    'Explorer',
+    'BMM',
+    'Overview',
+    'Throughput',
+    'Console',
+    'Settings',
+    'Withdrawal Explorer',
+  ];
   const bitAssetsTabs = [
     'Parent Chain',
     'Explorer',
@@ -168,7 +177,10 @@ void main() {
       'the big tabs are the fixed sidechain tabs, the chain tabs, then Parent Chain, each fixed tab with an icon',
       () {
         final thunderTabs = hostedTabs(ThunderModule());
-        expect([for (final t in thunderTabs) t.label], ['Home', 'Explorer', 'Console', 'Settings', 'Parent Chain']);
+        expect(
+          [for (final t in thunderTabs) t.label],
+          ['Home', 'Explorer', 'Console', 'Settings', 'Throughput', 'Parent Chain'],
+        );
         expect(thunderTabs.every((t) => t.icon != null), isTrue);
         final thunderIndex = ShellTabIndex.of(ThunderModule());
         expect(thunderTabs.last.group, thunderIndex.parentChainTabs);
@@ -458,7 +470,7 @@ void main() {
       for (final menu in ['File', 'View', 'Tools', 'Settings', 'Help']) {
         expect(find.text(menu), findsWidgets, reason: menu);
       }
-      expect(find.byType(QtTab), findsNWidgets(5));
+      expect(find.byType(QtTab), findsNWidgets(6));
       expect(find.byType(SailRowMenuButton), findsNothing, reason: 'the menu bar holds the chain menu');
       expect(find.byKey(const ValueKey('chain_rail_list')), findsNothing);
       expect(find.byKey(const ValueKey('chain_entry_thunder')), findsNothing);
