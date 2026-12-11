@@ -257,6 +257,12 @@ class _DesktopChainView extends StatelessWidget {
             Expanded(child: child),
             ChainStatusBar(
               chain: () => model.chain,
+              leading: [
+                ?model.module.statusBarSegment(
+                  context,
+                  openChainTab: (n) => tabsRouter.setActiveIndex(index.chainTab(n)),
+                ),
+              ],
               onOpenBundles: () {
                 withdrawalExplorerView.value = 0;
                 tabsRouter.setActiveIndex(index.withdrawalExplorer);
