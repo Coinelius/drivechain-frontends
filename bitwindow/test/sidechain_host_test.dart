@@ -123,8 +123,12 @@ final class _NoNetwork extends IOOverrides {
 }
 
 void main() {
-  setUpAll(() => IOOverrides.global = _NoNetwork());
-  tearDownAll(() => IOOverrides.global = null);
+  IOOverrides? outer;
+  setUpAll(() {
+    outer = IOOverrides.current;
+    IOOverrides.global = _NoNetwork();
+  });
+  tearDownAll(() => IOOverrides.global = outer);
 
   const thunderTabs = [
     'Parent Chain',

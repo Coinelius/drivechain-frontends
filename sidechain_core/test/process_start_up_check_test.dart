@@ -89,13 +89,14 @@ void main() {
   }, skip: Platform.isWindows);
 
   test('a drivechaind start returns once the orchestrator port listens', () async {
-    ServerSocket? server;
+    final ServerSocket server;
     try {
       server = await ServerSocket.bind(OrchestratorEndpoint.host, OrchestratorEndpoint.port);
     } on SocketException {
-      // A drivechaind of this machine already serves the port.
+      markTestSkipped('a drivechaind of this machine serves the port; tests never connect to it');
+      return;
     }
-    addTearDown(() => server?.close());
+    addTearDown(server.close);
     final made = manager({});
     final binary = _LocalDrivechaind((await script('sleep 30')).path);
     addTearDown(() => made.kill(binary));
