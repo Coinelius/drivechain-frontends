@@ -1230,6 +1230,11 @@ List<({int id, PageRouteInfo route, TopNavRoute nav})> bitwindowNavTabs({
     route: WalletRoute(),
     nav: const TopNavRoute(label: 'Send/Receive', icon: SailSVGAsset.wallet),
   ),
+  (
+    id: TabIndices.advanced,
+    route: const AdvancedRoute(),
+    nav: const TopNavRoute(label: 'Advanced', icon: SailSVGAsset.shield),
+  ),
   if (drivechain)
     (
       id: TabIndices.sidechains,

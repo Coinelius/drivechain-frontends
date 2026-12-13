@@ -11,6 +11,22 @@
 part of 'router.dart';
 
 /// generated route for
+/// [AdvancedPage]
+class AdvancedRoute extends PageRouteInfo<void> {
+  const AdvancedRoute({List<PageRouteInfo>? children})
+    : super(AdvancedRoute.name, initialChildren: children);
+
+  static const String name = 'AdvancedRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const AdvancedPage();
+    },
+  );
+}
+
+/// generated route for
 /// [CashCheckPage]
 class CashCheckRoute extends PageRouteInfo<void> {
   const CashCheckRoute({List<PageRouteInfo>? children})

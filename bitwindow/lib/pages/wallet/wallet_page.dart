@@ -1,17 +1,9 @@
 import 'dart:convert';
 
 import 'package:auto_route/auto_route.dart';
-import 'package:bitwindow/main.dart';
-import 'package:bitwindow/pages/wallet/bitdrive_page.dart';
-import 'package:bitwindow/pages/wallet/wallet_consolidate.dart';
 import 'package:bitwindow/pages/wallet/psbt_signer_tab.dart';
-import 'package:bitwindow/pages/explorer/block_explorer_dialog.dart';
-import 'package:bitwindow/pages/explorer/load_transaction_dialog.dart';
 import 'package:bitwindow/providers/address_book_provider.dart';
 import 'package:bitwindow/providers/hd_wallet_provider.dart';
-import 'package:bitwindow/pages/wallet/denability_page.dart';
-import 'package:bitwindow/pages/wallet/wallet_hd.dart';
-import 'package:bitwindow/pages/wallet/wallet_multisig_lounge.dart';
 import 'package:bitwindow/pages/wallet/wallet_checks.dart';
 import 'package:bitwindow/pages/wallet/wallet_timestamps.dart';
 import 'package:bitwindow/pages/wallet/wallet_overview.dart';
@@ -128,8 +120,6 @@ class WalletPage extends StatelessWidget {
     _sendViewModel?.selectDraftById(draftId);
   }
 
-  static const String consolidateSubtabLabel = 'Consolidate';
-
   static void setSubtab(int index) {
     tabKey.currentState?.setIndex(index, null);
   }
@@ -141,19 +131,19 @@ class WalletPage extends StatelessWidget {
   @visibleForTesting
   static String? get pendingSubtab => _pendingSubtab;
 
-  /// Opens a tab by label, including an item inside a multi-select tab. A page
-  /// that is not on screen yet opens the tab as it arrives.
+  /// Opens a tab by label. A page that is not on screen yet opens the tab as
+  /// it arrives.
   static void openSubtab(String label) {
     final state = tabKey.currentState;
     if (state == null) {
       _pendingSubtab = label;
       return;
     }
-    final found = walletTabIndexForLabel(state.widget.tabs, label);
-    if (found == null) {
+    final index = state.widget.tabs.indexWhere((tab) => tab.label == label);
+    if (index < 0) {
       return;
     }
-    state.setIndex(found.index, found.subLabel);
+    state.setIndex(index, null);
   }
 
   @override
@@ -207,52 +197,9 @@ class WalletPage extends StatelessWidget {
                   label: 'Timestamps',
                   child: NoWalletGate(child: TimestampsTab()),
                 ),
-                MultiSelectTabItem(
-                  title: 'Tools',
-                  items: [
-                    TabItem(
-                      label: 'Deniability',
-                      child: NoWalletGate(
-                        child: DeniabilityTab(
-                          newWindowButton: SubWindowTypes.deniability,
-                        ),
-                      ),
-                      onTap: () {
-                        transactionProvider.fetch();
-                      },
-                    ),
-                    TabItem(
-                      label: consolidateSubtabLabel,
-                      child: const NoWalletGate(child: ConsolidateTab()),
-                      onTap: () {
-                        transactionProvider.fetch();
-                      },
-                    ),
-                    TabItem(
-                      label: 'HD Wallet Explorer',
-                      child: NoWalletGate(child: HDWalletTab()),
-                    ),
-                    TabItem(
-                      label: 'BitDrive',
-                      child: NoWalletGate(child: BitDriveTab()),
-                    ),
-                    TabItem(
-                      label: 'Multisig Lounge',
-                      child: NoWalletGate(child: MultisigLoungeTab()),
-                    ),
-                    TabItem(
-                      label: 'Decode Transaction',
-                      child: const NoWalletGate(child: LoadTransactionDialog()),
-                    ),
-                    TabItem(
-                      label: 'PSBT Signer',
-                      child: const NoWalletGate(child: PsbtSignerTab()),
-                    ),
-                    TabItem(
-                      label: 'Block Explorer',
-                      child: const NoWalletGate(child: BlockExplorerDialog()),
-                    ),
-                  ],
+                const SingleTabItem(
+                  label: 'PSBT Signer',
+                  child: NoWalletGate(child: PsbtSignerTab()),
                 ),
               ];
 
@@ -450,32 +397,6 @@ class DetailRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Where a label sits in the wallet tab bar. [subLabel] is set when the label
-/// names an item inside a multi-select tab.
-class WalletTabLocation {
-  final int index;
-  final String? subLabel;
-
-  const WalletTabLocation(this.index, this.subLabel);
-}
-
-/// Finds [label] among [tabs], and inside every multi-select tab.
-WalletTabLocation? walletTabIndexForLabel(List<TabItem> tabs, String label) {
-  for (var i = 0; i < tabs.length; i++) {
-    final tab = tabs[i];
-    if (tab is MultiSelectTabItem) {
-      if (tab.items.any((item) => item.label == label)) {
-        return WalletTabLocation(i, label);
-      }
-      continue;
-    }
-    if (tab.label == label) {
-      return WalletTabLocation(i, null);
-    }
-  }
-  return null;
 }
 
 class _FaucetHttpError implements Exception {

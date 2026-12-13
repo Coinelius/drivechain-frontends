@@ -60,6 +60,7 @@ void main() {
       [
         ('Overview', SailSVGAsset.house),
         ('Send/Receive', SailSVGAsset.wallet),
+        ('Advanced', SailSVGAsset.shield),
         ('Sidechains', SailSVGAsset.arrowRightLeft),
         ('Network', SailSVGAsset.iconGlobe),
         ('Tools', SailSVGAsset.iconTools),
@@ -73,6 +74,7 @@ void main() {
       [
         TabIndices.overview,
         TabIndices.wallet,
+        TabIndices.advanced,
         TabIndices.sidechains,
         TabIndices.network,
         TabIndices.tools,
@@ -142,11 +144,20 @@ void main() {
     });
   });
 
-  testWidgets('Tools: Hash Calculator, Merkle Tree, Converter, HD Wallet Explorer, then Learn', (tester) async {
+  testWidgets('Tools: Hash Calculator, Merkle Tree, Converter, HD Wallet Explorer, Decode Transaction, then Learn', (
+    tester,
+  ) async {
     await tester.pumpSailPage(const LearnPage());
     await tester.pump();
 
-    expect(_subtabs(tester), ['Hash Calculator', 'Merkle Tree', 'Converter', 'HD Wallet Explorer', 'Learn']);
+    expect(_subtabs(tester), [
+      'Hash Calculator',
+      'Merkle Tree',
+      'Converter',
+      'HD Wallet Explorer',
+      'Decode Transaction',
+      'Learn',
+    ]);
     expect(find.byType(HashCalculator), findsOneWidget);
   });
 }

@@ -16,6 +16,7 @@ import 'package:bitwindow/pages/sidechain_host_page.dart';
 import 'package:bitwindow/pages/sidechain_activation_management_page.dart';
 import 'package:bitwindow/pages/sidechain_proposal_page.dart';
 import 'package:bitwindow/pages/sidechains_page.dart';
+import 'package:bitwindow/pages/wallet/advanced_page.dart';
 import 'package:bitwindow/pages/wallet/cash_check_page.dart';
 import 'package:bitwindow/pages/wallet/cash_check_success_page.dart';
 import 'package:bitwindow/pages/wallet/check_detail_page.dart';
@@ -71,6 +72,10 @@ class AppRouter extends RootStackRouter {
         AutoRoute(
           path: 'wallet',
           page: WalletRoute.page,
+        ),
+        AutoRoute(
+          path: 'advanced',
+          page: AdvancedRoute.page,
         ),
         AutoRoute(
           path: 'sidechains',

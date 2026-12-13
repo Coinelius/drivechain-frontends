@@ -1,5 +1,6 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:bitwindow/dialogs/merkle_tree_dialog.dart';
+import 'package:bitwindow/pages/explorer/load_transaction_dialog.dart';
 import 'package:bitwindow/pages/wallet/wallet_hd.dart';
 import 'package:bitwindow/providers/content_provider.dart';
 import 'package:bitwindow/widgets/converter_window.dart';
@@ -25,6 +26,7 @@ class LearnPage extends StatelessWidget {
           SingleTabItem(label: 'Merkle Tree', child: MerkleTreeDialog(embedded: true)),
           SingleTabItem(label: 'Converter', child: ConverterWindow()),
           SingleTabItem(label: 'HD Wallet Explorer', child: HDWalletTab()),
+          SingleTabItem(label: 'Decode Transaction', child: LoadTransactionDialog()),
           SingleTabItem(label: learnSubtabLabel, child: LearnArticles()),
         ],
       ),

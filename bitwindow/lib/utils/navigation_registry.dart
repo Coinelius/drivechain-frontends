@@ -16,6 +16,7 @@ class TabIndices {
   static const int console = 5;
   static const int settings = 6;
   static const int regtestScripts = 7;
+  static const int advanced = 8;
 }
 
 // Wallet subtab indices (matches InlineTabBar order in wallet_page.dart)
@@ -26,7 +27,7 @@ class WalletSubtabs {
   static const int utxos = 3;
   static const int checks = 4;
   static const int timestamps = 5;
-  static const int tools = 6;
+  static const int psbtSigner = 6;
 }
 
 final Map<String, NavigationTarget> navigationRegistry = {
@@ -56,8 +57,13 @@ final Map<String, NavigationTarget> navigationRegistry = {
   'wallet_utxos.dart': NavigationTarget(tabIndex: TabIndices.wallet, subtabIndex: WalletSubtabs.utxos),
   'wallet_checks.dart': NavigationTarget(tabIndex: TabIndices.wallet, subtabIndex: WalletSubtabs.checks),
   'wallet_timestamps.dart': NavigationTarget(tabIndex: TabIndices.wallet, subtabIndex: WalletSubtabs.timestamps),
-  'denability_page.dart': NavigationTarget(tabIndex: TabIndices.wallet, subtabIndex: WalletSubtabs.tools),
-  'wallet_hd.dart': NavigationTarget(tabIndex: TabIndices.wallet, subtabIndex: WalletSubtabs.tools),
-  'bitdrive_page.dart': NavigationTarget(tabIndex: TabIndices.wallet, subtabIndex: WalletSubtabs.tools),
-  'wallet_multisig_lounge.dart': NavigationTarget(tabIndex: TabIndices.wallet, subtabIndex: WalletSubtabs.tools),
+  'psbt_signer_tab.dart': NavigationTarget(tabIndex: TabIndices.wallet, subtabIndex: WalletSubtabs.psbtSigner),
+  'wallet_hd.dart': NavigationTarget(tabIndex: TabIndices.tools),
+
+  // Advanced tab
+  'advanced_page.dart': NavigationTarget(tabIndex: TabIndices.advanced),
+  'denability_page.dart': NavigationTarget(tabIndex: TabIndices.advanced),
+  'wallet_consolidate.dart': NavigationTarget(tabIndex: TabIndices.advanced),
+  'wallet_multisig_lounge.dart': NavigationTarget(tabIndex: TabIndices.advanced),
+  'bitdrive_page.dart': NavigationTarget(tabIndex: TabIndices.advanced),
 };
