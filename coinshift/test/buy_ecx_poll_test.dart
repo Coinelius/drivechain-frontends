@@ -230,14 +230,14 @@ void main() {
     );
     expect(swapNextAction(reserved, instr(safe: true)), 'pay now');
     const auto = 'the proof is sent automatically once the payment is in a BTC block CoinShift has';
-    expect(swapNextAction(reserved, instr(paid: paid, guest: 110)), 'paid in $paid: $auto');
+    expect(swapNextAction(reserved, instr(paid: paid, guest: 110)), 'paid in ${'ab' * 32}:0: $auto');
     expect(
       swapNextAction(reserved, instr(paid: paid, guest: 110), regtest: true),
       'paid in $paid: $auto; on regtest, use "Mine 1 BTC block and relay"',
     );
     expect(
       swapNextAction(reserved, instr(paid: paid, guest: 110), manualTip: true),
-      'already paid in $paid: prove',
+      'already paid in ${'ab' * 32}:0: prove',
     );
     expect(
       swapNextAction(reserved, instr(paid: paid, guest: 112)),
