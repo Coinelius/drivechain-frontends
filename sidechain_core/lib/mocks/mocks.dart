@@ -1537,7 +1537,456 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
 
   @override
   Future<String> submitBtcHeaders(List<String> headersHex, {int? feeSats}) async => 'mock_txid_btc_headers';
+
+  SwapParams swapParams = SwapParams.regtest;
+  List<SwapOffer> swapOffers = [];
+  List<SwapReservation> swapReservations = [];
+  List<SwapHistoryEntry> swapHistory = [];
+  SwapBtcBalance swapBtcBalance = const SwapBtcBalance(network: 'regtest');
+  Map<String, SwapPaymentInstructions> paymentInstructions = {};
+  SwapDescriptorExport swapDescriptorExport = mockSwapDescriptorExport;
+
+  /// Per-poll scripts: each read takes the next step, then keeps returning the last.
+  List<List<SwapReservation>> reservationPolls = [];
+  List<List<SwapHistoryEntry>> historyPolls = [];
+  Map<String, List<SwapPaymentInstructions>> instructionPolls = {};
+
+  /// Every swap call as (RPC method, positional params).
+  final List<(String, List<Object?>)> swapCalls = [];
+
+  /// Errors a swap call throws, by RPC method.
+  final Map<String, Object> swapErrors = {};
+
+  int _swapCount = 0;
+
+  int get _btcTip => btcHeaders.isEmpty ? 0 : btcHeaders.last.height;
+
+  void _call(String method, List<Object?> params) {
+    swapCalls.add((method, params));
+    final error = swapErrors[method];
+    if (error != null) throw error;
+  }
+
+  T _poll<T>(List<T> polls, T current) =>
+      polls.isEmpty ? current : (polls.length > 1 ? polls.removeAt(0) : polls.first);
+
+  String _newId(String method) => 'mock_txid_$method:${_swapCount++}';
+
+  void _updateHistory(String id, SwapHistoryEntry Function(SwapHistoryEntry) update) =>
+      swapHistory = [for (final e in swapHistory) e.id == id ? update(e) : e];
+
+  void _requireReservation(String id) {
+    if (!swapReservations.any((r) => r.id == id) && !swapHistory.any((e) => e.id == id)) {
+      throw Exception('unknown reservation id $id');
+    }
+  }
+
+  SwapOffer _offer(String id) =>
+      swapOffers.firstWhere((o) => o.id == id, orElse: () => throw Exception('unknown offer id $id'));
+
+  @override
+  Future<SwapParams> getSwapParams() async {
+    _call('swap_params', []);
+    return swapParams;
+  }
+
+  @override
+  Future<List<SwapOffer>> listSwapOffers() async {
+    _call('swap_offers', []);
+    return swapOffers;
+  }
+
+  @override
+  Future<List<SwapReservation>> listSwapReservations() async {
+    _call('swap_reservations', []);
+    return swapReservations = _poll(reservationPolls, swapReservations);
+  }
+
+  @override
+  Future<SwapReservation?> getSwapReservation(String id) async {
+    _call('swap_reservation', [id]);
+    return swapReservations.where((r) => r.id == id).firstOrNull;
+  }
+
+  @override
+  Future<List<SwapHistoryEntry>> listSwapHistory() async {
+    _call('swap_history', []);
+    return swapHistory = _poll(historyPolls, swapHistory);
+  }
+
+  @override
+  Future<SwapTxResult> createSwapOffer({
+    required int escrowSats,
+    required int btcSats,
+    int? reserveUntil,
+    int? bondSats,
+    int? window,
+    int? minConfs,
+    int? feeSats,
+  }) async {
+    _call('swap_create_offer', [escrowSats, btcSats, reserveUntil, bondSats, window, minConfs, feeSats]);
+    final id = _newId('swap_create_offer');
+    swapOffers = [
+      ...swapOffers,
+      SwapOffer(
+        id: id,
+        maker: mockSwapMaker,
+        escrowSats: escrowSats,
+        terms: SwapTerms(
+          account: mockSwapAccount,
+          btcSats: btcSats,
+          bondSats: bondSats ?? (escrowSats + 99) ~/ 100,
+          window: window ?? swapParams.defaultWindow,
+          minConfs: minConfs ?? swapParams.defaultMinConfs,
+          reserveUntil: reserveUntil ?? _btcTip + swapParams.defaultLifetime,
+        ),
+        mine: true,
+        dustWarning: btcSats < swapParams.dustSats,
+      ),
+    ];
+    return SwapTxResult(txid: id.split(':').first, id: id);
+  }
+
+  @override
+  Future<SwapTxResult> cancelSwapOffer(String id, {int? feeSats}) async {
+    _call('swap_cancel_offer', [id, feeSats]);
+    if (!_offer(id).mine) throw Exception('offer $id is not ours');
+    swapOffers = swapOffers.where((o) => o.id != id).toList();
+    return const SwapTxResult(txid: 'mock_txid_swap_cancel_offer');
+  }
+
+  @override
+  Future<SwapTxResult> modifySwapOffer(
+    String id, {
+    int? btcSats,
+    int? bondSats,
+    int? window,
+    int? minConfs,
+    int? reserveUntil,
+    int? feeSats,
+  }) async {
+    _call('swap_modify_offer', [id, btcSats, bondSats, window, minConfs, reserveUntil, feeSats]);
+    final old = _offer(id);
+    if (!old.mine) throw Exception('offer $id is not ours');
+    final newId = _newId('swap_modify_offer');
+    final modified = SwapOffer(
+      id: newId,
+      maker: old.maker,
+      escrowSats: old.escrowSats,
+      terms: SwapTerms(
+        account: old.terms.account,
+        btcSats: btcSats ?? old.terms.btcSats,
+        bondSats: bondSats ?? old.terms.bondSats,
+        window: window ?? old.terms.window,
+        minConfs: minConfs ?? old.terms.minConfs,
+        reserveUntil: reserveUntil ?? old.terms.reserveUntil,
+      ),
+      nextChild: old.nextChild,
+      mine: true,
+      dustWarning: (btcSats ?? old.terms.btcSats) < swapParams.dustSats,
+    );
+    swapOffers = [for (final o in swapOffers) o.id == id ? modified : o];
+    return SwapTxResult(txid: newId.split(':').first, id: newId);
+  }
+
+  @override
+  Future<SwapTxResult> reserveSwapOffer(
+    String id, {
+    int? payDeadline,
+    int? maxProveFeeSats,
+    int? feeSats,
+    bool? rush,
+    bool? acceptDust,
+  }) async {
+    _call('swap_reserve', [id, payDeadline, maxProveFeeSats, feeSats, rush, acceptDust]);
+    final offer = _offer(id);
+    if (offer.addressInUse) throw Exception('the next address of offer $id is already in use');
+    final resId = _newId('swap_reserve');
+    final deadline = payDeadline ?? _btcTip + offer.terms.window;
+    final roles = {SwapRole.taker, if (offer.mine) SwapRole.maker};
+    swapOffers = swapOffers.where((o) => o.id != id).toList();
+    swapReservations = [
+      ...swapReservations,
+      SwapReservation(
+        id: resId,
+        offerAccount: offer.terms.account.pubkey,
+        maker: offer.maker,
+        payout: 'mock_payout_address',
+        escrowSats: offer.escrowSats,
+        terms: offer.terms,
+        child: offer.nextChild,
+        reservedTip: _btcTip,
+        payDeadline: deadline,
+        timeoutAt: deadline + 1,
+        maxProveFeeSats:
+            maxProveFeeSats ?? [1000, offer.escrowSats, swapParams.maxProveFeeCapSats].reduce((a, b) => a < b ? a : b),
+        state: SwapReservationState.reserved,
+        watchAddress: offer.mine ? mockSwapAddress : null,
+        btcTipL2: _btcTip,
+        btcTipGuest: _btcTip,
+        l2Burials: offer.l2Burials,
+        roles: roles,
+      ),
+    ];
+    swapHistory = [
+      SwapHistoryEntry(
+        id: resId,
+        roles: roles,
+        escrowSats: offer.escrowSats,
+        terms: offer.terms,
+        child: offer.nextChild,
+        reservedTip: _btcTip,
+        payDeadline: deadline,
+        timeoutAt: deadline + 1,
+        status: SwapHistoryStatus.pendingL2,
+        minConfs: offer.terms.minConfs,
+        watchAddress: offer.mine ? mockSwapAddress : null,
+      ),
+      ...swapHistory,
+    ];
+    paymentInstructions[resId] = mockSwapPaymentInstructions(
+      resId,
+      btcSats: offer.terms.btcSats,
+      payDeadline: deadline,
+      btcTip: _btcTip,
+      minConfs: offer.terms.minConfs,
+    );
+    return SwapTxResult(txid: resId.split(':').first, id: resId);
+  }
+
+  @override
+  Future<SwapPaymentInstructions> getSwapPaymentInstructions(String id, {int? realBtcTip, bool? rush}) async {
+    _call('swap_payment_instructions', [id, realBtcTip, rush]);
+    final polls = instructionPolls[id];
+    final current = paymentInstructions[id];
+    if (polls != null && polls.isNotEmpty) {
+      return paymentInstructions[id] = _poll(polls, polls.first);
+    }
+    if (current == null) throw Exception('unknown reservation id $id');
+    return current;
+  }
+
+  void _markPaid(String id, SwapBtcOutPoint paid) {
+    _updateHistory(id, (e) => e.copyWith(paid: paid));
+    final instructions = paymentInstructions[id];
+    if (instructions != null) paymentInstructions[id] = instructions.copyWith(paid: paid);
+  }
+
+  @override
+  Future<void> markSwapPaid(String id, String btcTxid, {int? vout}) async {
+    _call('swap_mark_paid', [id, btcTxid, vout]);
+    _requireReservation(id);
+    _markPaid(id, SwapBtcOutPoint(txid: btcTxid, vout: vout ?? 0));
+  }
+
+  @override
+  Future<SwapTxResult> proveSwapPayment(String id, String btcTxid, {int? vout, int? feeSats}) async {
+    _call('swap_prove', [id, btcTxid, vout, feeSats]);
+    _requireReservation(id);
+    _markPaid(id, SwapBtcOutPoint(txid: btcTxid, vout: vout ?? 0));
+    _updateHistory(id, (e) => e.copyWith(status: SwapHistoryStatus.proving));
+    return SwapTxResult(txid: 'mock_txid_swap_prove', id: id);
+  }
+
+  @override
+  Future<SwapTxResult> reclaimSwap(String id, {SwapReclaimMode? mode, int? reserveUntil, int? feeSats}) async {
+    _call('swap_reclaim', [id, mode?.name, reserveUntil, feeSats]);
+    final reservation = swapReservations.where((r) => r.id == id).firstOrNull;
+    if (reservation == null) throw Exception('reservation $id is not in state (gone, or only in the mempool)');
+    if (!reservation.isMaker) throw Exception('only the maker may reclaim $id');
+    if (!reservation.reclaimable) throw Exception('TimeoutNotReached: timeout_at ${reservation.timeoutAt}');
+    const txid = 'mock_txid_swap_reclaim';
+    swapReservations = swapReservations.where((r) => r.id != id).toList();
+    _updateHistory(id, (e) => e.copyWith(status: SwapHistoryStatus.reclaimed, outcomeTxid: txid));
+    if (mode != SwapReclaimMode.reoffer) return const SwapTxResult(txid: txid);
+    final offerId = '$txid:0';
+    swapOffers = [
+      ...swapOffers,
+      SwapOffer(
+        id: offerId,
+        maker: reservation.maker,
+        escrowSats: reservation.escrowSats,
+        terms: SwapTerms(
+          account: reservation.terms.account,
+          btcSats: reservation.terms.btcSats,
+          bondSats: reservation.terms.bondSats,
+          window: reservation.terms.window,
+          minConfs: reservation.terms.minConfs,
+          reserveUntil: reserveUntil ?? reservation.terms.reserveUntil,
+        ),
+        nextChild: reservation.child + 1,
+        mine: true,
+      ),
+    ];
+    return SwapTxResult(txid: txid, id: offerId);
+  }
+
+  @override
+  Future<SwapBtcBalance> getSwapBtcBalance() async {
+    _call('swap_btc_balance', []);
+    return swapBtcBalance;
+  }
+
+  @override
+  Future<SwapDescriptorExport> exportSwapOfferDescriptor(String id) async {
+    _call('swap_export_offer_descriptor', [id]);
+    return swapDescriptorExport;
+  }
+
+  @override
+  Future<SwapGuestTxResult> payFromBtcGuest(String id, {bool? force}) async {
+    _call('swap_regtest_pay_from_guest', [id, force]);
+    final instructions = paymentInstructions[id];
+    if (instructions == null) throw Exception('unknown reservation id $id');
+    if (!instructions.safeToPay && force != true) throw Exception('not safe to pay: ${instructions.reason}');
+    const txid = 'mock_btc_txid_pay_from_guest';
+    _markPaid(id, const SwapBtcOutPoint(txid: txid, vout: 0));
+    return SwapGuestTxResult(txid: txid, sats: instructions.btcSats);
+  }
+
+  @override
+  Future<SwapGuestTxResult> sweepToBtcGuest(String id) async {
+    _call('swap_regtest_sweep_to_guest', [id]);
+    return SwapGuestTxResult(txid: 'mock_btc_txid_sweep_to_guest', sats: swapBtcBalance.receivedSats);
+  }
 }
+
+const mockSwapMaker = 'mock_maker_address';
+const mockSwapAddress = 'bcrt1pmockswapaddress';
+final mockSwapAccount = SwapAccountKey(pubkey: '02${'11' * 32}', chainCode: '22' * 32);
+
+/// Offer terms with the regtest defaults.
+SwapTerms mockSwapTerms({int btcSats = 50000, int bondSats = 1000, int minConfs = 3, int reserveUntil = 210}) =>
+    SwapTerms(
+      account: mockSwapAccount,
+      btcSats: btcSats,
+      bondSats: bondSats,
+      window: 10,
+      minConfs: minConfs,
+      reserveUntil: reserveUntil,
+    );
+
+/// A reservation in [state]; [confirmations] and [proven] fill its proof.
+SwapReservation mockSwapReservation(
+  String id, {
+  SwapReservationState state = SwapReservationState.reserved,
+  Set<SwapRole> roles = const {SwapRole.taker},
+  int confirmations = 0,
+  bool proven = true,
+  bool late = false,
+  bool reclaimable = false,
+  int payDeadline = 120,
+  int escrowSats = 100000,
+  SwapTerms? terms,
+}) {
+  final t = terms ?? mockSwapTerms();
+  final hasProof = state != SwapReservationState.reserved;
+  return SwapReservation(
+    id: id,
+    offerAccount: t.account.pubkey,
+    maker: mockSwapMaker,
+    payout: 'mock_payout_address',
+    escrowSats: escrowSats,
+    terms: t,
+    reservedTip: payDeadline - t.window,
+    payDeadline: payDeadline,
+    timeoutAt: payDeadline + 1,
+    maxProveFeeSats: 1000,
+    state: state,
+    proof: hasProof
+        ? SwapProofInfo(
+            btcBlock: 'bb' * 32,
+            btcHeight: payDeadline - 7,
+            btcTxid: 'cc' * 32,
+            vout: 1,
+            paidBtcSats: t.btcSats,
+            late: late,
+            proven: proven,
+            confirmations: proven ? confirmations : 0,
+            minConfs: t.minConfs,
+            isFinal: state == SwapReservationState.finalized,
+            amountSats: escrowSats,
+          )
+        : null,
+    reclaimable: reclaimable,
+    watchAddress: roles.contains(SwapRole.maker) ? mockSwapAddress : null,
+    btcTipL2: payDeadline - 10,
+    btcTipGuest: payDeadline - 10,
+    l2Burials: 3,
+    roles: roles,
+  );
+}
+
+/// A history entry with [status].
+SwapHistoryEntry mockSwapHistoryEntry(
+  String id, {
+  SwapHistoryStatus status = SwapHistoryStatus.reserved,
+  Set<SwapRole> roles = const {SwapRole.taker},
+  int? confirmations,
+  bool late = false,
+  SwapBtcOutPoint? paid,
+  String? outcomeTxid,
+  int payDeadline = 120,
+  int escrowSats = 100000,
+  SwapTerms? terms,
+}) {
+  final t = terms ?? mockSwapTerms();
+  return SwapHistoryEntry(
+    id: id,
+    roles: roles,
+    escrowSats: escrowSats,
+    terms: t,
+    reservedTip: payDeadline - t.window,
+    payDeadline: payDeadline,
+    timeoutAt: payDeadline + 1,
+    status: status,
+    confirmations: confirmations,
+    minConfs: t.minConfs,
+    late: late,
+    paid: paid,
+    outcomeTxid: outcomeTxid,
+    watchAddress: roles.contains(SwapRole.maker) ? mockSwapAddress : null,
+  );
+}
+
+/// Payment instructions; the address shows only when [safeToPay].
+SwapPaymentInstructions mockSwapPaymentInstructions(
+  String id, {
+  bool safeToPay = true,
+  String? reason,
+  int btcSats = 50000,
+  int payDeadline = 120,
+  int btcTip = 110,
+  int minConfs = 3,
+  SwapBtcOutPoint? paid,
+}) => SwapPaymentInstructions(
+  id: id,
+  safeToPay: safeToPay,
+  reason: safeToPay ? null : reason,
+  address: safeToPay ? mockSwapAddress : null,
+  btcSats: btcSats,
+  payDeadline: payDeadline,
+  timeoutAt: payDeadline + 1,
+  btcTipL2: btcTip,
+  btcTipGuest: btcTip,
+  blocksLeft: payDeadline - btcTip,
+  minConfs: minConfs,
+  l2Burials: 3,
+  l2BurialsNeeded: 3,
+  paid: paid,
+);
+
+const mockSwapDescriptorExport = SwapDescriptorExport(
+  accountIndex: 0,
+  descriptor: 'tr([1a2b3c4d/86h/1h/1015h/0h]tprvmock/*)#mockchk0',
+  rangeStart: 0,
+  rangeEnd: 1,
+  timestamp: 1765400000,
+  network: 'regtest',
+  addresses: [SwapExportAddress(child: 0, address: mockSwapAddress, id: 'mock_txid_swap_reserve:0', paidSats: 50000)],
+  coreImport: '[{"desc":"tr([1a2b3c4d/86h/1h/1015h/0h]tprvmock/*)#mockchk0","range":[0,1],"timestamp":1765400000,"active":false}]',
+  warning: 'This descriptor holds a private key.',
+);
 
 class MockSyncProvider implements SyncProvider {
   MockSyncProvider() : super();

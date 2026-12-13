@@ -331,6 +331,106 @@ void main() {
     expect(utxos[1].withdrawal, isTrue);
   });
 
+  test('the swap kinds read their value and are never spendable', () {
+    const terms = {
+      'account': {'pubkey': '02aa', 'chain_code': 'bb'},
+      'btc_sats': 50000,
+      'bond_sats': 1000,
+      'window': 10,
+      'min_confs': 3,
+      'reserve_until': 210,
+    };
+    final cases = {
+      'SwapOffer': (
+        {'escrow_sats': 100000, 'terms': terms, 'next_child': 0},
+        100000,
+        UtxoKind.swapOffer,
+      ),
+      'SwapReserved': (
+        {
+          'escrow_sats': 100000,
+          'terms': terms,
+          'child': 0,
+          'payout': 'taker',
+          'reserved_tip': 110,
+          'pay_deadline': 120,
+          'max_prove_fee_sats': 1000,
+        },
+        101000,
+        UtxoKind.swapReserved,
+      ),
+      'SwapProven': (
+        {
+          'amount_sats': 99000,
+          'maker': 'maker',
+          'terms': terms,
+          'child': 0,
+          'res_id': {
+            'Regular': {'txid': 'aa', 'vout': 0},
+          },
+          'reserved_tip': 110,
+          'pay_deadline': 120,
+          'proven_block': 'bb',
+          'proven_height': 113,
+          'payment': {'txid': 'cc', 'vout': 1},
+          'paid_btc_sats': 50000,
+          'late': false,
+          'prove_fee_left_sats': 0,
+        },
+        99000,
+        UtxoKind.swapProven,
+      ),
+    };
+    for (final MapEntry(key: name, value: (content, sats, kind)) in cases.entries) {
+      final utxo = SidechainUTXO.fromJson({
+        'outpoint': outpoint,
+        'output': {
+          'address': 'mine',
+          'content': {name: content},
+        },
+        'spendable': true,
+      });
+      expect(utxo.valueSats, sats, reason: name);
+      expect(utxo.kind, kind, reason: name);
+      expect(utxo.spendable, isFalse, reason: name);
+      expect(utxo.withdrawal, isFalse, reason: name);
+      expect(utxo.type, OutpointType.regular, reason: name);
+    }
+  });
+
+  test('value and withdrawal coins name their kind', () {
+    SidechainUTXO coin(Map<String, dynamic> content) => SidechainUTXO.fromJson({
+      'outpoint': outpoint,
+      'output': {'address': 'mine', 'content': content},
+    });
+    final value = coin({'Value': 7});
+    expect(value.kind, UtxoKind.value);
+    expect(value.spendable, isTrue);
+    final withdrawal = coin({
+      'Withdrawal': {'value_sats': 1, 'main_fee_sats': 2, 'main_address': 'bcrt1q'},
+    });
+    expect(withdrawal.kind, UtxoKind.withdrawal);
+    expect(withdrawal.valueSats, 3);
+  });
+
+  test('an unknown content kind is worth nothing and does not throw', () {
+    final utxos = SidechainUTXO.fromJsonList([
+      {
+        'outpoint': outpoint,
+        'output': {
+          'address': 'mine',
+          'content': {
+            'FutureKind': {'x': 1},
+          },
+        },
+      },
+    ]);
+
+    expect(utxos.single.kind, UtxoKind.unknown);
+    expect(utxos.single.valueSats, 0);
+    expect(utxos.single.spendable, isFalse);
+  });
+
   test('an unknown outpoint kind fails with its name', () {
     expect(
       () => Outpoint.fromJson({

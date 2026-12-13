@@ -138,6 +138,7 @@ export 'models/wallet_metadata.dart';
 export 'models/bitcoin_config_options.dart';
 export 'models/enforcer_config_options.dart';
 export 'models/notification_item.dart';
+export 'models/swap.dart';
 export 'classes/daemon_state.dart';
 export 'classes/rpc_config.dart';
 export 'classes/rpc_connection.dart';

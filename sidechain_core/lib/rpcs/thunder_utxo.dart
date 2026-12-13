@@ -72,6 +72,9 @@ class SidechainUTXO {
 
   final bool spendable;
 
+  /// The output content kind.
+  final UtxoKind kind;
+
   SidechainUTXO({
     required this.outpoint,
     required this.address,
@@ -80,20 +83,22 @@ class SidechainUTXO {
     this.confirmed = true,
     this.withdrawal = false,
     this.spendable = true,
+    this.kind = UtxoKind.value,
   });
 
   factory SidechainUTXO.fromJson(Map<String, dynamic> json) {
     final outpoint = Outpoint.fromJson(json['outpoint'] as Map<String, dynamic>);
     final content = json['output']['content'] as Map<String, dynamic>;
-    final withdrawal = content['Withdrawal'] as Map<String, dynamic>?;
+    final (kind, valueSats) = _contentValue(content);
     return SidechainUTXO(
       outpoint: outpoint.id,
       address: json['output']['address'] as String,
-      valueSats: withdrawal == null ? content['Value'] as int : _withdrawalSats(withdrawal),
+      valueSats: valueSats,
       type: outpoint.type,
       confirmed: json['confirmed'] as bool? ?? true,
-      withdrawal: withdrawal != null,
-      spendable: json['spendable'] as bool? ?? true,
+      withdrawal: kind == UtxoKind.withdrawal,
+      spendable: (kind == UtxoKind.value || kind == UtxoKind.withdrawal) && (json['spendable'] as bool? ?? true),
+      kind: kind,
     );
   }
 
@@ -154,6 +159,29 @@ class BitnamesUTXO extends SidechainUTXO {
 /// The hashes of the BitNames that the coins hold.
 Set<String> ownedBitNames(Iterable<SidechainUTXO> utxos) =>
     utxos.whereType<BitnamesUTXO>().map((utxo) => utxo.bitNameHash).nonNulls.toSet();
+
+/// The content kind of a sidechain output.
+enum UtxoKind { value, withdrawal, swapOffer, swapReserved, swapProven, unknown }
+
+/// The kind and value of an output content; an unknown kind is worth 0.
+(UtxoKind, int) _contentValue(Map<String, dynamic> content) {
+  int sats(Object? v) => v is num ? v.toInt() : 0;
+  final value = content['Value'];
+  if (value != null) return (UtxoKind.value, sats(value));
+  final withdrawal = content['Withdrawal'];
+  if (withdrawal is Map<String, dynamic>) return (UtxoKind.withdrawal, _withdrawalSats(withdrawal));
+  final offer = content['SwapOffer'];
+  if (offer is Map<String, dynamic>) return (UtxoKind.swapOffer, sats(offer['escrow_sats']));
+  final reserved = content['SwapReserved'];
+  if (reserved is Map<String, dynamic>) {
+    final terms = reserved['terms'];
+    final bond = terms is Map<String, dynamic> ? sats(terms['bond_sats']) : 0;
+    return (UtxoKind.swapReserved, sats(reserved['escrow_sats']) + bond);
+  }
+  final proven = content['SwapProven'];
+  if (proven is Map<String, dynamic>) return (UtxoKind.swapProven, sats(proven['amount_sats']));
+  return (UtxoKind.unknown, 0);
+}
 
 /// A withdrawal output locks its value and its mainchain fee, as the orchestrator counts it.
 int _withdrawalSats(Map<String, dynamic> withdrawal) =>

@@ -17,6 +17,7 @@ import 'package:sidechain_core/rpcs/thunder_rpc.dart';
 import 'package:sidechain_core/rpcs/thunder_utxo.dart';
 import 'package:sidechain_core/models/btc_header.dart';
 import 'package:sidechain_core/models/core_transaction.dart';
+import 'package:sidechain_core/models/swap.dart';
 
 /// API to the CoinShift server, a fork of Thunder.
 abstract class CoinShiftRPC extends ThunderRPC {
@@ -36,6 +37,71 @@ abstract class CoinShiftRPC extends ThunderRPC {
 
   /// Submits raw 80-byte headers in one transaction and returns its txid.
   Future<String> submitBtcHeaders(List<String> headersHex, {int? feeSats});
+
+  Future<SwapParams> getSwapParams();
+
+  /// Every unreserved offer.
+  Future<List<SwapOffer>> listSwapOffers();
+
+  /// Every reservation in state.
+  Future<List<SwapReservation>> listSwapReservations();
+
+  Future<SwapReservation?> getSwapReservation(String id);
+
+  /// Every reservation this wallet has seen, newest first.
+  Future<List<SwapHistoryEntry>> listSwapHistory();
+
+  Future<SwapTxResult> createSwapOffer({
+    required int escrowSats,
+    required int btcSats,
+    int? reserveUntil,
+    int? bondSats,
+    int? window,
+    int? minConfs,
+    int? feeSats,
+  });
+
+  Future<SwapTxResult> cancelSwapOffer(String id, {int? feeSats});
+
+  Future<SwapTxResult> modifySwapOffer(
+    String id, {
+    int? btcSats,
+    int? bondSats,
+    int? window,
+    int? minConfs,
+    int? reserveUntil,
+    int? feeSats,
+  });
+
+  /// Reserves an offer; the result id is the reservation id.
+  Future<SwapTxResult> reserveSwapOffer(
+    String id, {
+    int? payDeadline,
+    int? maxProveFeeSats,
+    int? feeSats,
+    bool? rush,
+    bool? acceptDust,
+  });
+
+  /// The only source of a reservation's payment address.
+  Future<SwapPaymentInstructions> getSwapPaymentInstructions(String id, {int? realBtcTip, bool? rush});
+
+  /// Stores the BTC payment; the wallet then relays and proves on its own.
+  Future<void> markSwapPaid(String id, String btcTxid, {int? vout});
+
+  Future<SwapTxResult> proveSwapPayment(String id, String btcTxid, {int? vout, int? feeSats});
+
+  Future<SwapTxResult> reclaimSwap(String id, {SwapReclaimMode? mode, int? reserveUntil, int? feeSats});
+
+  Future<SwapBtcBalance> getSwapBtcBalance();
+
+  Future<SwapDescriptorExport> exportSwapOfferDescriptor(String id);
+
+  /// Regtest: pays the reservation from the BTC guest wallet.
+  Future<SwapGuestTxResult> payFromBtcGuest(String id, {bool? force});
+
+  /// Regtest: sweeps the offer account's BTC into the guest wallet.
+  Future<SwapGuestTxResult> sweepToBtcGuest(String id);
 }
 
 class CoinShiftLive extends CoinShiftRPC {
@@ -252,4 +318,100 @@ class CoinShiftLive extends CoinShiftRPC {
   @override
   Future<String> submitBtcHeaders(List<String> headersHex, {int? feeSats}) async =>
       await callRAW('submit_btc_headers', [headersHex, feeSats]) as String;
+
+  Future<Map<String, dynamic>> _object(String method, List<Object?> params) async =>
+      await callRAW(method, params) as Map<String, dynamic>;
+
+  Future<List<Map<String, dynamic>>> _rows(String method) async =>
+      (await callRAW(method, []) as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+
+  Future<SwapTxResult> _tx(String method, List<Object?> params) async =>
+      SwapTxResult.fromJson(await _object(method, params));
+
+  @override
+  Future<SwapParams> getSwapParams() async => SwapParams.fromJson(await _object('swap_params', []));
+
+  @override
+  Future<List<SwapOffer>> listSwapOffers() async => (await _rows('swap_offers')).map(SwapOffer.fromJson).toList();
+
+  @override
+  Future<List<SwapReservation>> listSwapReservations() async =>
+      (await _rows('swap_reservations')).map(SwapReservation.fromJson).toList();
+
+  @override
+  Future<SwapReservation?> getSwapReservation(String id) async {
+    final json = await callRAW('swap_reservation', [id]);
+    return json == null ? null : SwapReservation.fromJson(json as Map<String, dynamic>);
+  }
+
+  @override
+  Future<List<SwapHistoryEntry>> listSwapHistory() async =>
+      (await _rows('swap_history')).map(SwapHistoryEntry.fromJson).toList();
+
+  @override
+  Future<SwapTxResult> createSwapOffer({
+    required int escrowSats,
+    required int btcSats,
+    int? reserveUntil,
+    int? bondSats,
+    int? window,
+    int? minConfs,
+    int? feeSats,
+  }) => _tx('swap_create_offer', [escrowSats, btcSats, reserveUntil, bondSats, window, minConfs, feeSats]);
+
+  @override
+  Future<SwapTxResult> cancelSwapOffer(String id, {int? feeSats}) => _tx('swap_cancel_offer', [id, feeSats]);
+
+  @override
+  Future<SwapTxResult> modifySwapOffer(
+    String id, {
+    int? btcSats,
+    int? bondSats,
+    int? window,
+    int? minConfs,
+    int? reserveUntil,
+    int? feeSats,
+  }) => _tx('swap_modify_offer', [id, btcSats, bondSats, window, minConfs, reserveUntil, feeSats]);
+
+  @override
+  Future<SwapTxResult> reserveSwapOffer(
+    String id, {
+    int? payDeadline,
+    int? maxProveFeeSats,
+    int? feeSats,
+    bool? rush,
+    bool? acceptDust,
+  }) => _tx('swap_reserve', [id, payDeadline, maxProveFeeSats, feeSats, rush, acceptDust]);
+
+  @override
+  Future<SwapPaymentInstructions> getSwapPaymentInstructions(String id, {int? realBtcTip, bool? rush}) async =>
+      SwapPaymentInstructions.fromJson(await _object('swap_payment_instructions', [id, realBtcTip, rush]));
+
+  @override
+  Future<void> markSwapPaid(String id, String btcTxid, {int? vout}) async {
+    await callRAW('swap_mark_paid', [id, btcTxid, vout]);
+  }
+
+  @override
+  Future<SwapTxResult> proveSwapPayment(String id, String btcTxid, {int? vout, int? feeSats}) =>
+      _tx('swap_prove', [id, btcTxid, vout, feeSats]);
+
+  @override
+  Future<SwapTxResult> reclaimSwap(String id, {SwapReclaimMode? mode, int? reserveUntil, int? feeSats}) =>
+      _tx('swap_reclaim', [id, mode?.name, reserveUntil, feeSats]);
+
+  @override
+  Future<SwapBtcBalance> getSwapBtcBalance() async => SwapBtcBalance.fromJson(await _object('swap_btc_balance', []));
+
+  @override
+  Future<SwapDescriptorExport> exportSwapOfferDescriptor(String id) async =>
+      SwapDescriptorExport.fromJson(await _object('swap_export_offer_descriptor', [id]));
+
+  @override
+  Future<SwapGuestTxResult> payFromBtcGuest(String id, {bool? force}) async =>
+      SwapGuestTxResult.fromJson(await _object('swap_regtest_pay_from_guest', [id, force]));
+
+  @override
+  Future<SwapGuestTxResult> sweepToBtcGuest(String id) async =>
+      SwapGuestTxResult.fromJson(await _object('swap_regtest_sweep_to_guest', [id]));
 }
