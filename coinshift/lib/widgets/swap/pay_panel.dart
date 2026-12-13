@@ -47,6 +47,23 @@ class PayPanel extends StatelessWidget {
             )
           else if (i?.reason != null)
             SailText.secondary13(i!.reason!, color: theme.colors.orange),
+          if ((i?.reason?.startsWith(swapUnknownTipReason) ?? false) || model.realBtcTip != null)
+            SailRow(
+              spacing: SailStyleValues.padding08,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: SailTextField(
+                    label: 'Real BTC tip',
+                    hintText: 'BTC block height',
+                    controller: model.realBtcTipController,
+                    textFieldType: TextFieldType.number,
+                    onSubmitted: (_) => model.setRealBtcTip(),
+                  ),
+                ),
+                SailButton(label: 'Use tip', variant: ButtonVariant.outline, onPressed: () => model.setRealBtcTip()),
+              ],
+            ),
           if (model.instructionsError != null)
             SailText.secondary13(model.instructionsError!, color: theme.colors.error),
           SailText.secondary13(swapPayByLine(row.payDeadline)),

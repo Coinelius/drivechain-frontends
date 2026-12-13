@@ -204,6 +204,10 @@ class BuyEcxViewModel extends BaseViewModel {
   String? instructionsError;
   bool rush = false;
 
+  /// The real BTC tip the user typed, for a node without a BTC node to ask.
+  int? realBtcTip;
+  final realBtcTipController = TextEditingController();
+
   String? failure;
   String? actionError;
   String? actionMessage;
@@ -281,7 +285,7 @@ class BuyEcxViewModel extends BaseViewModel {
       return;
     }
     try {
-      final i = await _rpc.getSwapPaymentInstructions(id, rush: rush);
+      final i = await _rpc.getSwapPaymentInstructions(id, realBtcTip: realBtcTip, rush: rush);
       if (read != _instructionsRead) return;
       instructions = i;
       instructionsError = null;
@@ -319,6 +323,15 @@ class BuyEcxViewModel extends BaseViewModel {
       _prefilledFor = null;
     }
     selectedId = id;
+    notifyListeners();
+    await _readInstructions();
+    notifyListeners();
+  }
+
+  /// Re-reads the instructions with the typed real BTC tip; empty or invalid clears it.
+  Future<void> setRealBtcTip() async {
+    final tip = int.tryParse(realBtcTipController.text.trim());
+    realBtcTip = tip != null && tip >= 0 ? tip : null;
     notifyListeners();
     await _readInstructions();
     notifyListeners();
@@ -405,6 +418,7 @@ class BuyEcxViewModel extends BaseViewModel {
   void dispose() {
     _timer?.cancel();
     txidController.dispose();
+    realBtcTipController.dispose();
     super.dispose();
   }
 }

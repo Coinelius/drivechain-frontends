@@ -24,6 +24,9 @@ const swapPayEarlyText =
     'pay early: there is no grace period, and the maker may reclaim as soon as CoinShift sees the BTC block after the '
     'deadline without your proof';
 
+/// Start of the node's reason when it knows no real BTC tip.
+const swapUnknownTipReason = 'unknown real BTC tip';
+
 /// The deadline line of the Pay panel.
 String swapPayByLine(int payDeadline) =>
     'pay by BTC block $payDeadline, and the proof must be in CoinShift before block ${payDeadline + 1} is: pay early';

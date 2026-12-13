@@ -163,6 +163,7 @@ void main() {
 
       expect(find.text(mockSwapAddress), findsOneWidget);
       expect(find.text('pay now'), findsOneWidget);
+      expect(find.text('Real BTC tip'), findsNothing);
       expect(find.text(swapPayByLine(120)), findsOneWidget);
       expect(
         find.text('pay by BTC block 120, and the proof must be in CoinShift before block 121 is: pay early'),
@@ -188,6 +189,27 @@ void main() {
       expect(_anyAddress, findsNothing);
       expect(find.text('the pay deadline has passed'), findsWidgets);
       expect(find.text(swapPayByLine(111)), findsOneWidget);
+    });
+
+    testWidgets('a node without a BTC node takes the real BTC tip from the user', (tester) async {
+      final rpc = await withReservation();
+      rpc.btcGuestConnected = false;
+      await _pump(tester);
+      await select(tester);
+      expect(_anyAddress, findsNothing);
+      expect(find.text('unknown real BTC tip; configure --btc-rpc-url or enter the tip'), findsWidgets);
+
+      final field = find.descendant(
+        of: find.widgetWithText(SailTextField, 'Real BTC tip'),
+        matching: find.byType(EditableText),
+      );
+      await tester.enterText(field, '110');
+      await tester.tap(find.text('Use tip'));
+      await tester.pumpAndSettle();
+      expect(rpc.swapCalls.where((c) => c.$1 == 'swap_payment_instructions').last.$2, [swapId(9), 110, false]);
+      expect(find.text(mockSwapAddress), findsOneWidget);
+      expect(find.text('pay now'), findsOneWidget);
+      expect(find.text('Real BTC tip'), findsOneWidget);
     });
 
     testWidgets('Save TxID stores the pasted txid and vout', (tester) async {
