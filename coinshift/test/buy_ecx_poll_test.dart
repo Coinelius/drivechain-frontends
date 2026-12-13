@@ -166,6 +166,10 @@ void main() {
         'swap output regular ${'ef' * 32} 0 is not in the UTXO set (spent or unknown)',
         'swap output ${'ef' * 32}:0 is not in the UTXO set (spent or unknown)',
       ),
+      (
+        '[unknown] rpc error -1: offer ${'ef' * 32}:0 is reserved by $_id: wait for the swap to end',
+        'offer ${'ef' * 32}:0 is reserved by $_id: wait for the swap to end',
+      ),
     ]) {
       testWidgets(text, (tester) async {
         final rpc = await setUpSwaps();

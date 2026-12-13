@@ -50,6 +50,9 @@ String swapErrorText(Object error) {
   final s = error
       .toString()
       .replaceFirst(RegExp(r'^Exception: '), '')
+      // The transport's "[unknown] rpc error -1: " says nothing to the user.
+      .replaceFirst(RegExp(r'^\[[a-z_]+\] '), '')
+      .replaceFirst(RegExp(r'^rpc error -?\d+: '), '')
       .replaceAllMapped(RegExp(r'\bregular (\S+) (\d+)\b'), (m) => '${m[1]}:${m[2]}');
   if (s.contains('BlockUnknown') || s.contains('not in CoinShift yet')) {
     return 'BTC block not in CoinShift yet: the wallet relays the headers and proves on its own';
