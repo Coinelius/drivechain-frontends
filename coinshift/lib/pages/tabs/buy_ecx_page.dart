@@ -114,7 +114,7 @@ class _OffersCard extends StatelessWidget {
             SailTableCell(value: swapAmount(o.escrowSats), alignment: Alignment.centerRight),
             SailTableCell(value: swapAmount(o.terms.btcSats), alignment: Alignment.centerRight),
             SailTableCell(value: swapPrice(o.priceBtcPerEcx), alignment: Alignment.centerRight),
-            SailTableCell(value: '${o.bondPercent.toStringAsFixed(1)}%'),
+            SailTableCell(value: swapBondPercent(o.terms.bondSats, o.bondPercent)),
             SailTableCell(value: '${o.terms.window}'),
             SailTableCell(value: '${o.terms.minConfs}'),
           ];

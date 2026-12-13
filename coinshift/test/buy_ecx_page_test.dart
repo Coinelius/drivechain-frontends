@@ -54,6 +54,16 @@ void main() {
     expect(expired.label, 'Expired');
     expect(expired.disabled, isTrue);
     expect(tester.widget<SailButton>(find.byKey(ValueKey('reserve_${swapId(1)}'))).disabled, isFalse);
+
+    await _openReserve(tester, swapId(2));
+    expect(find.text('${swapId(2)} (mine)'), findsOneWidget);
+    expect(find.textContaining(mockSwapMaker), findsNothing);
+  });
+
+  test('a bond that rounds to 0.0% reads <0.1%', () {
+    expect(swapBondPercent(1000, 1), '1.0%');
+    expect(swapBondPercent(1, 0.001), '<0.1%');
+    expect(swapBondPercent(0, 0), '0.0%');
   });
 
   test('Reserve is off for an expired offer', () {
@@ -133,7 +143,7 @@ void main() {
     await _openReserve(tester, swapId(1));
 
     expect(find.text(swapId(1)), findsOneWidget);
-    expect(find.text('other_maker'), findsOneWidget);
+    expect(find.textContaining('other_maker'), findsNothing, reason: 'the dialog never shows an address');
     expect(find.text('reservable until BTC block 210 (100 left)'), findsOneWidget);
     expect(find.text('3 of 3'), findsOneWidget, reason: 'L2 burials');
     expect(find.text(swapAmount(77000)), findsOneWidget, reason: 'available ECX');

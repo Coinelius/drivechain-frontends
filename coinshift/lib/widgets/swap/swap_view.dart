@@ -38,6 +38,10 @@ String swapPrice(double btcPerEcx) => btcPerEcx.toStringAsPrecision(6);
 
 String swapBond(int bondSats, double percent) => '${percent.toStringAsFixed(1)}% ($bondSats sats)';
 
+/// The bond in percent; a bond that rounds to 0.0% reads "<0.1%".
+String swapBondPercent(int bondSats, double percent) =>
+    bondSats > 0 && percent < 0.05 ? '<0.1%' : '${percent.toStringAsFixed(1)}%';
+
 /// A BTC height and the blocks left until it.
 String swapHeightLeft(int height, int? tip) => tip == null ? '$height' : '$height (${max(0, height - tip)} left)';
 
