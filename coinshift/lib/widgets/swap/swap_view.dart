@@ -169,9 +169,8 @@ String _reservedAction(SwapRowView row, SwapPaymentInstructions? i, {required bo
   if (i.safeToPay) return 'pay now';
   final paid = i.paid ?? row.paid;
   if (paid != null) {
-    final guest = manualTip ? null : i.btcTipGuest;
-    if (guest == null) return 'already paid in ${paid.txid}: prove';
-    if (guest > i.btcTipL2) return 'relaying BTC headers for your payment (automatic)';
+    if (manualTip || i.btcTipGuest == null) return 'already paid in ${paid.txid}: prove';
+    // The node cannot say whether the payment is mined yet, so no line claims a relay.
     final line =
         'paid in ${paid.txid}: the proof is sent automatically once the payment is in a BTC block CoinShift has';
     return regtest ? '$line; on regtest, use "Mine 1 BTC block and relay"' : line;

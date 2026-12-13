@@ -223,7 +223,8 @@ void main() {
     );
     expect(
       swapNextAction(reserved, instr(paid: paid, guest: 112)),
-      'relaying BTC headers for your payment (automatic)',
+      'paid in ${'ab' * 32}: $auto',
+      reason: 'the guest is ahead, but the payment may still be only in the BTC mempool',
     );
     expect(swapNextAction(reserved, instr(paid: paid)), 'already paid in ${'ab' * 32}: prove');
     expect(

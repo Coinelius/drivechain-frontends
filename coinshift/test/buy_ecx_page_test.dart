@@ -185,6 +185,25 @@ void main() {
       );
     });
 
+    testWidgets('a paid reservation never claims a relay while the guest is ahead', (tester) async {
+      final rpc = await _setUp(guest: 112);
+      rpc.btcGuestTip = 112;
+      rpc.swapReservations = [mockSwapReservation(swapId(9))];
+      rpc.swapHistory = [mockSwapHistoryEntry(swapId(9), paid: SwapBtcOutPoint(txid: 'cd' * 32, vout: 0))];
+      await _pump(tester);
+      await select(tester);
+      expect(find.text('BTC tip of the guest'), findsOneWidget);
+      expect(find.text('112'), findsOneWidget);
+      expect(find.textContaining('relaying'), findsNothing);
+      expect(
+        find.text(
+          'paid in ${'cd' * 32}: the proof is sent automatically once the payment is in a BTC block CoinShift has; '
+          'on regtest, use "Mine 1 BTC block and relay"',
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('shows the reason and no address when not safe to pay', (tester) async {
       await withReservation(payDeadline: 111);
       await _pump(tester);
