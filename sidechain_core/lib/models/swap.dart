@@ -125,6 +125,19 @@ class SwapOffer {
     addressInUse: _bool(json['address_in_use']),
   );
 
+  SwapOffer copyWith({int? l2Burials}) => SwapOffer(
+    id: id,
+    maker: maker,
+    escrowSats: escrowSats,
+    terms: terms,
+    nextChild: nextChild,
+    mine: mine,
+    state: state,
+    l2Burials: l2Burials ?? this.l2Burials,
+    dustWarning: dustWarning,
+    addressInUse: addressInUse,
+  );
+
   String get shortId => swapShortId(id);
   double get priceBtcPerEcx => terms.priceBtcPerEcx(escrowSats);
   double get bondPercent => terms.bondPercent(escrowSats);
@@ -490,7 +503,7 @@ class SwapHistoryEntry {
   };
 }
 
-enum SwapBtcPaymentState { received, pending, notProven, unknown }
+enum SwapBtcPaymentState { received, pending, notProven, reclaimed, unknown }
 
 /// One BTC payment to one of our offers.
 class SwapBtcPayment {
@@ -525,6 +538,17 @@ class SwapBtcPayment {
     confirmations: _int(json['confirmations']),
     minConfs: _int(json['min_confs']),
     state: _enum(SwapBtcPaymentState.values, json['state'], SwapBtcPaymentState.unknown),
+  );
+
+  SwapBtcPayment copyWith({SwapBtcPaymentState? state}) => SwapBtcPayment(
+    id: id,
+    btcTxid: btcTxid,
+    vout: vout,
+    sats: sats,
+    btcBlock: btcBlock,
+    confirmations: confirmations,
+    minConfs: minConfs,
+    state: state ?? this.state,
   );
 }
 

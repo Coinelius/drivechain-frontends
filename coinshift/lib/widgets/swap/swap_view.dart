@@ -41,9 +41,12 @@ String swapBond(int bondSats, double percent) => '${percent.toStringAsFixed(1)}%
 /// A BTC height and the blocks left until it.
 String swapHeightLeft(int height, int? tip) => tip == null ? '$height' : '$height (${max(0, height - tip)} left)';
 
-/// The text of a failed swap call, with the node's swap errors in words.
+/// The text of a failed swap call, with the node's swap errors in words and its outpoints as `<txid>:<vout>`.
 String swapErrorText(Object error) {
-  final s = error.toString().replaceFirst(RegExp(r'^Exception: '), '');
+  final s = error
+      .toString()
+      .replaceFirst(RegExp(r'^Exception: '), '')
+      .replaceAllMapped(RegExp(r'\bregular (\S+) (\d+)\b'), (m) => '${m[1]}:${m[2]}');
   if (s.contains('BlockUnknown') || s.contains('not in CoinShift yet')) {
     return 'BTC block not in CoinShift yet: the wallet relays the headers and proves on its own';
   }

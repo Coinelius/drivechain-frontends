@@ -1556,6 +1556,12 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
   /// Reservations whose Reserve is only in the mempool.
   Map<String, SwapReservation> pendingSwapReservations = {};
 
+  /// New offers whose tx is only in the mempool; the node lists them after [confirmSwapOffer].
+  Map<String, SwapOffer> pendingSwapOffers = {};
+
+  // The reservation each reserved offer became.
+  final Map<String, String> _reservedOffers = {};
+
   /// The real BTC guest tip; null means the BTC tip in CoinShift.
   int? btcGuestTip;
   bool btcGuestConnected = true;
@@ -1583,6 +1589,13 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
     if (pending == null) throw Exception('no pending reservation $id');
     swapReservations = [...swapReservations, pending.copyWith(l2Burials: l2Burials)];
     _updateHistory(id, (e) => e.copyWith(status: SwapHistoryStatus.reserved));
+  }
+
+  /// Mines a pending offer into a block with [l2Burials] burials.
+  void confirmSwapOffer(String id, {int l2Burials = 0}) {
+    final pending = pendingSwapOffers.remove(id);
+    if (pending == null) throw Exception('no pending offer $id');
+    swapOffers = [...swapOffers, pending.copyWith(l2Burials: l2Burials)];
   }
 
   /// The node's first failing safe-to-pay check, or null when safe.
@@ -1661,8 +1674,23 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
     }
   }
 
-  SwapOffer _offer(String id) =>
-      swapOffers.firstWhere((o) => o.id == id, orElse: () => throw Exception('unknown offer id $id'));
+  // An offer in state, else the node's error for it.
+  SwapOffer _offer(String id) {
+    final offer = swapOffers.where((o) => o.id == id).firstOrNull;
+    if (offer != null) return offer;
+    if (pendingSwapOffers.containsKey(id)) throw Exception('offer $id is not in an L2 block yet');
+    final resId = _reservedOffers[id];
+    if (swapReservations.any((r) => r.id == resId && r.state != SwapReservationState.finalized)) {
+      throw Exception('offer $id is reserved by $resId: wait for the swap to end');
+    }
+    throw Exception('swap output ${_outPointText(id)} is not in the UTXO set (spent or unknown)');
+  }
+
+  // The node's text of a regular outpoint `<txid>:<vout>`.
+  static String _outPointText(String id) {
+    final colon = id.lastIndexOf(':');
+    return colon < 0 ? 'regular $id' : 'regular ${id.substring(0, colon)} ${id.substring(colon + 1)}';
+  }
 
   @override
   Future<CoinShiftWalletBalance> getWalletBalance() async => walletBalance;
@@ -1709,24 +1737,21 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
   }) async {
     _call('swap_create_offer', [escrowSats, btcSats, reserveUntil, bondSats, window, minConfs, feeSats]);
     final id = _newId('swap_create_offer');
-    swapOffers = [
-      ...swapOffers,
-      SwapOffer(
-        id: id,
-        maker: mockSwapMaker,
-        escrowSats: escrowSats,
-        terms: SwapTerms(
-          account: mockSwapAccount,
-          btcSats: btcSats,
-          bondSats: bondSats ?? (escrowSats + 99) ~/ 100,
-          window: window ?? swapParams.defaultWindow,
-          minConfs: minConfs ?? swapParams.defaultMinConfs,
-          reserveUntil: reserveUntil ?? _btcTip + swapParams.defaultLifetime,
-        ),
-        mine: true,
-        dustWarning: btcSats < swapParams.dustSats,
+    pendingSwapOffers[id] = SwapOffer(
+      id: id,
+      maker: mockSwapMaker,
+      escrowSats: escrowSats,
+      terms: SwapTerms(
+        account: mockSwapAccount,
+        btcSats: btcSats,
+        bondSats: bondSats ?? (escrowSats + 99) ~/ 100,
+        window: window ?? swapParams.defaultWindow,
+        minConfs: minConfs ?? swapParams.defaultMinConfs,
+        reserveUntil: reserveUntil ?? _btcTip + swapParams.defaultLifetime,
       ),
-    ];
+      mine: true,
+      dustWarning: btcSats < swapParams.dustSats,
+    );
     return SwapTxResult(txid: id.split(':').first, id: id);
   }
 
@@ -1768,7 +1793,8 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
       mine: true,
       dustWarning: (btcSats ?? old.terms.btcSats) < swapParams.dustSats,
     );
-    swapOffers = [for (final o in swapOffers) o.id == id ? modified : o];
+    swapOffers = swapOffers.where((o) => o.id != id).toList();
+    pendingSwapOffers[newId] = modified;
     return SwapTxResult(txid: newId.split(':').first, id: newId);
   }
 
@@ -1802,6 +1828,7 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
     final deadline = payDeadline ?? _btcTip + offer.terms.window;
     final roles = {SwapRole.taker, if (offer.mine) SwapRole.maker};
     swapOffers = swapOffers.where((o) => o.id != id).toList();
+    _reservedOffers[id] = resId;
     pendingSwapReservations[resId] = SwapReservation(
       id: resId,
       offerAccount: offer.terms.account.pubkey,
@@ -1900,27 +1927,49 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
     const txid = 'mock_txid_swap_reclaim';
     swapReservations = swapReservations.where((r) => r.id != id).toList();
     _updateHistory(id, (e) => e.copyWith(status: SwapHistoryStatus.reclaimed, outcomeTxid: txid));
+    _reclaimPayment(id);
     if (mode != SwapReclaimMode.reoffer) return const SwapTxResult(txid: txid);
     final offerId = '$txid:0';
-    swapOffers = [
-      ...swapOffers,
-      SwapOffer(
-        id: offerId,
-        maker: reservation.maker,
-        escrowSats: reservation.escrowSats,
-        terms: SwapTerms(
-          account: reservation.terms.account,
-          btcSats: reservation.terms.btcSats,
-          bondSats: reservation.terms.bondSats,
-          window: reservation.terms.window,
-          minConfs: reservation.terms.minConfs,
-          reserveUntil: reserveUntil ?? reservation.terms.reserveUntil,
-        ),
-        nextChild: reservation.child + 1,
-        mine: true,
+    pendingSwapOffers[offerId] = SwapOffer(
+      id: offerId,
+      maker: reservation.maker,
+      escrowSats: reservation.escrowSats,
+      terms: SwapTerms(
+        account: reservation.terms.account,
+        btcSats: reservation.terms.btcSats,
+        bondSats: reservation.terms.bondSats,
+        window: reservation.terms.window,
+        minConfs: reservation.terms.minConfs,
+        reserveUntil: reserveUntil ?? reservation.terms.reserveUntil,
       ),
-    ];
+      nextChild: reservation.child + 1,
+      mine: true,
+    );
     return SwapTxResult(txid: txid, id: offerId);
+  }
+
+  // A reclaimed reservation's payment is `reclaimed`, never counted.
+  void _reclaimPayment(String id) {
+    final b = swapBtcBalance;
+    swapBtcBalance = SwapBtcBalance(
+      network: b.network,
+      receivedSats: b.receivedSats,
+      pendingSats: b.pendingSats,
+      offers: [
+        for (final o in b.offers)
+          SwapBtcOfferBalance(
+            accountIndex: o.accountIndex,
+            accountKey: o.accountKey,
+            offerIds: o.offerIds,
+            receivedSats: o.receivedSats,
+            pendingSats: o.pendingSats,
+            exported: o.exported,
+            payments: [
+              for (final p in o.payments) p.id == id ? p.copyWith(state: SwapBtcPaymentState.reclaimed) : p,
+            ],
+          ),
+      ],
+    );
   }
 
   @override

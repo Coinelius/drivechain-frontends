@@ -252,7 +252,7 @@ class _BtcBalanceCard extends StatelessWidget {
             SailTableCell(value: btcBalanceLabel(o), monospace: true),
             SailTableCell(value: swapAmount(o.receivedSats), alignment: Alignment.centerRight),
             SailTableCell(value: swapAmount(o.pendingSats), alignment: Alignment.centerRight),
-            SailTableCell(value: '${o.payments.length}'),
+            SailTableCell(value: btcPaymentsLabel(o.payments)),
             SailTableCell(value: o.exported ? 'yes' : 'no'),
             SailTableCell(
               value: 'Export descriptor',
@@ -274,6 +274,27 @@ class _BtcBalanceCard extends StatelessWidget {
     );
   }
 }
+
+/// The payments counted by state, e.g. "1 received, 1 reclaimed".
+String btcPaymentsLabel(List<SwapBtcPayment> payments) {
+  if (payments.isEmpty) return '0';
+  final counts = <SwapBtcPaymentState, int>{};
+  for (final p in payments) {
+    counts[p.state] = (counts[p.state] ?? 0) + 1;
+  }
+  return [
+    for (final state in SwapBtcPaymentState.values)
+      if (counts[state] != null) '${counts[state]} ${_paymentStateWord(state)}',
+  ].join(', ');
+}
+
+String _paymentStateWord(SwapBtcPaymentState state) => switch (state) {
+  SwapBtcPaymentState.received => 'received',
+  SwapBtcPaymentState.pending => 'pending',
+  SwapBtcPaymentState.notProven => 'not proven',
+  SwapBtcPaymentState.reclaimed => 'reclaimed',
+  SwapBtcPaymentState.unknown => 'unknown',
+};
 
 /// The offers of an account, else the reservations it was paid for, else its index.
 String btcBalanceLabel(SwapBtcOfferBalance o) {

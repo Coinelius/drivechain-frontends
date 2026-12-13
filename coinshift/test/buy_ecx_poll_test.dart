@@ -162,6 +162,10 @@ void main() {
       ),
       ('payout locked: 1 of 3 confirmations', 'payout unlocks (final) after 2 more BTC confirmations'),
       ('the swap is final (since L2 block 7)', 'this swap is final; nothing can change it'),
+      (
+        'swap output regular ${'ef' * 32} 0 is not in the UTXO set (spent or unknown)',
+        'swap output ${'ef' * 32}:0 is not in the UTXO set (spent or unknown)',
+      ),
     ]) {
       testWidgets(text, (tester) async {
         final rpc = await setUpSwaps();

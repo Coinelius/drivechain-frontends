@@ -86,6 +86,9 @@ Map<String, dynamic> _history({String status = 'reserved', int? confirmations, L
   'watch_address': null,
 };
 
+SwapOffer _mockOffer(String id) =>
+    SwapOffer(id: id, maker: mockSwapMaker, escrowSats: 100000, terms: mockSwapTerms(), mine: true, l2Burials: 3);
+
 Matcher _says(String text) => predicate((Object e) => e.toString().contains(text), 'says "$text"');
 
 /// A CoinShift node that answers every call with [answer] and records the call.
@@ -232,6 +235,23 @@ void main() {
       expect(o.offerIds, ['$_txid:0']);
       expect(o.payments.single.state, SwapBtcPaymentState.received);
       expect(o.payments.single.confirmations, 3);
+    });
+
+    test('SwapBtcPayment reads every state, an unknown one as unknown', () {
+      SwapBtcPaymentState state(Object? s) => SwapBtcPayment.fromJson({'id': 'cd:0', 'state': s}).state;
+      expect(
+        [
+          for (final s in ['received', 'pending', 'not_proven', 'reclaimed', 'later', null]) state(s),
+        ],
+        [
+          SwapBtcPaymentState.received,
+          SwapBtcPaymentState.pending,
+          SwapBtcPaymentState.notProven,
+          SwapBtcPaymentState.reclaimed,
+          SwapBtcPaymentState.unknown,
+          SwapBtcPaymentState.unknown,
+        ],
+      );
     });
 
     test('SwapDescriptorExport reads the range and addresses', () {
@@ -461,6 +481,12 @@ void main() {
     test('offer, reserve, pay and reclaim mutate the lists', () async {
       final rpc = MockCoinShiftRPC();
       final created = await rpc.createSwapOffer(escrowSats: 100000, btcSats: 300);
+      expect(rpc.swapOffers, isEmpty, reason: 'the offer is only in the mempool');
+      await expectLater(
+        rpc.reserveSwapOffer(created.id!),
+        throwsA(_says('offer ${created.id} is not in an L2 block yet')),
+      );
+      rpc.confirmSwapOffer(created.id!);
       final offer = rpc.swapOffers.single;
       expect(offer.id, created.id);
       expect(offer.terms.bondSats, 1000);
@@ -515,8 +541,76 @@ void main() {
       rpc.swapReservations = [res.copyWith(reclaimable: true)];
       final reclaimed = await rpc.reclaimSwap(res.id, mode: SwapReclaimMode.reoffer);
       expect(rpc.swapHistory.single.status, SwapHistoryStatus.reclaimed);
+      expect(rpc.swapOffers, isEmpty, reason: 'the re-offer is only in the mempool');
+      rpc.confirmSwapOffer(reclaimed.id!);
       expect(rpc.swapOffers.single.id, reclaimed.id);
       expect(rpc.swapCalls.where((c) => c.$1 == 'swap_reclaim').last.$2, [res.id, 'reoffer', null, null]);
+    });
+
+    test('cancel, modify and reserve of a missing offer give the node\'s texts', () async {
+      final rpc = MockCoinShiftRPC()..swapOffers = [_mockOffer('aa:0'), _mockOffer('bb:0')];
+      final reserve = await rpc.reserveSwapOffer('aa:0', rush: true);
+      const gone = 'swap output regular aa 0 is not in the UTXO set (spent or unknown)';
+      await expectLater(
+        rpc.cancelSwapOffer('aa:0'),
+        throwsA(_says(gone)),
+        reason: 'the Reserve is only in the mempool',
+      );
+
+      rpc.confirmSwapReservation(reserve.id!);
+      final reserved = 'offer aa:0 is reserved by ${reserve.id}: wait for the swap to end';
+      await expectLater(rpc.cancelSwapOffer('aa:0'), throwsA(_says(reserved)));
+      await expectLater(rpc.modifySwapOffer('aa:0', btcSats: 1), throwsA(_says(reserved)));
+      await expectLater(rpc.reserveSwapOffer('aa:0'), throwsA(_says(reserved)));
+
+      rpc.swapReservations = [
+        for (final r in rpc.swapReservations) r.copyWith(state: SwapReservationState.finalized),
+      ];
+      await expectLater(rpc.cancelSwapOffer('aa:0'), throwsA(_says(gone)), reason: 'the swap is final');
+
+      final modified = await rpc.modifySwapOffer('bb:0', btcSats: 1);
+      final pending = 'offer ${modified.id} is not in an L2 block yet';
+      await expectLater(rpc.cancelSwapOffer(modified.id!), throwsA(_says(pending)));
+      await expectLater(rpc.modifySwapOffer(modified.id!), throwsA(_says(pending)));
+      rpc.confirmSwapOffer(modified.id!, l2Burials: 3);
+      expect(rpc.swapOffers.single.terms.btcSats, 1);
+      expect(rpc.swapOffers.single.l2Burials, 3);
+      await rpc.cancelSwapOffer(modified.id!);
+      expect(rpc.swapOffers, isEmpty);
+      await expectLater(
+        rpc.cancelSwapOffer('cc:1'),
+        throwsA(_says('swap output regular cc 1 is not in the UTXO set (spent or unknown)')),
+      );
+    });
+
+    test('a reclaim marks the reservation\'s BTC payment reclaimed', () async {
+      final rpc = MockCoinShiftRPC()
+        ..swapReservations = [
+          mockSwapReservation(
+            'r:0',
+            roles: {SwapRole.maker},
+            state: SwapReservationState.notProven,
+            proven: false,
+            reclaimable: true,
+          ),
+        ]
+        ..swapBtcBalance = SwapBtcBalance(
+          network: 'regtest',
+          offers: [
+            SwapBtcOfferBalance(
+              accountIndex: 0,
+              accountKey: _pubkey,
+              payments: const [
+                SwapBtcPayment(id: 'r:0', btcTxid: 'aa', vout: 0, sats: 50000, state: SwapBtcPaymentState.notProven),
+                SwapBtcPayment(id: 'x:0', btcTxid: 'bb', vout: 0, sats: 9, state: SwapBtcPaymentState.received),
+              ],
+            ),
+          ],
+        );
+      await rpc.reclaimSwap('r:0');
+      final payments = (await rpc.getSwapBtcBalance()).offers.single.payments;
+      expect([for (final p in payments) p.state], [SwapBtcPaymentState.reclaimed, SwapBtcPaymentState.received]);
+      expect(payments.first.sats, 50000);
     });
 
     test('scripted polls advance and then hold the last step', () async {

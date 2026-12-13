@@ -46,6 +46,7 @@ Future<MockCoinShiftRPC> _setUp() async {
         payments: const [
           SwapBtcPayment(id: 'p:0', btcTxid: 'aa', vout: 0, sats: 41000, state: SwapBtcPaymentState.received),
           SwapBtcPayment(id: 'p:1', btcTxid: 'bb', vout: 0, sats: 23000, state: SwapBtcPaymentState.pending),
+          SwapBtcPayment(id: 'p:2', btcTxid: 'cc', vout: 0, sats: 9000, state: SwapBtcPaymentState.reclaimed),
         ],
       ),
     ],
@@ -199,6 +200,7 @@ void main() {
     expect(find.text(swapAmount(23000)), findsOneWidget);
     expect(find.text('BTC received ${swapAmount(41000)} BTC'), findsOneWidget);
     expect(find.text('pending ${swapAmount(23000)} BTC'), findsOneWidget);
+    expect(find.text('1 received, 1 pending, 1 reclaimed'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(SailButton, 'Export descriptor'));
     await tester.pumpAndSettle();
@@ -246,6 +248,48 @@ void main() {
     expect(btcBalanceLabel(row([swapId(1)], [swapId(2)])), '01010101…:0');
     expect(btcBalanceLabel(row([], [swapId(2), swapId(3)])), 'reserved: 02020202…:0, 03030303…:0');
     expect(btcBalanceLabel(row([], [])), 'account 4');
+  });
+
+  test('the Payments cell counts each state; a reclaimed payment never reads not proven', () {
+    SwapBtcPayment p(SwapBtcPaymentState state) =>
+        SwapBtcPayment(id: 'r:0', btcTxid: 'aa', vout: 0, sats: 1, state: state);
+    expect(btcPaymentsLabel(const []), '0');
+    expect(btcPaymentsLabel([p(SwapBtcPaymentState.reclaimed)]), '1 reclaimed');
+    expect(
+      btcPaymentsLabel([
+        p(SwapBtcPaymentState.notProven),
+        p(SwapBtcPaymentState.received),
+        p(SwapBtcPaymentState.notProven),
+        p(SwapBtcPaymentState.unknown),
+      ]),
+      '1 received, 2 not proven, 1 unknown',
+    );
+  });
+
+  testWidgets('a Reclaim turns the reservation\'s BTC payment from not proven to reclaimed', (tester) async {
+    final rpc = await _setUp();
+    rpc.swapBtcBalance = SwapBtcBalance(
+      network: 'regtest',
+      offers: [
+        SwapBtcOfferBalance(
+          accountIndex: 0,
+          accountKey: '02${'11' * 32}',
+          payments: [
+            SwapBtcPayment(id: swapId(18), btcTxid: 'aa', vout: 0, sats: 50000, state: SwapBtcPaymentState.notProven),
+          ],
+        ),
+      ],
+    );
+    await _pump(tester);
+    expect(find.text('1 not proven'), findsOneWidget);
+    await tester.tap(find.text('18181818…:0'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(SailButton, 'Reclaim'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Withdraw'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 reclaimed'), findsOneWidget);
+    expect(find.text('1 not proven'), findsNothing);
   });
 
   testWidgets('an offer row opens Cancel, Modify and Export descriptor', (tester) async {
