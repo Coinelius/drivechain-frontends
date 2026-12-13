@@ -117,14 +117,14 @@ List<SwapRowView> swapRows(List<SwapReservation> reservations, List<SwapHistoryE
   ];
 }
 
-/// The taker's next step for [row], from its instructions [i] when known.
-String swapNextAction(SwapRowView row, SwapPaymentInstructions? i) {
+/// The taker's next step for [row], from its instructions [i] when known; [manualTip] when the user typed the BTC tip.
+String swapNextAction(SwapRowView row, SwapPaymentInstructions? i, {bool regtest = false, bool manualTip = false}) {
   final n = row.minConfs;
   switch (row.status) {
     case SwapHistoryStatus.pendingL2:
       return 'wait for the next L2 block: the reservation is only in the mempool';
     case SwapHistoryStatus.reserved:
-      return _reservedAction(row, i);
+      return _reservedAction(row, i, regtest: regtest, manualTip: manualTip);
     case SwapHistoryStatus.proving:
       return 'proving: wait for the next L2 block';
     case SwapHistoryStatus.proven:
@@ -145,15 +145,17 @@ String swapNextAction(SwapRowView row, SwapPaymentInstructions? i) {
   }
 }
 
-String _reservedAction(SwapRowView row, SwapPaymentInstructions? i) {
+String _reservedAction(SwapRowView row, SwapPaymentInstructions? i, {required bool regtest, required bool manualTip}) {
   if (i == null) return 'reserved';
   if (i.safeToPay) return 'pay now';
   final paid = i.paid ?? row.paid;
   if (paid != null) {
-    final guest = i.btcTipGuest;
+    final guest = manualTip ? null : i.btcTipGuest;
     if (guest == null) return 'already paid in ${paid.txid}: prove';
     if (guest > i.btcTipL2) return 'relaying BTC headers for your payment (automatic)';
-    return 'already paid in ${paid.txid}: mine and relay a BTC block, then prove';
+    final line =
+        'paid in ${paid.txid}: the proof is sent automatically once the payment is in a BTC block CoinShift has';
+    return regtest ? '$line; on regtest, use "Mine 1 BTC block and relay"' : line;
   }
   final reason = i.reason ?? '';
   if (reason.startsWith('wait ')) return 'wait ${max(0, i.l2BurialsNeeded - i.l2Burials)} more L2 blocks (or rush)';

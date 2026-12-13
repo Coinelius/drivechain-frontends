@@ -177,7 +177,10 @@ void main() {
       expect(_anyAddress, findsNothing);
       expect(find.text('Pay from BTC guest wallet'), findsNothing);
       expect(
-        find.text('already paid in mock_btc_txid_pay_from_guest: mine and relay a BTC block, then prove'),
+        find.text(
+          'paid in mock_btc_txid_pay_from_guest: the proof is sent automatically once the payment is in a BTC block '
+          'CoinShift has; on regtest, use "Mine 1 BTC block and relay"',
+        ),
         findsOneWidget,
       );
     });

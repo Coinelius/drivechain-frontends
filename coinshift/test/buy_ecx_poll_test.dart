@@ -90,7 +90,13 @@ void main() {
 
     await _next(tester);
     expect(find.textContaining('bcrt1p'), findsNothing);
-    expect(find.text('already paid in ${'ef' * 32}: mine and relay a BTC block, then prove'), findsOneWidget);
+    expect(
+      find.text(
+        'paid in ${'ef' * 32}: the proof is sent automatically once the payment is in a BTC block CoinShift has; '
+        'on regtest, use "Mine 1 BTC block and relay"',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('history states move proven 1/3, 2/3, final, paid out', (tester) async {
@@ -201,9 +207,15 @@ void main() {
       'wait 2 more L2 blocks (or rush)',
     );
     expect(swapNextAction(reserved, instr(safe: true)), 'pay now');
+    const auto = 'the proof is sent automatically once the payment is in a BTC block CoinShift has';
+    expect(swapNextAction(reserved, instr(paid: paid, guest: 110)), 'paid in ${'ab' * 32}: $auto');
     expect(
-      swapNextAction(reserved, instr(paid: paid, guest: 110)),
-      'already paid in ${'ab' * 32}: mine and relay a BTC block, then prove',
+      swapNextAction(reserved, instr(paid: paid, guest: 110), regtest: true),
+      'paid in ${'ab' * 32}: $auto; on regtest, use "Mine 1 BTC block and relay"',
+    );
+    expect(
+      swapNextAction(reserved, instr(paid: paid, guest: 110), manualTip: true),
+      'already paid in ${'ab' * 32}: prove',
     );
     expect(
       swapNextAction(reserved, instr(paid: paid, guest: 112)),

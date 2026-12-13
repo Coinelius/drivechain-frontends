@@ -33,7 +33,11 @@ class PayPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SailText.secondary13('Reservation ${row.shortId}: ${row.displayState}'),
-          SailText.primary13(swapNextAction(row, i), bold: true, overflow: TextOverflow.visible),
+          SailText.primary13(
+            swapNextAction(row, i, regtest: model.isRegtest, manualTip: model.realBtcTip != null),
+            bold: true,
+            overflow: TextOverflow.visible,
+          ),
           if (address != null)
             SailDetailGroup(
               children: [
