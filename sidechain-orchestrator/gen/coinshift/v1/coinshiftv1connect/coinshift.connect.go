@@ -94,25 +94,6 @@ const (
 	// CoinShiftServiceOpenapiSchemaProcedure is the procedure name of the CoinShiftService's
 	// OpenapiSchema RPC.
 	CoinShiftServiceOpenapiSchemaProcedure = "/coinshift.v1.CoinShiftService/OpenapiSchema"
-	// CoinShiftServiceCreateSwapProcedure is the procedure name of the CoinShiftService's CreateSwap
-	// RPC.
-	CoinShiftServiceCreateSwapProcedure = "/coinshift.v1.CoinShiftService/CreateSwap"
-	// CoinShiftServiceClaimSwapProcedure is the procedure name of the CoinShiftService's ClaimSwap RPC.
-	CoinShiftServiceClaimSwapProcedure = "/coinshift.v1.CoinShiftService/ClaimSwap"
-	// CoinShiftServiceGetSwapStatusProcedure is the procedure name of the CoinShiftService's
-	// GetSwapStatus RPC.
-	CoinShiftServiceGetSwapStatusProcedure = "/coinshift.v1.CoinShiftService/GetSwapStatus"
-	// CoinShiftServiceListSwapsProcedure is the procedure name of the CoinShiftService's ListSwaps RPC.
-	CoinShiftServiceListSwapsProcedure = "/coinshift.v1.CoinShiftService/ListSwaps"
-	// CoinShiftServiceListSwapsByRecipientProcedure is the procedure name of the CoinShiftService's
-	// ListSwapsByRecipient RPC.
-	CoinShiftServiceListSwapsByRecipientProcedure = "/coinshift.v1.CoinShiftService/ListSwapsByRecipient"
-	// CoinShiftServiceUpdateSwapL1TxidProcedure is the procedure name of the CoinShiftService's
-	// UpdateSwapL1Txid RPC.
-	CoinShiftServiceUpdateSwapL1TxidProcedure = "/coinshift.v1.CoinShiftService/UpdateSwapL1Txid"
-	// CoinShiftServiceReconstructSwapsProcedure is the procedure name of the CoinShiftService's
-	// ReconstructSwaps RPC.
-	CoinShiftServiceReconstructSwapsProcedure = "/coinshift.v1.CoinShiftService/ReconstructSwaps"
 )
 
 var (
@@ -298,55 +279,6 @@ var (
 			Procedure:  CoinShiftServiceOpenapiSchemaProcedure,
 		}
 	})
-	coinShiftServiceCreateSwapSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_coinshift_v1_coinshift_proto.Services().ByName("CoinShiftService").Methods().ByName("CreateSwap"),
-			Procedure:  CoinShiftServiceCreateSwapProcedure,
-		}
-	})
-	coinShiftServiceClaimSwapSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_coinshift_v1_coinshift_proto.Services().ByName("CoinShiftService").Methods().ByName("ClaimSwap"),
-			Procedure:  CoinShiftServiceClaimSwapProcedure,
-		}
-	})
-	coinShiftServiceGetSwapStatusSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_coinshift_v1_coinshift_proto.Services().ByName("CoinShiftService").Methods().ByName("GetSwapStatus"),
-			Procedure:  CoinShiftServiceGetSwapStatusProcedure,
-		}
-	})
-	coinShiftServiceListSwapsSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_coinshift_v1_coinshift_proto.Services().ByName("CoinShiftService").Methods().ByName("ListSwaps"),
-			Procedure:  CoinShiftServiceListSwapsProcedure,
-		}
-	})
-	coinShiftServiceListSwapsByRecipientSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_coinshift_v1_coinshift_proto.Services().ByName("CoinShiftService").Methods().ByName("ListSwapsByRecipient"),
-			Procedure:  CoinShiftServiceListSwapsByRecipientProcedure,
-		}
-	})
-	coinShiftServiceUpdateSwapL1TxidSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_coinshift_v1_coinshift_proto.Services().ByName("CoinShiftService").Methods().ByName("UpdateSwapL1Txid"),
-			Procedure:  CoinShiftServiceUpdateSwapL1TxidProcedure,
-		}
-	})
-	coinShiftServiceReconstructSwapsSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_coinshift_v1_coinshift_proto.Services().ByName("CoinShiftService").Methods().ByName("ReconstructSwaps"),
-			Procedure:  CoinShiftServiceReconstructSwapsProcedure,
-		}
-	})
 )
 
 // CoinShiftServiceClient is a client for the coinshift.v1.CoinShiftService service.
@@ -403,20 +335,6 @@ type CoinShiftServiceClient interface {
 	GetWalletAddresses(context.Context, *v1.GetWalletAddressesRequest) (*v1.GetWalletAddressesResponse, error)
 	// Get OpenAPI schema.
 	OpenapiSchema(context.Context, *v1.OpenapiSchemaRequest) (*v1.OpenapiSchemaResponse, error)
-	// Create a swap (L2 to L1).
-	CreateSwap(context.Context, *v1.CreateSwapRequest) (*v1.CreateSwapResponse, error)
-	// Claim a swap.
-	ClaimSwap(context.Context, *v1.ClaimSwapRequest) (*v1.ClaimSwapResponse, error)
-	// Get swap status.
-	GetSwapStatus(context.Context, *v1.GetSwapStatusRequest) (*v1.GetSwapStatusResponse, error)
-	// List all swaps.
-	ListSwaps(context.Context, *v1.ListSwapsRequest) (*v1.ListSwapsResponse, error)
-	// List swaps for a specific recipient.
-	ListSwapsByRecipient(context.Context, *v1.ListSwapsByRecipientRequest) (*v1.ListSwapsByRecipientResponse, error)
-	// Update swap L1 transaction ID.
-	UpdateSwapL1Txid(context.Context, *v1.UpdateSwapL1TxidRequest) (*v1.UpdateSwapL1TxidResponse, error)
-	// Reconstruct all swaps from blockchain.
-	ReconstructSwaps(context.Context, *v1.ReconstructSwapsRequest) (*v1.ReconstructSwapsResponse, error)
 }
 
 // NewCoinShiftServiceClient constructs a client for the coinshift.v1.CoinShiftService service.
@@ -479,20 +397,6 @@ type CoinShiftServiceHandler interface {
 	GetWalletAddresses(context.Context, *v1.GetWalletAddressesRequest) (*v1.GetWalletAddressesResponse, error)
 	// Get OpenAPI schema.
 	OpenapiSchema(context.Context, *v1.OpenapiSchemaRequest) (*v1.OpenapiSchemaResponse, error)
-	// Create a swap (L2 to L1).
-	CreateSwap(context.Context, *v1.CreateSwapRequest) (*v1.CreateSwapResponse, error)
-	// Claim a swap.
-	ClaimSwap(context.Context, *v1.ClaimSwapRequest) (*v1.ClaimSwapResponse, error)
-	// Get swap status.
-	GetSwapStatus(context.Context, *v1.GetSwapStatusRequest) (*v1.GetSwapStatusResponse, error)
-	// List all swaps.
-	ListSwaps(context.Context, *v1.ListSwapsRequest) (*v1.ListSwapsResponse, error)
-	// List swaps for a specific recipient.
-	ListSwapsByRecipient(context.Context, *v1.ListSwapsByRecipientRequest) (*v1.ListSwapsByRecipientResponse, error)
-	// Update swap L1 transaction ID.
-	UpdateSwapL1Txid(context.Context, *v1.UpdateSwapL1TxidRequest) (*v1.UpdateSwapL1TxidResponse, error)
-	// Reconstruct all swaps from blockchain.
-	ReconstructSwaps(context.Context, *v1.ReconstructSwapsRequest) (*v1.ReconstructSwapsResponse, error)
 }
 
 // RegisterCoinShiftServiceHandler registers svc as the coinshift.v1.CoinShiftService implementation
@@ -526,13 +430,6 @@ func RegisterCoinShiftServiceHandler(server *connect.Server, svc CoinShiftServic
 		connect.Method{Spec: coinShiftServiceCallRawSpec(), Handler: adapter.callRaw},
 		connect.Method{Spec: coinShiftServiceGetWalletAddressesSpec(), Handler: adapter.getWalletAddresses},
 		connect.Method{Spec: coinShiftServiceOpenapiSchemaSpec(), Handler: adapter.openapiSchema},
-		connect.Method{Spec: coinShiftServiceCreateSwapSpec(), Handler: adapter.createSwap},
-		connect.Method{Spec: coinShiftServiceClaimSwapSpec(), Handler: adapter.claimSwap},
-		connect.Method{Spec: coinShiftServiceGetSwapStatusSpec(), Handler: adapter.getSwapStatus},
-		connect.Method{Spec: coinShiftServiceListSwapsSpec(), Handler: adapter.listSwaps},
-		connect.Method{Spec: coinShiftServiceListSwapsByRecipientSpec(), Handler: adapter.listSwapsByRecipient},
-		connect.Method{Spec: coinShiftServiceUpdateSwapL1TxidSpec(), Handler: adapter.updateSwapL1Txid},
-		connect.Method{Spec: coinShiftServiceReconstructSwapsSpec(), Handler: adapter.reconstructSwaps},
 	)
 }
 
@@ -641,34 +538,6 @@ func (UnimplementedCoinShiftServiceHandler) GetWalletAddresses(context.Context, 
 
 func (UnimplementedCoinShiftServiceHandler) OpenapiSchema(context.Context, *v1.OpenapiSchemaRequest) (*v1.OpenapiSchemaResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "coinshift.v1.CoinShiftService.OpenapiSchema is not implemented")
-}
-
-func (UnimplementedCoinShiftServiceHandler) CreateSwap(context.Context, *v1.CreateSwapRequest) (*v1.CreateSwapResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "coinshift.v1.CoinShiftService.CreateSwap is not implemented")
-}
-
-func (UnimplementedCoinShiftServiceHandler) ClaimSwap(context.Context, *v1.ClaimSwapRequest) (*v1.ClaimSwapResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "coinshift.v1.CoinShiftService.ClaimSwap is not implemented")
-}
-
-func (UnimplementedCoinShiftServiceHandler) GetSwapStatus(context.Context, *v1.GetSwapStatusRequest) (*v1.GetSwapStatusResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "coinshift.v1.CoinShiftService.GetSwapStatus is not implemented")
-}
-
-func (UnimplementedCoinShiftServiceHandler) ListSwaps(context.Context, *v1.ListSwapsRequest) (*v1.ListSwapsResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "coinshift.v1.CoinShiftService.ListSwaps is not implemented")
-}
-
-func (UnimplementedCoinShiftServiceHandler) ListSwapsByRecipient(context.Context, *v1.ListSwapsByRecipientRequest) (*v1.ListSwapsByRecipientResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "coinshift.v1.CoinShiftService.ListSwapsByRecipient is not implemented")
-}
-
-func (UnimplementedCoinShiftServiceHandler) UpdateSwapL1Txid(context.Context, *v1.UpdateSwapL1TxidRequest) (*v1.UpdateSwapL1TxidResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "coinshift.v1.CoinShiftService.UpdateSwapL1Txid is not implemented")
-}
-
-func (UnimplementedCoinShiftServiceHandler) ReconstructSwaps(context.Context, *v1.ReconstructSwapsRequest) (*v1.ReconstructSwapsResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "coinshift.v1.CoinShiftService.ReconstructSwaps is not implemented")
 }
 
 type coinShiftServiceClient struct {
@@ -878,62 +747,6 @@ func (c *coinShiftServiceClient) GetWalletAddresses(ctx context.Context, req *v1
 func (c *coinShiftServiceClient) OpenapiSchema(ctx context.Context, req *v1.OpenapiSchemaRequest) (*v1.OpenapiSchemaResponse, error) {
 	var res v1.OpenapiSchemaResponse
 	if err := c.client.CallUnary(ctx, coinShiftServiceOpenapiSchemaSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *coinShiftServiceClient) CreateSwap(ctx context.Context, req *v1.CreateSwapRequest) (*v1.CreateSwapResponse, error) {
-	var res v1.CreateSwapResponse
-	if err := c.client.CallUnary(ctx, coinShiftServiceCreateSwapSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *coinShiftServiceClient) ClaimSwap(ctx context.Context, req *v1.ClaimSwapRequest) (*v1.ClaimSwapResponse, error) {
-	var res v1.ClaimSwapResponse
-	if err := c.client.CallUnary(ctx, coinShiftServiceClaimSwapSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *coinShiftServiceClient) GetSwapStatus(ctx context.Context, req *v1.GetSwapStatusRequest) (*v1.GetSwapStatusResponse, error) {
-	var res v1.GetSwapStatusResponse
-	if err := c.client.CallUnary(ctx, coinShiftServiceGetSwapStatusSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *coinShiftServiceClient) ListSwaps(ctx context.Context, req *v1.ListSwapsRequest) (*v1.ListSwapsResponse, error) {
-	var res v1.ListSwapsResponse
-	if err := c.client.CallUnary(ctx, coinShiftServiceListSwapsSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *coinShiftServiceClient) ListSwapsByRecipient(ctx context.Context, req *v1.ListSwapsByRecipientRequest) (*v1.ListSwapsByRecipientResponse, error) {
-	var res v1.ListSwapsByRecipientResponse
-	if err := c.client.CallUnary(ctx, coinShiftServiceListSwapsByRecipientSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *coinShiftServiceClient) UpdateSwapL1Txid(ctx context.Context, req *v1.UpdateSwapL1TxidRequest) (*v1.UpdateSwapL1TxidResponse, error) {
-	var res v1.UpdateSwapL1TxidResponse
-	if err := c.client.CallUnary(ctx, coinShiftServiceUpdateSwapL1TxidSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *coinShiftServiceClient) ReconstructSwaps(ctx context.Context, req *v1.ReconstructSwapsRequest) (*v1.ReconstructSwapsResponse, error) {
-	var res v1.ReconstructSwapsResponse
-	if err := c.client.CallUnary(ctx, coinShiftServiceReconstructSwapsSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1247,90 +1060,6 @@ func (h coinShiftServiceHandler) openapiSchema(ctx context.Context, _ connect.Sp
 		return err
 	}
 	res, err := h.svc.OpenapiSchema(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h coinShiftServiceHandler) createSwap(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CreateSwapRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.CreateSwap(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h coinShiftServiceHandler) claimSwap(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.ClaimSwapRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.ClaimSwap(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h coinShiftServiceHandler) getSwapStatus(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.GetSwapStatusRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.GetSwapStatus(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h coinShiftServiceHandler) listSwaps(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.ListSwapsRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.ListSwaps(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h coinShiftServiceHandler) listSwapsByRecipient(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.ListSwapsByRecipientRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.ListSwapsByRecipient(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h coinShiftServiceHandler) updateSwapL1Txid(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.UpdateSwapL1TxidRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.UpdateSwapL1Txid(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h coinShiftServiceHandler) reconstructSwaps(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.ReconstructSwapsRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.ReconstructSwaps(ctx, &req)
 	if err != nil {
 		return err
 	}

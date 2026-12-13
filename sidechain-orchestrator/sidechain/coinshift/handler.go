@@ -2,11 +2,8 @@ package coinshift
 
 import (
 	"context"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
-
-	"connectrpc.com/connect/v2"
 
 	pb "github.com/LayerTwo-Labs/sidesail/sidechain-orchestrator/gen/coinshift/v1"
 	svc "github.com/LayerTwo-Labs/sidesail/sidechain-orchestrator/gen/coinshift/v1/coinshiftv1connect"
@@ -249,106 +246,4 @@ func (h *Handler) OpenapiSchema(ctx context.Context, req *pb.OpenapiSchemaReques
 		return nil, err
 	}
 	return &pb.OpenapiSchemaResponse{SchemaJson: string(raw)}, nil
-}
-
-// --- Swap methods ---
-
-func swapIDParam(hexID string) ([32]byte, error) {
-	var id [32]byte
-	b, err := hex.DecodeString(hexID)
-	if err != nil || len(b) != len(id) {
-		return id, connect.Errorf(connect.CodeInvalidArgument,
-			"swap_id must be 32 bytes hex, got %q", hexID)
-	}
-	copy(id[:], b)
-	return id, nil
-}
-
-func (h *Handler) CreateSwap(ctx context.Context, req *pb.CreateSwapRequest) (*pb.CreateSwapResponse, error) {
-	params := []any{
-		req.ParentChain,
-		req.L1RecipientAddress,
-		req.L1AmountSats,
-		req.L2Recipient,
-		req.L2AmountSats,
-		req.RequiredConfirmations,
-		req.FeeSats,
-	}
-	var tuple [2]json.RawMessage
-	if err := h.proxy.Client.Call(ctx, "create_swap", params, &tuple); err != nil {
-		return nil, err
-	}
-	var swapID [32]byte
-	if err := json.Unmarshal(tuple[0], &swapID); err != nil {
-		return nil, fmt.Errorf("unmarshal swap id: %w", err)
-	}
-	var txid string
-	if err := json.Unmarshal(tuple[1], &txid); err != nil {
-		return nil, fmt.Errorf("unmarshal txid: %w", err)
-	}
-	return &pb.CreateSwapResponse{
-		SwapId: hex.EncodeToString(swapID[:]),
-		Txid:   txid,
-	}, nil
-}
-
-func (h *Handler) ClaimSwap(ctx context.Context, req *pb.ClaimSwapRequest) (*pb.ClaimSwapResponse, error) {
-	swapID, err := swapIDParam(req.SwapId)
-	if err != nil {
-		return nil, err
-	}
-	var txid string
-	params := []any{swapID, req.L2ClaimerAddress}
-	if err := h.proxy.Client.Call(ctx, "claim_swap", params, &txid); err != nil {
-		return nil, err
-	}
-	return &pb.ClaimSwapResponse{Txid: txid}, nil
-}
-
-func (h *Handler) GetSwapStatus(ctx context.Context, req *pb.GetSwapStatusRequest) (*pb.GetSwapStatusResponse, error) {
-	swapID, err := swapIDParam(req.SwapId)
-	if err != nil {
-		return nil, err
-	}
-	raw, err := h.proxy.Client.CallRaw(ctx, "get_swap_status", []any{swapID})
-	if err != nil {
-		return nil, err
-	}
-	return &pb.GetSwapStatusResponse{SwapJson: string(raw)}, nil
-}
-
-func (h *Handler) ListSwaps(ctx context.Context, req *pb.ListSwapsRequest) (*pb.ListSwapsResponse, error) {
-	raw, err := h.proxy.Client.CallRaw(ctx, "list_swaps", nil)
-	if err != nil {
-		return nil, err
-	}
-	return &pb.ListSwapsResponse{SwapsJson: string(raw)}, nil
-}
-
-func (h *Handler) ListSwapsByRecipient(ctx context.Context, req *pb.ListSwapsByRecipientRequest) (*pb.ListSwapsByRecipientResponse, error) {
-	raw, err := h.proxy.Client.CallRaw(ctx, "list_swaps_by_recipient", []any{req.Recipient})
-	if err != nil {
-		return nil, err
-	}
-	return &pb.ListSwapsByRecipientResponse{SwapsJson: string(raw)}, nil
-}
-
-func (h *Handler) UpdateSwapL1Txid(ctx context.Context, req *pb.UpdateSwapL1TxidRequest) (*pb.UpdateSwapL1TxidResponse, error) {
-	swapID, err := swapIDParam(req.SwapId)
-	if err != nil {
-		return nil, err
-	}
-	params := []any{swapID, req.L1TxidHex, req.Confirmations}
-	if err := h.proxy.Client.Call(ctx, "update_swap_l1_txid", params, nil); err != nil {
-		return nil, err
-	}
-	return &pb.UpdateSwapL1TxidResponse{}, nil
-}
-
-func (h *Handler) ReconstructSwaps(ctx context.Context, req *pb.ReconstructSwapsRequest) (*pb.ReconstructSwapsResponse, error) {
-	var count int64
-	if err := h.proxy.Client.Call(ctx, "reconstruct_swaps", nil, &count); err != nil {
-		return nil, err
-	}
-	return &pb.ReconstructSwapsResponse{Count: count}, nil
 }

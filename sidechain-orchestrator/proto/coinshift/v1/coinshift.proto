@@ -82,27 +82,6 @@ service CoinShiftService {
 
   // Get OpenAPI schema.
   rpc OpenapiSchema(OpenapiSchemaRequest) returns (OpenapiSchemaResponse);
-
-  // Create a swap (L2 to L1).
-  rpc CreateSwap(CreateSwapRequest) returns (CreateSwapResponse);
-
-  // Claim a swap.
-  rpc ClaimSwap(ClaimSwapRequest) returns (ClaimSwapResponse);
-
-  // Get swap status.
-  rpc GetSwapStatus(GetSwapStatusRequest) returns (GetSwapStatusResponse);
-
-  // List all swaps.
-  rpc ListSwaps(ListSwapsRequest) returns (ListSwapsResponse);
-
-  // List swaps for a specific recipient.
-  rpc ListSwapsByRecipient(ListSwapsByRecipientRequest) returns (ListSwapsByRecipientResponse);
-
-  // Update swap L1 transaction ID.
-  rpc UpdateSwapL1Txid(UpdateSwapL1TxidRequest) returns (UpdateSwapL1TxidResponse);
-
-  // Reconstruct all swaps from blockchain.
-  rpc ReconstructSwaps(ReconstructSwapsRequest) returns (ReconstructSwapsResponse);
 }
 
 // GetBalance
@@ -336,78 +315,4 @@ message OpenapiSchemaRequest {}
 
 message OpenapiSchemaResponse {
   string schema_json = 1;
-}
-
-// CreateSwap
-
-message CreateSwapRequest {
-  int64 l2_amount_sats = 1;
-  int64 l1_amount_sats = 2;
-  string l1_recipient_address = 3;
-  string parent_chain = 4;
-  optional string l2_recipient = 5;
-  optional int32 required_confirmations = 6;
-  int64 fee_sats = 7;
-}
-
-message CreateSwapResponse {
-  string swap_id = 1;
-  string txid = 2;
-}
-
-// ClaimSwap
-
-message ClaimSwapRequest {
-  string swap_id = 1;
-  optional string l2_claimer_address = 2;
-}
-
-message ClaimSwapResponse {
-  string txid = 1;
-}
-
-// GetSwapStatus
-
-message GetSwapStatusRequest {
-  string swap_id = 1;
-}
-
-message GetSwapStatusResponse {
-  string swap_json = 1;
-}
-
-// ListSwaps
-
-message ListSwapsRequest {}
-
-message ListSwapsResponse {
-  string swaps_json = 1;
-}
-
-// ListSwapsByRecipient
-
-message ListSwapsByRecipientRequest {
-  string recipient = 1;
-}
-
-message ListSwapsByRecipientResponse {
-  string swaps_json = 1;
-}
-
-// UpdateSwapL1Txid
-
-message UpdateSwapL1TxidRequest {
-  string swap_id = 1;
-  string l1_txid_hex = 2;
-  int32 confirmations = 3;
-}
-
-message UpdateSwapL1TxidResponse {}
-
-// ReconstructSwaps
-
-message ReconstructSwapsRequest {}
-
-message ReconstructSwapsResponse {
-  int64 count = 1;
 }

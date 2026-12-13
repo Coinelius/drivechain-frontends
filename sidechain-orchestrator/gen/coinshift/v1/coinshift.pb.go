@@ -2223,678 +2223,6 @@ func (x *OpenapiSchemaResponse) GetSchemaJson() string {
 	return ""
 }
 
-type CreateSwapRequest struct {
-	state                 protoimpl.MessageState `protogen:"open.v1"`
-	L2AmountSats          int64                  `protobuf:"varint,1,opt,name=l2_amount_sats,json=l2AmountSats,proto3" json:"l2_amount_sats,omitempty"`
-	L1AmountSats          int64                  `protobuf:"varint,2,opt,name=l1_amount_sats,json=l1AmountSats,proto3" json:"l1_amount_sats,omitempty"`
-	L1RecipientAddress    string                 `protobuf:"bytes,3,opt,name=l1_recipient_address,json=l1RecipientAddress,proto3" json:"l1_recipient_address,omitempty"`
-	ParentChain           string                 `protobuf:"bytes,4,opt,name=parent_chain,json=parentChain,proto3" json:"parent_chain,omitempty"`
-	L2Recipient           *string                `protobuf:"bytes,5,opt,name=l2_recipient,json=l2Recipient,proto3,oneof" json:"l2_recipient,omitempty"`
-	RequiredConfirmations *int32                 `protobuf:"varint,6,opt,name=required_confirmations,json=requiredConfirmations,proto3,oneof" json:"required_confirmations,omitempty"`
-	FeeSats               int64                  `protobuf:"varint,7,opt,name=fee_sats,json=feeSats,proto3" json:"fee_sats,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
-}
-
-func (x *CreateSwapRequest) Reset() {
-	*x = CreateSwapRequest{}
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[52]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateSwapRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateSwapRequest) ProtoMessage() {}
-
-func (x *CreateSwapRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[52]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateSwapRequest.ProtoReflect.Descriptor instead.
-func (*CreateSwapRequest) Descriptor() ([]byte, []int) {
-	return file_coinshift_v1_coinshift_proto_rawDescGZIP(), []int{52}
-}
-
-func (x *CreateSwapRequest) GetL2AmountSats() int64 {
-	if x != nil {
-		return x.L2AmountSats
-	}
-	return 0
-}
-
-func (x *CreateSwapRequest) GetL1AmountSats() int64 {
-	if x != nil {
-		return x.L1AmountSats
-	}
-	return 0
-}
-
-func (x *CreateSwapRequest) GetL1RecipientAddress() string {
-	if x != nil {
-		return x.L1RecipientAddress
-	}
-	return ""
-}
-
-func (x *CreateSwapRequest) GetParentChain() string {
-	if x != nil {
-		return x.ParentChain
-	}
-	return ""
-}
-
-func (x *CreateSwapRequest) GetL2Recipient() string {
-	if x != nil && x.L2Recipient != nil {
-		return *x.L2Recipient
-	}
-	return ""
-}
-
-func (x *CreateSwapRequest) GetRequiredConfirmations() int32 {
-	if x != nil && x.RequiredConfirmations != nil {
-		return *x.RequiredConfirmations
-	}
-	return 0
-}
-
-func (x *CreateSwapRequest) GetFeeSats() int64 {
-	if x != nil {
-		return x.FeeSats
-	}
-	return 0
-}
-
-type CreateSwapResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SwapId        string                 `protobuf:"bytes,1,opt,name=swap_id,json=swapId,proto3" json:"swap_id,omitempty"`
-	Txid          string                 `protobuf:"bytes,2,opt,name=txid,proto3" json:"txid,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CreateSwapResponse) Reset() {
-	*x = CreateSwapResponse{}
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[53]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateSwapResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateSwapResponse) ProtoMessage() {}
-
-func (x *CreateSwapResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[53]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateSwapResponse.ProtoReflect.Descriptor instead.
-func (*CreateSwapResponse) Descriptor() ([]byte, []int) {
-	return file_coinshift_v1_coinshift_proto_rawDescGZIP(), []int{53}
-}
-
-func (x *CreateSwapResponse) GetSwapId() string {
-	if x != nil {
-		return x.SwapId
-	}
-	return ""
-}
-
-func (x *CreateSwapResponse) GetTxid() string {
-	if x != nil {
-		return x.Txid
-	}
-	return ""
-}
-
-type ClaimSwapRequest struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	SwapId           string                 `protobuf:"bytes,1,opt,name=swap_id,json=swapId,proto3" json:"swap_id,omitempty"`
-	L2ClaimerAddress *string                `protobuf:"bytes,2,opt,name=l2_claimer_address,json=l2ClaimerAddress,proto3,oneof" json:"l2_claimer_address,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
-}
-
-func (x *ClaimSwapRequest) Reset() {
-	*x = ClaimSwapRequest{}
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[54]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ClaimSwapRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ClaimSwapRequest) ProtoMessage() {}
-
-func (x *ClaimSwapRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[54]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ClaimSwapRequest.ProtoReflect.Descriptor instead.
-func (*ClaimSwapRequest) Descriptor() ([]byte, []int) {
-	return file_coinshift_v1_coinshift_proto_rawDescGZIP(), []int{54}
-}
-
-func (x *ClaimSwapRequest) GetSwapId() string {
-	if x != nil {
-		return x.SwapId
-	}
-	return ""
-}
-
-func (x *ClaimSwapRequest) GetL2ClaimerAddress() string {
-	if x != nil && x.L2ClaimerAddress != nil {
-		return *x.L2ClaimerAddress
-	}
-	return ""
-}
-
-type ClaimSwapResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Txid          string                 `protobuf:"bytes,1,opt,name=txid,proto3" json:"txid,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ClaimSwapResponse) Reset() {
-	*x = ClaimSwapResponse{}
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[55]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ClaimSwapResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ClaimSwapResponse) ProtoMessage() {}
-
-func (x *ClaimSwapResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[55]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ClaimSwapResponse.ProtoReflect.Descriptor instead.
-func (*ClaimSwapResponse) Descriptor() ([]byte, []int) {
-	return file_coinshift_v1_coinshift_proto_rawDescGZIP(), []int{55}
-}
-
-func (x *ClaimSwapResponse) GetTxid() string {
-	if x != nil {
-		return x.Txid
-	}
-	return ""
-}
-
-type GetSwapStatusRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SwapId        string                 `protobuf:"bytes,1,opt,name=swap_id,json=swapId,proto3" json:"swap_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetSwapStatusRequest) Reset() {
-	*x = GetSwapStatusRequest{}
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[56]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetSwapStatusRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetSwapStatusRequest) ProtoMessage() {}
-
-func (x *GetSwapStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[56]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetSwapStatusRequest.ProtoReflect.Descriptor instead.
-func (*GetSwapStatusRequest) Descriptor() ([]byte, []int) {
-	return file_coinshift_v1_coinshift_proto_rawDescGZIP(), []int{56}
-}
-
-func (x *GetSwapStatusRequest) GetSwapId() string {
-	if x != nil {
-		return x.SwapId
-	}
-	return ""
-}
-
-type GetSwapStatusResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SwapJson      string                 `protobuf:"bytes,1,opt,name=swap_json,json=swapJson,proto3" json:"swap_json,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetSwapStatusResponse) Reset() {
-	*x = GetSwapStatusResponse{}
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[57]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetSwapStatusResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetSwapStatusResponse) ProtoMessage() {}
-
-func (x *GetSwapStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[57]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetSwapStatusResponse.ProtoReflect.Descriptor instead.
-func (*GetSwapStatusResponse) Descriptor() ([]byte, []int) {
-	return file_coinshift_v1_coinshift_proto_rawDescGZIP(), []int{57}
-}
-
-func (x *GetSwapStatusResponse) GetSwapJson() string {
-	if x != nil {
-		return x.SwapJson
-	}
-	return ""
-}
-
-type ListSwapsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListSwapsRequest) Reset() {
-	*x = ListSwapsRequest{}
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[58]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListSwapsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListSwapsRequest) ProtoMessage() {}
-
-func (x *ListSwapsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[58]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListSwapsRequest.ProtoReflect.Descriptor instead.
-func (*ListSwapsRequest) Descriptor() ([]byte, []int) {
-	return file_coinshift_v1_coinshift_proto_rawDescGZIP(), []int{58}
-}
-
-type ListSwapsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SwapsJson     string                 `protobuf:"bytes,1,opt,name=swaps_json,json=swapsJson,proto3" json:"swaps_json,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListSwapsResponse) Reset() {
-	*x = ListSwapsResponse{}
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[59]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListSwapsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListSwapsResponse) ProtoMessage() {}
-
-func (x *ListSwapsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[59]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListSwapsResponse.ProtoReflect.Descriptor instead.
-func (*ListSwapsResponse) Descriptor() ([]byte, []int) {
-	return file_coinshift_v1_coinshift_proto_rawDescGZIP(), []int{59}
-}
-
-func (x *ListSwapsResponse) GetSwapsJson() string {
-	if x != nil {
-		return x.SwapsJson
-	}
-	return ""
-}
-
-type ListSwapsByRecipientRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Recipient     string                 `protobuf:"bytes,1,opt,name=recipient,proto3" json:"recipient,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListSwapsByRecipientRequest) Reset() {
-	*x = ListSwapsByRecipientRequest{}
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[60]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListSwapsByRecipientRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListSwapsByRecipientRequest) ProtoMessage() {}
-
-func (x *ListSwapsByRecipientRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[60]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListSwapsByRecipientRequest.ProtoReflect.Descriptor instead.
-func (*ListSwapsByRecipientRequest) Descriptor() ([]byte, []int) {
-	return file_coinshift_v1_coinshift_proto_rawDescGZIP(), []int{60}
-}
-
-func (x *ListSwapsByRecipientRequest) GetRecipient() string {
-	if x != nil {
-		return x.Recipient
-	}
-	return ""
-}
-
-type ListSwapsByRecipientResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SwapsJson     string                 `protobuf:"bytes,1,opt,name=swaps_json,json=swapsJson,proto3" json:"swaps_json,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListSwapsByRecipientResponse) Reset() {
-	*x = ListSwapsByRecipientResponse{}
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[61]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListSwapsByRecipientResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListSwapsByRecipientResponse) ProtoMessage() {}
-
-func (x *ListSwapsByRecipientResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[61]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListSwapsByRecipientResponse.ProtoReflect.Descriptor instead.
-func (*ListSwapsByRecipientResponse) Descriptor() ([]byte, []int) {
-	return file_coinshift_v1_coinshift_proto_rawDescGZIP(), []int{61}
-}
-
-func (x *ListSwapsByRecipientResponse) GetSwapsJson() string {
-	if x != nil {
-		return x.SwapsJson
-	}
-	return ""
-}
-
-type UpdateSwapL1TxidRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SwapId        string                 `protobuf:"bytes,1,opt,name=swap_id,json=swapId,proto3" json:"swap_id,omitempty"`
-	L1TxidHex     string                 `protobuf:"bytes,2,opt,name=l1_txid_hex,json=l1TxidHex,proto3" json:"l1_txid_hex,omitempty"`
-	Confirmations int32                  `protobuf:"varint,3,opt,name=confirmations,proto3" json:"confirmations,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UpdateSwapL1TxidRequest) Reset() {
-	*x = UpdateSwapL1TxidRequest{}
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[62]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UpdateSwapL1TxidRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UpdateSwapL1TxidRequest) ProtoMessage() {}
-
-func (x *UpdateSwapL1TxidRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[62]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UpdateSwapL1TxidRequest.ProtoReflect.Descriptor instead.
-func (*UpdateSwapL1TxidRequest) Descriptor() ([]byte, []int) {
-	return file_coinshift_v1_coinshift_proto_rawDescGZIP(), []int{62}
-}
-
-func (x *UpdateSwapL1TxidRequest) GetSwapId() string {
-	if x != nil {
-		return x.SwapId
-	}
-	return ""
-}
-
-func (x *UpdateSwapL1TxidRequest) GetL1TxidHex() string {
-	if x != nil {
-		return x.L1TxidHex
-	}
-	return ""
-}
-
-func (x *UpdateSwapL1TxidRequest) GetConfirmations() int32 {
-	if x != nil {
-		return x.Confirmations
-	}
-	return 0
-}
-
-type UpdateSwapL1TxidResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UpdateSwapL1TxidResponse) Reset() {
-	*x = UpdateSwapL1TxidResponse{}
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[63]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UpdateSwapL1TxidResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UpdateSwapL1TxidResponse) ProtoMessage() {}
-
-func (x *UpdateSwapL1TxidResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[63]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UpdateSwapL1TxidResponse.ProtoReflect.Descriptor instead.
-func (*UpdateSwapL1TxidResponse) Descriptor() ([]byte, []int) {
-	return file_coinshift_v1_coinshift_proto_rawDescGZIP(), []int{63}
-}
-
-type ReconstructSwapsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ReconstructSwapsRequest) Reset() {
-	*x = ReconstructSwapsRequest{}
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[64]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ReconstructSwapsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ReconstructSwapsRequest) ProtoMessage() {}
-
-func (x *ReconstructSwapsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[64]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ReconstructSwapsRequest.ProtoReflect.Descriptor instead.
-func (*ReconstructSwapsRequest) Descriptor() ([]byte, []int) {
-	return file_coinshift_v1_coinshift_proto_rawDescGZIP(), []int{64}
-}
-
-type ReconstructSwapsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Count         int64                  `protobuf:"varint,1,opt,name=count,proto3" json:"count,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ReconstructSwapsResponse) Reset() {
-	*x = ReconstructSwapsResponse{}
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[65]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ReconstructSwapsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ReconstructSwapsResponse) ProtoMessage() {}
-
-func (x *ReconstructSwapsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_coinshift_v1_coinshift_proto_msgTypes[65]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ReconstructSwapsResponse.ProtoReflect.Descriptor instead.
-func (*ReconstructSwapsResponse) Descriptor() ([]byte, []int) {
-	return file_coinshift_v1_coinshift_proto_rawDescGZIP(), []int{65}
-}
-
-func (x *ReconstructSwapsResponse) GetCount() int64 {
-	if x != nil {
-		return x.Count
-	}
-	return 0
-}
-
 var File_coinshift_v1_coinshift_proto protoreflect.FileDescriptor
 
 const file_coinshift_v1_coinshift_proto_rawDesc = "" +
@@ -3007,47 +2335,7 @@ const file_coinshift_v1_coinshift_proto_rawDesc = "" +
 	"\x14OpenapiSchemaRequest\"8\n" +
 	"\x15OpenapiSchemaResponse\x12\x1f\n" +
 	"\vschema_json\x18\x01 \x01(\tR\n" +
-	"schemaJson\"\xdf\x02\n" +
-	"\x11CreateSwapRequest\x12$\n" +
-	"\x0el2_amount_sats\x18\x01 \x01(\x03R\fl2AmountSats\x12$\n" +
-	"\x0el1_amount_sats\x18\x02 \x01(\x03R\fl1AmountSats\x120\n" +
-	"\x14l1_recipient_address\x18\x03 \x01(\tR\x12l1RecipientAddress\x12!\n" +
-	"\fparent_chain\x18\x04 \x01(\tR\vparentChain\x12&\n" +
-	"\fl2_recipient\x18\x05 \x01(\tH\x00R\vl2Recipient\x88\x01\x01\x12:\n" +
-	"\x16required_confirmations\x18\x06 \x01(\x05H\x01R\x15requiredConfirmations\x88\x01\x01\x12\x19\n" +
-	"\bfee_sats\x18\a \x01(\x03R\afeeSatsB\x0f\n" +
-	"\r_l2_recipientB\x19\n" +
-	"\x17_required_confirmations\"A\n" +
-	"\x12CreateSwapResponse\x12\x17\n" +
-	"\aswap_id\x18\x01 \x01(\tR\x06swapId\x12\x12\n" +
-	"\x04txid\x18\x02 \x01(\tR\x04txid\"u\n" +
-	"\x10ClaimSwapRequest\x12\x17\n" +
-	"\aswap_id\x18\x01 \x01(\tR\x06swapId\x121\n" +
-	"\x12l2_claimer_address\x18\x02 \x01(\tH\x00R\x10l2ClaimerAddress\x88\x01\x01B\x15\n" +
-	"\x13_l2_claimer_address\"'\n" +
-	"\x11ClaimSwapResponse\x12\x12\n" +
-	"\x04txid\x18\x01 \x01(\tR\x04txid\"/\n" +
-	"\x14GetSwapStatusRequest\x12\x17\n" +
-	"\aswap_id\x18\x01 \x01(\tR\x06swapId\"4\n" +
-	"\x15GetSwapStatusResponse\x12\x1b\n" +
-	"\tswap_json\x18\x01 \x01(\tR\bswapJson\"\x12\n" +
-	"\x10ListSwapsRequest\"2\n" +
-	"\x11ListSwapsResponse\x12\x1d\n" +
-	"\n" +
-	"swaps_json\x18\x01 \x01(\tR\tswapsJson\";\n" +
-	"\x1bListSwapsByRecipientRequest\x12\x1c\n" +
-	"\trecipient\x18\x01 \x01(\tR\trecipient\"=\n" +
-	"\x1cListSwapsByRecipientResponse\x12\x1d\n" +
-	"\n" +
-	"swaps_json\x18\x01 \x01(\tR\tswapsJson\"x\n" +
-	"\x17UpdateSwapL1TxidRequest\x12\x17\n" +
-	"\aswap_id\x18\x01 \x01(\tR\x06swapId\x12\x1e\n" +
-	"\vl1_txid_hex\x18\x02 \x01(\tR\tl1TxidHex\x12$\n" +
-	"\rconfirmations\x18\x03 \x01(\x05R\rconfirmations\"\x1a\n" +
-	"\x18UpdateSwapL1TxidResponse\"\x19\n" +
-	"\x17ReconstructSwapsRequest\"0\n" +
-	"\x18ReconstructSwapsResponse\x12\x14\n" +
-	"\x05count\x18\x01 \x01(\x03R\x05count2\x96\x18\n" +
+	"schemaJson2\x9a\x13\n" +
 	"\x10CoinShiftService\x12O\n" +
 	"\n" +
 	"GetBalance\x12\x1f.coinshift.v1.GetBalanceRequest\x1a .coinshift.v1.GetBalanceResponse\x12X\n" +
@@ -3076,15 +2364,7 @@ const file_coinshift_v1_coinshift_proto_rawDesc = "" +
 	"\x13SetSeedFromMnemonic\x12(.coinshift.v1.SetSeedFromMnemonicRequest\x1a).coinshift.v1.SetSeedFromMnemonicResponse\x12F\n" +
 	"\aCallRaw\x12\x1c.coinshift.v1.CallRawRequest\x1a\x1d.coinshift.v1.CallRawResponse\x12g\n" +
 	"\x12GetWalletAddresses\x12'.coinshift.v1.GetWalletAddressesRequest\x1a(.coinshift.v1.GetWalletAddressesResponse\x12X\n" +
-	"\rOpenapiSchema\x12\".coinshift.v1.OpenapiSchemaRequest\x1a#.coinshift.v1.OpenapiSchemaResponse\x12O\n" +
-	"\n" +
-	"CreateSwap\x12\x1f.coinshift.v1.CreateSwapRequest\x1a .coinshift.v1.CreateSwapResponse\x12L\n" +
-	"\tClaimSwap\x12\x1e.coinshift.v1.ClaimSwapRequest\x1a\x1f.coinshift.v1.ClaimSwapResponse\x12X\n" +
-	"\rGetSwapStatus\x12\".coinshift.v1.GetSwapStatusRequest\x1a#.coinshift.v1.GetSwapStatusResponse\x12L\n" +
-	"\tListSwaps\x12\x1e.coinshift.v1.ListSwapsRequest\x1a\x1f.coinshift.v1.ListSwapsResponse\x12m\n" +
-	"\x14ListSwapsByRecipient\x12).coinshift.v1.ListSwapsByRecipientRequest\x1a*.coinshift.v1.ListSwapsByRecipientResponse\x12a\n" +
-	"\x10UpdateSwapL1Txid\x12%.coinshift.v1.UpdateSwapL1TxidRequest\x1a&.coinshift.v1.UpdateSwapL1TxidResponse\x12a\n" +
-	"\x10ReconstructSwaps\x12%.coinshift.v1.ReconstructSwapsRequest\x1a&.coinshift.v1.ReconstructSwapsResponseB\xca\x01\n" +
+	"\rOpenapiSchema\x12\".coinshift.v1.OpenapiSchemaRequest\x1a#.coinshift.v1.OpenapiSchemaResponseB\xca\x01\n" +
 	"\x10com.coinshift.v1B\x0eCoinshiftProtoP\x01ZUgithub.com/LayerTwo-Labs/sidesail/sidechain-orchestrator/gen/coinshift/v1;coinshiftv1\xa2\x02\x03CXX\xaa\x02\fCoinshift.V1\xca\x02\fCoinshift\\V1\xe2\x02\x18Coinshift\\V1\\GPBMetadata\xea\x02\rCoinshift::V1b\x06proto3"
 
 var (
@@ -3099,7 +2379,7 @@ func file_coinshift_v1_coinshift_proto_rawDescGZIP() []byte {
 	return file_coinshift_v1_coinshift_proto_rawDescData
 }
 
-var file_coinshift_v1_coinshift_proto_msgTypes = make([]protoimpl.MessageInfo, 66)
+var file_coinshift_v1_coinshift_proto_msgTypes = make([]protoimpl.MessageInfo, 52)
 var file_coinshift_v1_coinshift_proto_goTypes = []any{
 	(*GetBalanceRequest)(nil),                             // 0: coinshift.v1.GetBalanceRequest
 	(*GetBalanceResponse)(nil),                            // 1: coinshift.v1.GetBalanceResponse
@@ -3153,20 +2433,6 @@ var file_coinshift_v1_coinshift_proto_goTypes = []any{
 	(*GetWalletAddressesResponse)(nil),                    // 49: coinshift.v1.GetWalletAddressesResponse
 	(*OpenapiSchemaRequest)(nil),                          // 50: coinshift.v1.OpenapiSchemaRequest
 	(*OpenapiSchemaResponse)(nil),                         // 51: coinshift.v1.OpenapiSchemaResponse
-	(*CreateSwapRequest)(nil),                             // 52: coinshift.v1.CreateSwapRequest
-	(*CreateSwapResponse)(nil),                            // 53: coinshift.v1.CreateSwapResponse
-	(*ClaimSwapRequest)(nil),                              // 54: coinshift.v1.ClaimSwapRequest
-	(*ClaimSwapResponse)(nil),                             // 55: coinshift.v1.ClaimSwapResponse
-	(*GetSwapStatusRequest)(nil),                          // 56: coinshift.v1.GetSwapStatusRequest
-	(*GetSwapStatusResponse)(nil),                         // 57: coinshift.v1.GetSwapStatusResponse
-	(*ListSwapsRequest)(nil),                              // 58: coinshift.v1.ListSwapsRequest
-	(*ListSwapsResponse)(nil),                             // 59: coinshift.v1.ListSwapsResponse
-	(*ListSwapsByRecipientRequest)(nil),                   // 60: coinshift.v1.ListSwapsByRecipientRequest
-	(*ListSwapsByRecipientResponse)(nil),                  // 61: coinshift.v1.ListSwapsByRecipientResponse
-	(*UpdateSwapL1TxidRequest)(nil),                       // 62: coinshift.v1.UpdateSwapL1TxidRequest
-	(*UpdateSwapL1TxidResponse)(nil),                      // 63: coinshift.v1.UpdateSwapL1TxidResponse
-	(*ReconstructSwapsRequest)(nil),                       // 64: coinshift.v1.ReconstructSwapsRequest
-	(*ReconstructSwapsResponse)(nil),                      // 65: coinshift.v1.ReconstructSwapsResponse
 }
 var file_coinshift_v1_coinshift_proto_depIdxs = []int32{
 	0,  // 0: coinshift.v1.CoinShiftService.GetBalance:input_type -> coinshift.v1.GetBalanceRequest
@@ -3195,48 +2461,34 @@ var file_coinshift_v1_coinshift_proto_depIdxs = []int32{
 	46, // 23: coinshift.v1.CoinShiftService.CallRaw:input_type -> coinshift.v1.CallRawRequest
 	48, // 24: coinshift.v1.CoinShiftService.GetWalletAddresses:input_type -> coinshift.v1.GetWalletAddressesRequest
 	50, // 25: coinshift.v1.CoinShiftService.OpenapiSchema:input_type -> coinshift.v1.OpenapiSchemaRequest
-	52, // 26: coinshift.v1.CoinShiftService.CreateSwap:input_type -> coinshift.v1.CreateSwapRequest
-	54, // 27: coinshift.v1.CoinShiftService.ClaimSwap:input_type -> coinshift.v1.ClaimSwapRequest
-	56, // 28: coinshift.v1.CoinShiftService.GetSwapStatus:input_type -> coinshift.v1.GetSwapStatusRequest
-	58, // 29: coinshift.v1.CoinShiftService.ListSwaps:input_type -> coinshift.v1.ListSwapsRequest
-	60, // 30: coinshift.v1.CoinShiftService.ListSwapsByRecipient:input_type -> coinshift.v1.ListSwapsByRecipientRequest
-	62, // 31: coinshift.v1.CoinShiftService.UpdateSwapL1Txid:input_type -> coinshift.v1.UpdateSwapL1TxidRequest
-	64, // 32: coinshift.v1.CoinShiftService.ReconstructSwaps:input_type -> coinshift.v1.ReconstructSwapsRequest
-	1,  // 33: coinshift.v1.CoinShiftService.GetBalance:output_type -> coinshift.v1.GetBalanceResponse
-	3,  // 34: coinshift.v1.CoinShiftService.GetBlockCount:output_type -> coinshift.v1.GetBlockCountResponse
-	5,  // 35: coinshift.v1.CoinShiftService.Stop:output_type -> coinshift.v1.StopResponse
-	7,  // 36: coinshift.v1.CoinShiftService.GetNewAddress:output_type -> coinshift.v1.GetNewAddressResponse
-	9,  // 37: coinshift.v1.CoinShiftService.Withdraw:output_type -> coinshift.v1.WithdrawResponse
-	11, // 38: coinshift.v1.CoinShiftService.Transfer:output_type -> coinshift.v1.TransferResponse
-	13, // 39: coinshift.v1.CoinShiftService.GetSidechainWealth:output_type -> coinshift.v1.GetSidechainWealthResponse
-	15, // 40: coinshift.v1.CoinShiftService.CreateDeposit:output_type -> coinshift.v1.CreateDepositResponse
-	17, // 41: coinshift.v1.CoinShiftService.GetPendingWithdrawalBundle:output_type -> coinshift.v1.GetPendingWithdrawalBundleResponse
-	19, // 42: coinshift.v1.CoinShiftService.ConnectPeer:output_type -> coinshift.v1.ConnectPeerResponse
-	21, // 43: coinshift.v1.CoinShiftService.ForgetPeer:output_type -> coinshift.v1.ForgetPeerResponse
-	23, // 44: coinshift.v1.CoinShiftService.ListPeers:output_type -> coinshift.v1.ListPeersResponse
-	25, // 45: coinshift.v1.CoinShiftService.Mine:output_type -> coinshift.v1.MineResponse
-	27, // 46: coinshift.v1.CoinShiftService.GetBlock:output_type -> coinshift.v1.GetBlockResponse
-	29, // 47: coinshift.v1.CoinShiftService.GetBestMainchainBlockHash:output_type -> coinshift.v1.GetBestMainchainBlockHashResponse
-	31, // 48: coinshift.v1.CoinShiftService.GetBestSidechainBlockHash:output_type -> coinshift.v1.GetBestSidechainBlockHashResponse
-	33, // 49: coinshift.v1.CoinShiftService.GetBmmInclusions:output_type -> coinshift.v1.GetBmmInclusionsResponse
-	35, // 50: coinshift.v1.CoinShiftService.GetWalletUtxos:output_type -> coinshift.v1.GetWalletUtxosResponse
-	37, // 51: coinshift.v1.CoinShiftService.ListUtxos:output_type -> coinshift.v1.ListUtxosResponse
-	39, // 52: coinshift.v1.CoinShiftService.RemoveFromMempool:output_type -> coinshift.v1.RemoveFromMempoolResponse
-	41, // 53: coinshift.v1.CoinShiftService.GetLatestFailedWithdrawalBundleHeight:output_type -> coinshift.v1.GetLatestFailedWithdrawalBundleHeightResponse
-	43, // 54: coinshift.v1.CoinShiftService.GenerateMnemonic:output_type -> coinshift.v1.GenerateMnemonicResponse
-	45, // 55: coinshift.v1.CoinShiftService.SetSeedFromMnemonic:output_type -> coinshift.v1.SetSeedFromMnemonicResponse
-	47, // 56: coinshift.v1.CoinShiftService.CallRaw:output_type -> coinshift.v1.CallRawResponse
-	49, // 57: coinshift.v1.CoinShiftService.GetWalletAddresses:output_type -> coinshift.v1.GetWalletAddressesResponse
-	51, // 58: coinshift.v1.CoinShiftService.OpenapiSchema:output_type -> coinshift.v1.OpenapiSchemaResponse
-	53, // 59: coinshift.v1.CoinShiftService.CreateSwap:output_type -> coinshift.v1.CreateSwapResponse
-	55, // 60: coinshift.v1.CoinShiftService.ClaimSwap:output_type -> coinshift.v1.ClaimSwapResponse
-	57, // 61: coinshift.v1.CoinShiftService.GetSwapStatus:output_type -> coinshift.v1.GetSwapStatusResponse
-	59, // 62: coinshift.v1.CoinShiftService.ListSwaps:output_type -> coinshift.v1.ListSwapsResponse
-	61, // 63: coinshift.v1.CoinShiftService.ListSwapsByRecipient:output_type -> coinshift.v1.ListSwapsByRecipientResponse
-	63, // 64: coinshift.v1.CoinShiftService.UpdateSwapL1Txid:output_type -> coinshift.v1.UpdateSwapL1TxidResponse
-	65, // 65: coinshift.v1.CoinShiftService.ReconstructSwaps:output_type -> coinshift.v1.ReconstructSwapsResponse
-	33, // [33:66] is the sub-list for method output_type
-	0,  // [0:33] is the sub-list for method input_type
+	1,  // 26: coinshift.v1.CoinShiftService.GetBalance:output_type -> coinshift.v1.GetBalanceResponse
+	3,  // 27: coinshift.v1.CoinShiftService.GetBlockCount:output_type -> coinshift.v1.GetBlockCountResponse
+	5,  // 28: coinshift.v1.CoinShiftService.Stop:output_type -> coinshift.v1.StopResponse
+	7,  // 29: coinshift.v1.CoinShiftService.GetNewAddress:output_type -> coinshift.v1.GetNewAddressResponse
+	9,  // 30: coinshift.v1.CoinShiftService.Withdraw:output_type -> coinshift.v1.WithdrawResponse
+	11, // 31: coinshift.v1.CoinShiftService.Transfer:output_type -> coinshift.v1.TransferResponse
+	13, // 32: coinshift.v1.CoinShiftService.GetSidechainWealth:output_type -> coinshift.v1.GetSidechainWealthResponse
+	15, // 33: coinshift.v1.CoinShiftService.CreateDeposit:output_type -> coinshift.v1.CreateDepositResponse
+	17, // 34: coinshift.v1.CoinShiftService.GetPendingWithdrawalBundle:output_type -> coinshift.v1.GetPendingWithdrawalBundleResponse
+	19, // 35: coinshift.v1.CoinShiftService.ConnectPeer:output_type -> coinshift.v1.ConnectPeerResponse
+	21, // 36: coinshift.v1.CoinShiftService.ForgetPeer:output_type -> coinshift.v1.ForgetPeerResponse
+	23, // 37: coinshift.v1.CoinShiftService.ListPeers:output_type -> coinshift.v1.ListPeersResponse
+	25, // 38: coinshift.v1.CoinShiftService.Mine:output_type -> coinshift.v1.MineResponse
+	27, // 39: coinshift.v1.CoinShiftService.GetBlock:output_type -> coinshift.v1.GetBlockResponse
+	29, // 40: coinshift.v1.CoinShiftService.GetBestMainchainBlockHash:output_type -> coinshift.v1.GetBestMainchainBlockHashResponse
+	31, // 41: coinshift.v1.CoinShiftService.GetBestSidechainBlockHash:output_type -> coinshift.v1.GetBestSidechainBlockHashResponse
+	33, // 42: coinshift.v1.CoinShiftService.GetBmmInclusions:output_type -> coinshift.v1.GetBmmInclusionsResponse
+	35, // 43: coinshift.v1.CoinShiftService.GetWalletUtxos:output_type -> coinshift.v1.GetWalletUtxosResponse
+	37, // 44: coinshift.v1.CoinShiftService.ListUtxos:output_type -> coinshift.v1.ListUtxosResponse
+	39, // 45: coinshift.v1.CoinShiftService.RemoveFromMempool:output_type -> coinshift.v1.RemoveFromMempoolResponse
+	41, // 46: coinshift.v1.CoinShiftService.GetLatestFailedWithdrawalBundleHeight:output_type -> coinshift.v1.GetLatestFailedWithdrawalBundleHeightResponse
+	43, // 47: coinshift.v1.CoinShiftService.GenerateMnemonic:output_type -> coinshift.v1.GenerateMnemonicResponse
+	45, // 48: coinshift.v1.CoinShiftService.SetSeedFromMnemonic:output_type -> coinshift.v1.SetSeedFromMnemonicResponse
+	47, // 49: coinshift.v1.CoinShiftService.CallRaw:output_type -> coinshift.v1.CallRawResponse
+	49, // 50: coinshift.v1.CoinShiftService.GetWalletAddresses:output_type -> coinshift.v1.GetWalletAddressesResponse
+	51, // 51: coinshift.v1.CoinShiftService.OpenapiSchema:output_type -> coinshift.v1.OpenapiSchemaResponse
+	26, // [26:52] is the sub-list for method output_type
+	0,  // [0:26] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name
@@ -3247,15 +2499,13 @@ func file_coinshift_v1_coinshift_proto_init() {
 	if File_coinshift_v1_coinshift_proto != nil {
 		return
 	}
-	file_coinshift_v1_coinshift_proto_msgTypes[52].OneofWrappers = []any{}
-	file_coinshift_v1_coinshift_proto_msgTypes[54].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_coinshift_v1_coinshift_proto_rawDesc), len(file_coinshift_v1_coinshift_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   66,
+			NumMessages:   52,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

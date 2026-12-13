@@ -593,194 +593,6 @@ final $typed_data.Uint8List openapiSchemaResponseDescriptor =
     $convert.base64Decode('ChVPcGVuYXBpU2NoZW1hUmVzcG9uc2USHwoLc2NoZW1hX2pzb24YASABKAlSCnNjaGVtYUpzb2'
         '4=');
 
-@$core.Deprecated('Use createSwapRequestDescriptor instead')
-const CreateSwapRequest$json = {
-  '1': 'CreateSwapRequest',
-  '2': [
-    {'1': 'l2_amount_sats', '3': 1, '4': 1, '5': 3, '10': 'l2AmountSats'},
-    {'1': 'l1_amount_sats', '3': 2, '4': 1, '5': 3, '10': 'l1AmountSats'},
-    {'1': 'l1_recipient_address', '3': 3, '4': 1, '5': 9, '10': 'l1RecipientAddress'},
-    {'1': 'parent_chain', '3': 4, '4': 1, '5': 9, '10': 'parentChain'},
-    {'1': 'l2_recipient', '3': 5, '4': 1, '5': 9, '9': 0, '10': 'l2Recipient', '17': true},
-    {'1': 'required_confirmations', '3': 6, '4': 1, '5': 5, '9': 1, '10': 'requiredConfirmations', '17': true},
-    {'1': 'fee_sats', '3': 7, '4': 1, '5': 3, '10': 'feeSats'},
-  ],
-  '8': [
-    {'1': '_l2_recipient'},
-    {'1': '_required_confirmations'},
-  ],
-};
-
-/// Descriptor for `CreateSwapRequest`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List createSwapRequestDescriptor =
-    $convert.base64Decode('ChFDcmVhdGVTd2FwUmVxdWVzdBIkCg5sMl9hbW91bnRfc2F0cxgBIAEoA1IMbDJBbW91bnRTYX'
-        'RzEiQKDmwxX2Ftb3VudF9zYXRzGAIgASgDUgxsMUFtb3VudFNhdHMSMAoUbDFfcmVjaXBpZW50'
-        'X2FkZHJlc3MYAyABKAlSEmwxUmVjaXBpZW50QWRkcmVzcxIhCgxwYXJlbnRfY2hhaW4YBCABKA'
-        'lSC3BhcmVudENoYWluEiYKDGwyX3JlY2lwaWVudBgFIAEoCUgAUgtsMlJlY2lwaWVudIgBARI6'
-        'ChZyZXF1aXJlZF9jb25maXJtYXRpb25zGAYgASgFSAFSFXJlcXVpcmVkQ29uZmlybWF0aW9uc4'
-        'gBARIZCghmZWVfc2F0cxgHIAEoA1IHZmVlU2F0c0IPCg1fbDJfcmVjaXBpZW50QhkKF19yZXF1'
-        'aXJlZF9jb25maXJtYXRpb25z');
-
-@$core.Deprecated('Use createSwapResponseDescriptor instead')
-const CreateSwapResponse$json = {
-  '1': 'CreateSwapResponse',
-  '2': [
-    {'1': 'swap_id', '3': 1, '4': 1, '5': 9, '10': 'swapId'},
-    {'1': 'txid', '3': 2, '4': 1, '5': 9, '10': 'txid'},
-  ],
-};
-
-/// Descriptor for `CreateSwapResponse`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List createSwapResponseDescriptor =
-    $convert.base64Decode('ChJDcmVhdGVTd2FwUmVzcG9uc2USFwoHc3dhcF9pZBgBIAEoCVIGc3dhcElkEhIKBHR4aWQYAi'
-        'ABKAlSBHR4aWQ=');
-
-@$core.Deprecated('Use claimSwapRequestDescriptor instead')
-const ClaimSwapRequest$json = {
-  '1': 'ClaimSwapRequest',
-  '2': [
-    {'1': 'swap_id', '3': 1, '4': 1, '5': 9, '10': 'swapId'},
-    {'1': 'l2_claimer_address', '3': 2, '4': 1, '5': 9, '9': 0, '10': 'l2ClaimerAddress', '17': true},
-  ],
-  '8': [
-    {'1': '_l2_claimer_address'},
-  ],
-};
-
-/// Descriptor for `ClaimSwapRequest`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List claimSwapRequestDescriptor =
-    $convert.base64Decode('ChBDbGFpbVN3YXBSZXF1ZXN0EhcKB3N3YXBfaWQYASABKAlSBnN3YXBJZBIxChJsMl9jbGFpbW'
-        'VyX2FkZHJlc3MYAiABKAlIAFIQbDJDbGFpbWVyQWRkcmVzc4gBAUIVChNfbDJfY2xhaW1lcl9h'
-        'ZGRyZXNz');
-
-@$core.Deprecated('Use claimSwapResponseDescriptor instead')
-const ClaimSwapResponse$json = {
-  '1': 'ClaimSwapResponse',
-  '2': [
-    {'1': 'txid', '3': 1, '4': 1, '5': 9, '10': 'txid'},
-  ],
-};
-
-/// Descriptor for `ClaimSwapResponse`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List claimSwapResponseDescriptor =
-    $convert.base64Decode('ChFDbGFpbVN3YXBSZXNwb25zZRISCgR0eGlkGAEgASgJUgR0eGlk');
-
-@$core.Deprecated('Use getSwapStatusRequestDescriptor instead')
-const GetSwapStatusRequest$json = {
-  '1': 'GetSwapStatusRequest',
-  '2': [
-    {'1': 'swap_id', '3': 1, '4': 1, '5': 9, '10': 'swapId'},
-  ],
-};
-
-/// Descriptor for `GetSwapStatusRequest`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List getSwapStatusRequestDescriptor =
-    $convert.base64Decode('ChRHZXRTd2FwU3RhdHVzUmVxdWVzdBIXCgdzd2FwX2lkGAEgASgJUgZzd2FwSWQ=');
-
-@$core.Deprecated('Use getSwapStatusResponseDescriptor instead')
-const GetSwapStatusResponse$json = {
-  '1': 'GetSwapStatusResponse',
-  '2': [
-    {'1': 'swap_json', '3': 1, '4': 1, '5': 9, '10': 'swapJson'},
-  ],
-};
-
-/// Descriptor for `GetSwapStatusResponse`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List getSwapStatusResponseDescriptor =
-    $convert.base64Decode('ChVHZXRTd2FwU3RhdHVzUmVzcG9uc2USGwoJc3dhcF9qc29uGAEgASgJUghzd2FwSnNvbg==');
-
-@$core.Deprecated('Use listSwapsRequestDescriptor instead')
-const ListSwapsRequest$json = {
-  '1': 'ListSwapsRequest',
-};
-
-/// Descriptor for `ListSwapsRequest`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List listSwapsRequestDescriptor = $convert.base64Decode('ChBMaXN0U3dhcHNSZXF1ZXN0');
-
-@$core.Deprecated('Use listSwapsResponseDescriptor instead')
-const ListSwapsResponse$json = {
-  '1': 'ListSwapsResponse',
-  '2': [
-    {'1': 'swaps_json', '3': 1, '4': 1, '5': 9, '10': 'swapsJson'},
-  ],
-};
-
-/// Descriptor for `ListSwapsResponse`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List listSwapsResponseDescriptor =
-    $convert.base64Decode('ChFMaXN0U3dhcHNSZXNwb25zZRIdCgpzd2Fwc19qc29uGAEgASgJUglzd2Fwc0pzb24=');
-
-@$core.Deprecated('Use listSwapsByRecipientRequestDescriptor instead')
-const ListSwapsByRecipientRequest$json = {
-  '1': 'ListSwapsByRecipientRequest',
-  '2': [
-    {'1': 'recipient', '3': 1, '4': 1, '5': 9, '10': 'recipient'},
-  ],
-};
-
-/// Descriptor for `ListSwapsByRecipientRequest`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List listSwapsByRecipientRequestDescriptor =
-    $convert.base64Decode('ChtMaXN0U3dhcHNCeVJlY2lwaWVudFJlcXVlc3QSHAoJcmVjaXBpZW50GAEgASgJUglyZWNpcG'
-        'llbnQ=');
-
-@$core.Deprecated('Use listSwapsByRecipientResponseDescriptor instead')
-const ListSwapsByRecipientResponse$json = {
-  '1': 'ListSwapsByRecipientResponse',
-  '2': [
-    {'1': 'swaps_json', '3': 1, '4': 1, '5': 9, '10': 'swapsJson'},
-  ],
-};
-
-/// Descriptor for `ListSwapsByRecipientResponse`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List listSwapsByRecipientResponseDescriptor =
-    $convert.base64Decode('ChxMaXN0U3dhcHNCeVJlY2lwaWVudFJlc3BvbnNlEh0KCnN3YXBzX2pzb24YASABKAlSCXN3YX'
-        'BzSnNvbg==');
-
-@$core.Deprecated('Use updateSwapL1TxidRequestDescriptor instead')
-const UpdateSwapL1TxidRequest$json = {
-  '1': 'UpdateSwapL1TxidRequest',
-  '2': [
-    {'1': 'swap_id', '3': 1, '4': 1, '5': 9, '10': 'swapId'},
-    {'1': 'l1_txid_hex', '3': 2, '4': 1, '5': 9, '10': 'l1TxidHex'},
-    {'1': 'confirmations', '3': 3, '4': 1, '5': 5, '10': 'confirmations'},
-  ],
-};
-
-/// Descriptor for `UpdateSwapL1TxidRequest`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List updateSwapL1TxidRequestDescriptor =
-    $convert.base64Decode('ChdVcGRhdGVTd2FwTDFUeGlkUmVxdWVzdBIXCgdzd2FwX2lkGAEgASgJUgZzd2FwSWQSHgoLbD'
-        'FfdHhpZF9oZXgYAiABKAlSCWwxVHhpZEhleBIkCg1jb25maXJtYXRpb25zGAMgASgFUg1jb25m'
-        'aXJtYXRpb25z');
-
-@$core.Deprecated('Use updateSwapL1TxidResponseDescriptor instead')
-const UpdateSwapL1TxidResponse$json = {
-  '1': 'UpdateSwapL1TxidResponse',
-};
-
-/// Descriptor for `UpdateSwapL1TxidResponse`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List updateSwapL1TxidResponseDescriptor =
-    $convert.base64Decode('ChhVcGRhdGVTd2FwTDFUeGlkUmVzcG9uc2U=');
-
-@$core.Deprecated('Use reconstructSwapsRequestDescriptor instead')
-const ReconstructSwapsRequest$json = {
-  '1': 'ReconstructSwapsRequest',
-};
-
-/// Descriptor for `ReconstructSwapsRequest`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List reconstructSwapsRequestDescriptor =
-    $convert.base64Decode('ChdSZWNvbnN0cnVjdFN3YXBzUmVxdWVzdA==');
-
-@$core.Deprecated('Use reconstructSwapsResponseDescriptor instead')
-const ReconstructSwapsResponse$json = {
-  '1': 'ReconstructSwapsResponse',
-  '2': [
-    {'1': 'count', '3': 1, '4': 1, '5': 3, '10': 'count'},
-  ],
-};
-
-/// Descriptor for `ReconstructSwapsResponse`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List reconstructSwapsResponseDescriptor =
-    $convert.base64Decode('ChhSZWNvbnN0cnVjdFN3YXBzUmVzcG9uc2USFAoFY291bnQYASABKANSBWNvdW50');
-
 const $core.Map<$core.String, $core.dynamic> CoinShiftServiceBase$json = {
   '1': 'CoinShiftService',
   '2': [
@@ -850,25 +662,6 @@ const $core.Map<$core.String, $core.dynamic> CoinShiftServiceBase$json = {
       '3': '.coinshift.v1.GetWalletAddressesResponse'
     },
     {'1': 'OpenapiSchema', '2': '.coinshift.v1.OpenapiSchemaRequest', '3': '.coinshift.v1.OpenapiSchemaResponse'},
-    {'1': 'CreateSwap', '2': '.coinshift.v1.CreateSwapRequest', '3': '.coinshift.v1.CreateSwapResponse'},
-    {'1': 'ClaimSwap', '2': '.coinshift.v1.ClaimSwapRequest', '3': '.coinshift.v1.ClaimSwapResponse'},
-    {'1': 'GetSwapStatus', '2': '.coinshift.v1.GetSwapStatusRequest', '3': '.coinshift.v1.GetSwapStatusResponse'},
-    {'1': 'ListSwaps', '2': '.coinshift.v1.ListSwapsRequest', '3': '.coinshift.v1.ListSwapsResponse'},
-    {
-      '1': 'ListSwapsByRecipient',
-      '2': '.coinshift.v1.ListSwapsByRecipientRequest',
-      '3': '.coinshift.v1.ListSwapsByRecipientResponse'
-    },
-    {
-      '1': 'UpdateSwapL1Txid',
-      '2': '.coinshift.v1.UpdateSwapL1TxidRequest',
-      '3': '.coinshift.v1.UpdateSwapL1TxidResponse'
-    },
-    {
-      '1': 'ReconstructSwaps',
-      '2': '.coinshift.v1.ReconstructSwapsRequest',
-      '3': '.coinshift.v1.ReconstructSwapsResponse'
-    },
   ],
 };
 
@@ -926,20 +719,6 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>> CoinShiftS
   '.coinshift.v1.GetWalletAddressesResponse': GetWalletAddressesResponse$json,
   '.coinshift.v1.OpenapiSchemaRequest': OpenapiSchemaRequest$json,
   '.coinshift.v1.OpenapiSchemaResponse': OpenapiSchemaResponse$json,
-  '.coinshift.v1.CreateSwapRequest': CreateSwapRequest$json,
-  '.coinshift.v1.CreateSwapResponse': CreateSwapResponse$json,
-  '.coinshift.v1.ClaimSwapRequest': ClaimSwapRequest$json,
-  '.coinshift.v1.ClaimSwapResponse': ClaimSwapResponse$json,
-  '.coinshift.v1.GetSwapStatusRequest': GetSwapStatusRequest$json,
-  '.coinshift.v1.GetSwapStatusResponse': GetSwapStatusResponse$json,
-  '.coinshift.v1.ListSwapsRequest': ListSwapsRequest$json,
-  '.coinshift.v1.ListSwapsResponse': ListSwapsResponse$json,
-  '.coinshift.v1.ListSwapsByRecipientRequest': ListSwapsByRecipientRequest$json,
-  '.coinshift.v1.ListSwapsByRecipientResponse': ListSwapsByRecipientResponse$json,
-  '.coinshift.v1.UpdateSwapL1TxidRequest': UpdateSwapL1TxidRequest$json,
-  '.coinshift.v1.UpdateSwapL1TxidResponse': UpdateSwapL1TxidResponse$json,
-  '.coinshift.v1.ReconstructSwapsRequest': ReconstructSwapsRequest$json,
-  '.coinshift.v1.ReconstructSwapsResponse': ReconstructSwapsResponse$json,
 };
 
 /// Descriptor for `CoinShiftService`. Decode as a `google.protobuf.ServiceDescriptorProto`.
@@ -988,15 +767,4 @@ final $typed_data.Uint8List coinShiftServiceDescriptor =
         'RBZGRyZXNzZXMSJy5jb2luc2hpZnQudjEuR2V0V2FsbGV0QWRkcmVzc2VzUmVxdWVzdBooLmNv'
         'aW5zaGlmdC52MS5HZXRXYWxsZXRBZGRyZXNzZXNSZXNwb25zZRJYCg1PcGVuYXBpU2NoZW1hEi'
         'IuY29pbnNoaWZ0LnYxLk9wZW5hcGlTY2hlbWFSZXF1ZXN0GiMuY29pbnNoaWZ0LnYxLk9wZW5h'
-        'cGlTY2hlbWFSZXNwb25zZRJPCgpDcmVhdGVTd2FwEh8uY29pbnNoaWZ0LnYxLkNyZWF0ZVN3YX'
-        'BSZXF1ZXN0GiAuY29pbnNoaWZ0LnYxLkNyZWF0ZVN3YXBSZXNwb25zZRJMCglDbGFpbVN3YXAS'
-        'Hi5jb2luc2hpZnQudjEuQ2xhaW1Td2FwUmVxdWVzdBofLmNvaW5zaGlmdC52MS5DbGFpbVN3YX'
-        'BSZXNwb25zZRJYCg1HZXRTd2FwU3RhdHVzEiIuY29pbnNoaWZ0LnYxLkdldFN3YXBTdGF0dXNS'
-        'ZXF1ZXN0GiMuY29pbnNoaWZ0LnYxLkdldFN3YXBTdGF0dXNSZXNwb25zZRJMCglMaXN0U3dhcH'
-        'MSHi5jb2luc2hpZnQudjEuTGlzdFN3YXBzUmVxdWVzdBofLmNvaW5zaGlmdC52MS5MaXN0U3dh'
-        'cHNSZXNwb25zZRJtChRMaXN0U3dhcHNCeVJlY2lwaWVudBIpLmNvaW5zaGlmdC52MS5MaXN0U3'
-        'dhcHNCeVJlY2lwaWVudFJlcXVlc3QaKi5jb2luc2hpZnQudjEuTGlzdFN3YXBzQnlSZWNpcGll'
-        'bnRSZXNwb25zZRJhChBVcGRhdGVTd2FwTDFUeGlkEiUuY29pbnNoaWZ0LnYxLlVwZGF0ZVN3YX'
-        'BMMVR4aWRSZXF1ZXN0GiYuY29pbnNoaWZ0LnYxLlVwZGF0ZVN3YXBMMVR4aWRSZXNwb25zZRJh'
-        'ChBSZWNvbnN0cnVjdFN3YXBzEiUuY29pbnNoaWZ0LnYxLlJlY29uc3RydWN0U3dhcHNSZXF1ZX'
-        'N0GiYuY29pbnNoaWZ0LnYxLlJlY29uc3RydWN0U3dhcHNSZXNwb25zZQ==');
+        'cGlTY2hlbWFSZXNwb25zZQ==');

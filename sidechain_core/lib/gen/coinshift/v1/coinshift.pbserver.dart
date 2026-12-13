@@ -57,16 +57,6 @@ abstract class CoinShiftServiceBase extends $pb.GeneratedService {
   $async.Future<$0.GetWalletAddressesResponse> getWalletAddresses(
       $pb.ServerContext ctx, $0.GetWalletAddressesRequest request);
   $async.Future<$0.OpenapiSchemaResponse> openapiSchema($pb.ServerContext ctx, $0.OpenapiSchemaRequest request);
-  $async.Future<$0.CreateSwapResponse> createSwap($pb.ServerContext ctx, $0.CreateSwapRequest request);
-  $async.Future<$0.ClaimSwapResponse> claimSwap($pb.ServerContext ctx, $0.ClaimSwapRequest request);
-  $async.Future<$0.GetSwapStatusResponse> getSwapStatus($pb.ServerContext ctx, $0.GetSwapStatusRequest request);
-  $async.Future<$0.ListSwapsResponse> listSwaps($pb.ServerContext ctx, $0.ListSwapsRequest request);
-  $async.Future<$0.ListSwapsByRecipientResponse> listSwapsByRecipient(
-      $pb.ServerContext ctx, $0.ListSwapsByRecipientRequest request);
-  $async.Future<$0.UpdateSwapL1TxidResponse> updateSwapL1Txid(
-      $pb.ServerContext ctx, $0.UpdateSwapL1TxidRequest request);
-  $async.Future<$0.ReconstructSwapsResponse> reconstructSwaps(
-      $pb.ServerContext ctx, $0.ReconstructSwapsRequest request);
 
   $pb.GeneratedMessage createRequest($core.String methodName) {
     switch (methodName) {
@@ -122,20 +112,6 @@ abstract class CoinShiftServiceBase extends $pb.GeneratedService {
         return $0.GetWalletAddressesRequest();
       case 'OpenapiSchema':
         return $0.OpenapiSchemaRequest();
-      case 'CreateSwap':
-        return $0.CreateSwapRequest();
-      case 'ClaimSwap':
-        return $0.ClaimSwapRequest();
-      case 'GetSwapStatus':
-        return $0.GetSwapStatusRequest();
-      case 'ListSwaps':
-        return $0.ListSwapsRequest();
-      case 'ListSwapsByRecipient':
-        return $0.ListSwapsByRecipientRequest();
-      case 'UpdateSwapL1Txid':
-        return $0.UpdateSwapL1TxidRequest();
-      case 'ReconstructSwaps':
-        return $0.ReconstructSwapsRequest();
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
@@ -196,20 +172,6 @@ abstract class CoinShiftServiceBase extends $pb.GeneratedService {
         return getWalletAddresses(ctx, request as $0.GetWalletAddressesRequest);
       case 'OpenapiSchema':
         return openapiSchema(ctx, request as $0.OpenapiSchemaRequest);
-      case 'CreateSwap':
-        return createSwap(ctx, request as $0.CreateSwapRequest);
-      case 'ClaimSwap':
-        return claimSwap(ctx, request as $0.ClaimSwapRequest);
-      case 'GetSwapStatus':
-        return getSwapStatus(ctx, request as $0.GetSwapStatusRequest);
-      case 'ListSwaps':
-        return listSwaps(ctx, request as $0.ListSwapsRequest);
-      case 'ListSwapsByRecipient':
-        return listSwapsByRecipient(ctx, request as $0.ListSwapsByRecipientRequest);
-      case 'UpdateSwapL1Txid':
-        return updateSwapL1Txid(ctx, request as $0.UpdateSwapL1TxidRequest);
-      case 'ReconstructSwaps':
-        return reconstructSwaps(ctx, request as $0.ReconstructSwapsRequest);
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
