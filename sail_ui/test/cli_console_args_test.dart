@@ -38,7 +38,7 @@ void main() {
   test('thunder-cli reaches the node on its offset port', () {
     expect(CLIConsole.wrapArgs('thunder-cli', ['balance']), [
       '--rpc-url',
-      'http://127.0.0.1:${instancePort(6009)}',
+      'http://127.0.0.1:${6009 + portOffset()}',
       'balance',
     ]);
   });

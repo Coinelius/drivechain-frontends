@@ -98,11 +98,9 @@ class CLIConsole {
     'drivechain-cli': 'drivechaind',
   };
 
-  /// The file name a cargo build gives each CLI, tried after the release name.
+  /// The cargo-built name of each CLI that [wrapArgs] points at its node, tried after the release name.
   static const _cargoNames = {
     'thunder-cli': ['thunder_app_cli'],
-    'photon-cli': ['photon_app_cli'],
-    'bitassets-cli': ['plain_bitassets_app_cli'],
     'coinshift-cli': ['coinshift_app_cli'],
   };
 

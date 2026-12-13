@@ -95,7 +95,7 @@ void main() {
     expect(CoinShift().port, 6015);
     expect(CLIConsole.wrapArgs('coinshift-cli', ['swap-params']), [
       '--rpc-url',
-      'http://127.0.0.1:${instancePort(6015)}',
+      'http://127.0.0.1:${6015 + portOffset()}',
       'swap-params',
     ]);
   });
@@ -149,6 +149,27 @@ void main() {
       final results = await CLIConsole.discoverCLIs(sidechain: BinaryType.BINARY_TYPE_COINSHIFT);
 
       expect(results, {'coinshift-cli': release.path});
+    });
+
+    test('searches the bin dir for the release name only', () async {
+      final stale = File(p.join(tempDir.path, 'app', 'assets', 'bin', 'coinshift', 'coinshift_app_cli$suffix'));
+      await stale.create(recursive: true);
+
+      final results = await CLIConsole.discoverCLIs(sidechain: BinaryType.BINARY_TYPE_COINSHIFT);
+
+      expect(results, isEmpty);
+    });
+
+    test('skips a cargo-built CLI that gets no RPC address', () async {
+      await GetIt.I.unregister<OrchestratorRPC>();
+      GetIt.I.registerSingleton<OrchestratorRPC>(
+        _FakeOrchestratorRPC({'photon': p.join(tempDir.path, 'release', 'photon_app$suffix')}),
+      );
+      await seed('photon_app_cli');
+
+      final results = await CLIConsole.discoverCLIs(sidechain: BinaryType.BINARY_TYPE_PHOTON);
+
+      expect(results, isEmpty);
     });
   });
 }
