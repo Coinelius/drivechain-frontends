@@ -21,6 +21,12 @@ String swapShortId(String id) {
   return txid.length <= 8 ? id : '${txid.substring(0, 8)}…$vout';
 }
 
+/// The node's warning for a rush reservation.
+const swapRushWarning =
+    'Rush skips the 3-block safety waits. If the CoinShift chain reorganizes, a rival reservation can take this '
+    'offer, and your BTC payment can then go to the maker or prove the rival\'s reservation. Use rush only for small '
+    'amounts.';
+
 String _provenLabel(int confirmations, int minConfs) => 'Proven ($confirmations of $minConfs confirmations)';
 
 enum SwapRole { maker, taker }
@@ -261,27 +267,28 @@ class SwapReservation {
     roles: _roles(json['roles']),
   );
 
-  SwapReservation copyWith({SwapReservationState? state, SwapProofInfo? proof, bool? reclaimable}) => SwapReservation(
-    id: id,
-    offerAccount: offerAccount,
-    maker: maker,
-    payout: payout,
-    escrowSats: escrowSats,
-    terms: terms,
-    child: child,
-    reservedTip: reservedTip,
-    payDeadline: payDeadline,
-    timeoutAt: timeoutAt,
-    maxProveFeeSats: maxProveFeeSats,
-    state: state ?? this.state,
-    proof: proof ?? this.proof,
-    reclaimable: reclaimable ?? this.reclaimable,
-    watchAddress: watchAddress,
-    btcTipL2: btcTipL2,
-    btcTipGuest: btcTipGuest,
-    l2Burials: l2Burials,
-    roles: roles,
-  );
+  SwapReservation copyWith({SwapReservationState? state, SwapProofInfo? proof, bool? reclaimable, int? l2Burials}) =>
+      SwapReservation(
+        id: id,
+        offerAccount: offerAccount,
+        maker: maker,
+        payout: payout,
+        escrowSats: escrowSats,
+        terms: terms,
+        child: child,
+        reservedTip: reservedTip,
+        payDeadline: payDeadline,
+        timeoutAt: timeoutAt,
+        maxProveFeeSats: maxProveFeeSats,
+        state: state ?? this.state,
+        proof: proof ?? this.proof,
+        reclaimable: reclaimable ?? this.reclaimable,
+        watchAddress: watchAddress,
+        btcTipL2: btcTipL2,
+        btcTipGuest: btcTipGuest,
+        l2Burials: l2Burials ?? this.l2Burials,
+        roles: roles,
+      );
 
   String get shortId => swapShortId(id);
   double get priceBtcPerEcx => terms.priceBtcPerEcx(escrowSats);
@@ -372,25 +379,6 @@ class SwapPaymentInstructions {
     l2Burials: _int(json['l2_burials']),
     l2BurialsNeeded: _int(json['l2_burials_needed']),
     paid: SwapBtcOutPoint.fromJson(json['paid']),
-  );
-
-  SwapPaymentInstructions copyWith({SwapBtcOutPoint? paid}) => SwapPaymentInstructions(
-    id: id,
-    safeToPay: safeToPay,
-    reason: reason,
-    rush: rush,
-    warning: warning,
-    address: address,
-    btcSats: btcSats,
-    payDeadline: payDeadline,
-    timeoutAt: timeoutAt,
-    btcTipL2: btcTipL2,
-    btcTipGuest: btcTipGuest,
-    blocksLeft: blocksLeft,
-    minConfs: minConfs,
-    l2Burials: l2Burials,
-    l2BurialsNeeded: l2BurialsNeeded,
-    paid: paid ?? this.paid,
   );
 }
 

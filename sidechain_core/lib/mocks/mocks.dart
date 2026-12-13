@@ -1543,8 +1543,17 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
   List<SwapReservation> swapReservations = [];
   List<SwapHistoryEntry> swapHistory = [];
   SwapBtcBalance swapBtcBalance = const SwapBtcBalance(network: 'regtest');
+
+  /// Scripted instructions by id; others are computed from the mock state as the node does.
   Map<String, SwapPaymentInstructions> paymentInstructions = {};
   SwapDescriptorExport swapDescriptorExport = mockSwapDescriptorExport;
+
+  /// Reservations whose Reserve is only in the mempool.
+  Map<String, SwapReservation> pendingSwapReservations = {};
+
+  /// The real BTC guest tip; null means the BTC tip in CoinShift.
+  int? btcGuestTip;
+  bool btcGuestConnected = true;
 
   /// Per-poll scripts: each read takes the next step, then keeps returning the last.
   List<List<SwapReservation>> reservationPolls = [];
@@ -1561,6 +1570,70 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
 
   int get _btcTip => btcHeaders.isEmpty ? 0 : btcHeaders.last.height;
 
+  int? _guestTip(int? realBtcTip) => btcGuestConnected ? (btcGuestTip ?? _btcTip) : realBtcTip;
+
+  /// Mines a pending Reserve into a block with [l2Burials] burials.
+  void confirmSwapReservation(String id, {int l2Burials = 3}) {
+    final pending = pendingSwapReservations.remove(id);
+    if (pending == null) throw Exception('no pending reservation $id');
+    swapReservations = [...swapReservations, pending.copyWith(l2Burials: l2Burials)];
+    _updateHistory(id, (e) => e.copyWith(status: SwapHistoryStatus.reserved));
+  }
+
+  /// The node's first failing safe-to-pay check, or null when safe.
+  String? _unsafeReason(String id, SwapReservation res, SwapHistoryEntry? entry, int? guest, bool rush) {
+    final p = swapParams;
+    final inState = swapReservations.where((r) => r.id == id).firstOrNull;
+    final tip = _btcTip;
+    if (!res.isTaker && !(entry?.isTaker ?? false)) return 'not your reservation';
+    if (inState == null) {
+      return pendingSwapReservations.containsKey(id)
+          ? 'the reservation is not in an L2 block yet'
+          : 'the reservation no longer exists';
+    }
+    if (inState.state != SwapReservationState.reserved) return 'already proven';
+    if (!rush && inState.l2Burials < p.l2Burials) {
+      return 'wait ${p.l2Burials - inState.l2Burials} more L2 blocks (or use rush)';
+    }
+    if (guest == null) return 'unknown real BTC tip; configure --btc-rpc-url or enter the tip';
+    if (guest - tip > p.maxTipLag) return 'CoinShift is ${guest - tip} BTC blocks behind; relay headers first';
+    if (entry?.paid != null) return 'already paid in ${entry!.paid}';
+    if (res.payDeadline - tip < p.payMargin || res.payDeadline - guest < p.payMargin) {
+      return 'the pay deadline has passed';
+    }
+    return null;
+  }
+
+  /// Scripted instructions, else what the node would answer now.
+  SwapPaymentInstructions _instructions(String id, {int? realBtcTip, bool rush = false}) {
+    final scripted = paymentInstructions[id];
+    if (scripted != null) return scripted;
+    final entry = swapHistory.where((e) => e.id == id).firstOrNull;
+    final res = swapReservations.where((r) => r.id == id).firstOrNull ?? pendingSwapReservations[id];
+    if (res == null) throw Exception('unknown reservation id $id');
+    final guest = _guestTip(realBtcTip);
+    final reason = _unsafeReason(id, res, entry, guest, rush);
+    final tip = _btcTip;
+    return SwapPaymentInstructions(
+      id: id,
+      safeToPay: reason == null,
+      reason: reason,
+      rush: rush,
+      warning: rush ? swapRushWarning : null,
+      address: reason == null ? mockSwapAddress : null,
+      btcSats: res.terms.btcSats,
+      payDeadline: res.payDeadline,
+      timeoutAt: res.timeoutAt,
+      btcTipL2: tip,
+      btcTipGuest: guest,
+      blocksLeft: res.payDeadline > tip ? res.payDeadline - tip : 0,
+      minConfs: res.terms.minConfs,
+      l2Burials: swapReservations.where((r) => r.id == id).firstOrNull?.l2Burials ?? 0,
+      l2BurialsNeeded: swapParams.l2Burials,
+      paid: entry?.paid,
+    );
+  }
+
   void _call(String method, List<Object?> params) {
     swapCalls.add((method, params));
     final error = swapErrors[method];
@@ -1576,7 +1649,9 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
       swapHistory = [for (final e in swapHistory) e.id == id ? update(e) : e];
 
   void _requireReservation(String id) {
-    if (!swapReservations.any((r) => r.id == id) && !swapHistory.any((e) => e.id == id)) {
+    if (!swapReservations.any((r) => r.id == id) &&
+        !pendingSwapReservations.containsKey(id) &&
+        !swapHistory.any((e) => e.id == id)) {
       throw Exception('unknown reservation id $id');
     }
   }
@@ -1700,34 +1775,44 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
   }) async {
     _call('swap_reserve', [id, payDeadline, maxProveFeeSats, feeSats, rush, acceptDust]);
     final offer = _offer(id);
-    if (offer.addressInUse) throw Exception('the next address of offer $id is already in use');
+    final p = swapParams;
+    final guest = _guestTip(null);
+    if (offer.addressInUse) throw Exception('the payment address is already used by another reservation');
+    if (rush != true && offer.l2Burials < p.l2Burials) {
+      throw Exception('offer too new: wait ${p.l2Burials - offer.l2Burials} more L2 blocks, or use rush');
+    }
+    if (guest != null && guest - _btcTip > p.maxTipLag) throw Exception('relay first');
+    if (acceptDust != true && offer.terms.btcSats < p.dustSats) {
+      throw Exception(
+        'standard BTC nodes do not relay a payment this small; you may be unable to pay and then lose the bond',
+      );
+    }
+    if (_btcTip > offer.terms.reserveUntil) {
+      throw Exception('offer closed: reserved tip $_btcTip is past reserve_until ${offer.terms.reserveUntil}');
+    }
     final resId = _newId('swap_reserve');
     final deadline = payDeadline ?? _btcTip + offer.terms.window;
     final roles = {SwapRole.taker, if (offer.mine) SwapRole.maker};
     swapOffers = swapOffers.where((o) => o.id != id).toList();
-    swapReservations = [
-      ...swapReservations,
-      SwapReservation(
-        id: resId,
-        offerAccount: offer.terms.account.pubkey,
-        maker: offer.maker,
-        payout: 'mock_payout_address',
-        escrowSats: offer.escrowSats,
-        terms: offer.terms,
-        child: offer.nextChild,
-        reservedTip: _btcTip,
-        payDeadline: deadline,
-        timeoutAt: deadline + 1,
-        maxProveFeeSats:
-            maxProveFeeSats ?? [1000, offer.escrowSats, swapParams.maxProveFeeCapSats].reduce((a, b) => a < b ? a : b),
-        state: SwapReservationState.reserved,
-        watchAddress: offer.mine ? mockSwapAddress : null,
-        btcTipL2: _btcTip,
-        btcTipGuest: _btcTip,
-        l2Burials: offer.l2Burials,
-        roles: roles,
-      ),
-    ];
+    pendingSwapReservations[resId] = SwapReservation(
+      id: resId,
+      offerAccount: offer.terms.account.pubkey,
+      maker: offer.maker,
+      payout: 'mock_payout_address',
+      escrowSats: offer.escrowSats,
+      terms: offer.terms,
+      child: offer.nextChild,
+      reservedTip: _btcTip,
+      payDeadline: deadline,
+      timeoutAt: deadline + 1,
+      maxProveFeeSats:
+          maxProveFeeSats ?? [1000, offer.escrowSats, swapParams.maxProveFeeCapSats].reduce((a, b) => a < b ? a : b),
+      state: SwapReservationState.reserved,
+      watchAddress: offer.mine ? mockSwapAddress : null,
+      btcTipL2: _btcTip,
+      btcTipGuest: guest,
+      roles: roles,
+    );
     swapHistory = [
       SwapHistoryEntry(
         id: resId,
@@ -1744,13 +1829,6 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
       ),
       ...swapHistory,
     ];
-    paymentInstructions[resId] = mockSwapPaymentInstructions(
-      resId,
-      btcSats: offer.terms.btcSats,
-      payDeadline: deadline,
-      btcTip: _btcTip,
-      minConfs: offer.terms.minConfs,
-    );
     return SwapTxResult(txid: resId.split(':').first, id: resId);
   }
 
@@ -1758,18 +1836,34 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
   Future<SwapPaymentInstructions> getSwapPaymentInstructions(String id, {int? realBtcTip, bool? rush}) async {
     _call('swap_payment_instructions', [id, realBtcTip, rush]);
     final polls = instructionPolls[id];
-    final current = paymentInstructions[id];
     if (polls != null && polls.isNotEmpty) {
       return paymentInstructions[id] = _poll(polls, polls.first);
     }
-    if (current == null) throw Exception('unknown reservation id $id');
-    return current;
+    return _instructions(id, realBtcTip: realBtcTip, rush: rush ?? false);
   }
 
   void _markPaid(String id, SwapBtcOutPoint paid) {
     _updateHistory(id, (e) => e.copyWith(paid: paid));
-    final instructions = paymentInstructions[id];
-    if (instructions != null) paymentInstructions[id] = instructions.copyWith(paid: paid);
+    final i = paymentInstructions[id];
+    if (i == null) return;
+    // A paid reservation is never safe to pay again.
+    paymentInstructions[id] = SwapPaymentInstructions(
+      id: i.id,
+      safeToPay: false,
+      reason: 'already paid in $paid',
+      rush: i.rush,
+      warning: i.warning,
+      btcSats: i.btcSats,
+      payDeadline: i.payDeadline,
+      timeoutAt: i.timeoutAt,
+      btcTipL2: i.btcTipL2,
+      btcTipGuest: i.btcTipGuest,
+      blocksLeft: i.blocksLeft,
+      minConfs: i.minConfs,
+      l2Burials: i.l2Burials,
+      l2BurialsNeeded: i.l2BurialsNeeded,
+      paid: paid,
+    );
   }
 
   @override
@@ -1836,8 +1930,7 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
   @override
   Future<SwapGuestTxResult> payFromBtcGuest(String id, {bool? force}) async {
     _call('swap_regtest_pay_from_guest', [id, force]);
-    final instructions = paymentInstructions[id];
-    if (instructions == null) throw Exception('unknown reservation id $id');
+    final instructions = _instructions(id);
     if (!instructions.safeToPay && force != true) throw Exception('not safe to pay: ${instructions.reason}');
     const txid = 'mock_btc_txid_pay_from_guest';
     _markPaid(id, const SwapBtcOutPoint(txid: txid, vout: 0));
@@ -1962,14 +2055,14 @@ SwapPaymentInstructions mockSwapPaymentInstructions(
 }) => SwapPaymentInstructions(
   id: id,
   safeToPay: safeToPay,
-  reason: safeToPay ? null : reason,
+  reason: safeToPay ? null : (reason ?? 'the pay deadline has passed'),
   address: safeToPay ? mockSwapAddress : null,
   btcSats: btcSats,
   payDeadline: payDeadline,
   timeoutAt: payDeadline + 1,
   btcTipL2: btcTip,
   btcTipGuest: btcTip,
-  blocksLeft: payDeadline - btcTip,
+  blocksLeft: payDeadline > btcTip ? payDeadline - btcTip : 0,
   minConfs: minConfs,
   l2Burials: 3,
   l2BurialsNeeded: 3,

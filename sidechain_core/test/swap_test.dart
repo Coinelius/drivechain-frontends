@@ -86,6 +86,8 @@ Map<String, dynamic> _history({String status = 'reserved', int? confirmations, L
   'watch_address': null,
 };
 
+Matcher _says(String text) => predicate((Object e) => e.toString().contains(text), 'says "$text"');
+
 /// A CoinShift node that answers every call with [answer] and records the call.
 class _RawCoinShift extends CoinShiftLive {
   final Object? answer;
@@ -447,17 +449,48 @@ void main() {
       expect(offer.terms.reserveUntil, 100);
       expect(offer.dustWarning, isTrue);
 
-      final reserved = await rpc.reserveSwapOffer(offer.id);
+      await expectLater(rpc.reserveSwapOffer(offer.id), throwsA(_says('offer too new: wait 3 more L2 blocks')));
+      await expectLater(rpc.reserveSwapOffer(offer.id, rush: true), throwsA(_says('standard BTC nodes')));
+      final reserved = await rpc.reserveSwapOffer(offer.id, rush: true, acceptDust: true);
       expect(rpc.swapOffers, isEmpty);
+      expect(rpc.swapReservations, isEmpty, reason: 'the Reserve is only in the mempool');
+      expect(await rpc.getSwapReservation(reserved.id!), isNull);
+      expect(rpc.swapHistory.single.status, SwapHistoryStatus.pendingL2);
+      final pending = await rpc.getSwapPaymentInstructions(reserved.id!, rush: true);
+      expect(pending.address, isNull);
+      expect(pending.reason, 'the reservation is not in an L2 block yet');
+
+      rpc.confirmSwapReservation(reserved.id!, l2Burials: 1);
       final res = rpc.swapReservations.single;
       expect(res.id, reserved.id);
       expect(res.timeoutAt, res.payDeadline + 1);
       expect(res.isMaker && res.isTaker, isTrue);
-      expect(rpc.swapHistory.single.status, SwapHistoryStatus.pendingL2);
+      expect(rpc.swapHistory.single.status, SwapHistoryStatus.reserved);
+      final young = await rpc.getSwapPaymentInstructions(res.id);
+      expect(young.address, isNull);
+      expect(young.reason, 'wait 2 more L2 blocks (or use rush)');
+      final rushed = await rpc.getSwapPaymentInstructions(res.id, rush: true);
+      expect(rushed.address, mockSwapAddress);
+      expect(rushed.warning, swapRushWarning);
+      rpc.btcGuestTip = 2;
+      expect(
+        (await rpc.getSwapPaymentInstructions(res.id, rush: true)).reason,
+        startsWith('CoinShift is 2 BTC blocks'),
+      );
+      rpc.btcGuestConnected = false;
+      expect((await rpc.getSwapPaymentInstructions(res.id, rush: true)).reason, startsWith('unknown real BTC tip'));
+      expect((await rpc.getSwapPaymentInstructions(res.id, realBtcTip: 0, rush: true)).safeToPay, isTrue);
+      rpc
+        ..btcGuestConnected = true
+        ..btcGuestTip = null;
 
       await rpc.markSwapPaid(res.id, 'tx', vout: 2);
       expect(rpc.swapHistory.single.paid.toString(), 'tx:2');
-      expect((await rpc.getSwapPaymentInstructions(res.id)).paid.toString(), 'tx:2');
+      final paid = await rpc.getSwapPaymentInstructions(res.id, rush: true);
+      expect(paid.paid.toString(), 'tx:2');
+      expect(paid.address, isNull, reason: 'a paid reservation never shows the address again');
+      expect(paid.reason, 'already paid in tx:2');
+      await expectLater(rpc.payFromBtcGuest(res.id), throwsA(_says('not safe to pay')));
 
       await expectLater(rpc.reclaimSwap(res.id), throwsException, reason: 'not reclaimable yet');
       rpc.swapReservations = [res.copyWith(reclaimable: true)];
@@ -484,6 +517,37 @@ void main() {
       final hidden = await rpc.getSwapPaymentInstructions('r:0');
       expect(hidden.address, isNull);
       expect(hidden.reason, 'too late');
+    });
+
+    test('scripted reservation polls: a new proof, and final stays final', () async {
+      final rpc = MockCoinShiftRPC()
+        ..reservationPolls = [
+          [mockSwapReservation('r:0', state: SwapReservationState.proven, confirmations: 1)],
+          [mockSwapReservation('r:0', state: SwapReservationState.notProven, proven: false)],
+          [mockSwapReservation('r:0', state: SwapReservationState.proven, confirmations: 1)],
+          [mockSwapReservation('r:0', state: SwapReservationState.finalized, confirmations: 3)],
+          [mockSwapReservation('r:0', state: SwapReservationState.finalized, proven: false)],
+        ];
+      final states = [for (var i = 0; i < 6; i++) (await rpc.listSwapReservations()).single.displayState];
+      expect(states, [
+        'Proven (1 of 3 confirmations)',
+        'Not proven',
+        'Proven (1 of 3 confirmations)',
+        'Final',
+        'Final',
+        'Final',
+      ]);
+      expect(rpc.swapReservations.single.proof!.proven, isFalse);
+    });
+
+    test('paying a scripted reservation hides its address', () async {
+      final rpc = MockCoinShiftRPC()..paymentInstructions['r:0'] = mockSwapPaymentInstructions('r:0');
+      expect((await rpc.getSwapPaymentInstructions('r:0')).address, mockSwapAddress);
+      await rpc.payFromBtcGuest('r:0');
+      final after = await rpc.getSwapPaymentInstructions('r:0');
+      expect(after.address, isNull);
+      expect(after.safeToPay, isFalse);
+      expect(after.reason, 'already paid in mock_btc_txid_pay_from_guest:0');
     });
 
     test('a scripted error, the regtest helpers and the fixed export', () async {
