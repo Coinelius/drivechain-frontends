@@ -42,8 +42,8 @@ class PayPanel extends StatelessWidget {
                 ),
               ],
             )
-          else if (i?.reason != null)
-            SailText.secondary13(i!.reason!, color: theme.colors.orange),
+          else if (i?.reason != null && !i!.reason!.startsWith(swapAlreadyPaidReason))
+            SailText.secondary13(i.reason!, color: theme.colors.orange),
           if ((i?.reason?.startsWith(swapUnknownTipReason) ?? false) || model.realBtcTip != null)
             SailRow(
               spacing: SailStyleValues.padding08,

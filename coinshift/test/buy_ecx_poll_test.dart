@@ -92,11 +92,24 @@ void main() {
     expect(find.textContaining('bcrt1p'), findsNothing);
     expect(
       find.text(
-        'paid in ${'ef' * 32}: the proof is sent automatically once the payment is in a BTC block CoinShift has; '
+        'paid in $paid: the proof is sent automatically once the payment is in a BTC block CoinShift has; '
         'on regtest, use "Mine 1 BTC block and relay"',
       ),
       findsOneWidget,
     );
+    expect(find.textContaining('paid in '), findsOneWidget, reason: 'the already-paid reason is not repeated');
+  });
+
+  testWidgets('a paid reservation still shows a different not-safe reason', (tester) async {
+    final rpc = await setUpSwaps();
+    rpc.swapReservations = [mockSwapReservation(_id)];
+    rpc.swapHistory = [mockSwapHistoryEntry(_id)];
+    final paid = SwapBtcOutPoint(txid: 'ef' * 32, vout: 1);
+    const behind = 'CoinShift is 2 BTC blocks behind; relay headers first';
+    rpc.instructionPolls[_id] = [mockSwapPaymentInstructions(_id, safeToPay: false, reason: behind, paid: paid)];
+    await _open(tester);
+    expect(find.text(behind), findsOneWidget);
+    expect(find.textContaining('paid in ${'ef' * 32}:1: '), findsOneWidget);
   });
 
   testWidgets('history states move proven 1/3, 2/3, final, paid out', (tester) async {
@@ -163,9 +176,10 @@ void main() {
       ('payout locked: 1 of 3 confirmations', 'payout unlocks (final) after 2 more BTC confirmations'),
       ('the swap is final (since L2 block 7)', 'this swap is final; nothing can change it'),
       (
-        'swap output regular ${'ef' * 32} 0 is not in the UTXO set (spent or unknown)',
+        'swap output ${'ef' * 32}:0 is not in the UTXO set (spent or unknown)',
         'swap output ${'ef' * 32}:0 is not in the UTXO set (spent or unknown)',
       ),
+      ('[unknown] rpc error -1: utxo regular ${'ef' * 32} 0 doesn\'t exist', 'utxo ${'ef' * 32}:0 doesn\'t exist'),
       (
         '[unknown] rpc error -1: offer ${'ef' * 32}:0 is reserved by $_id: wait for the swap to end',
         'offer ${'ef' * 32}:0 is reserved by $_id: wait for the swap to end',
@@ -216,21 +230,21 @@ void main() {
     );
     expect(swapNextAction(reserved, instr(safe: true)), 'pay now');
     const auto = 'the proof is sent automatically once the payment is in a BTC block CoinShift has';
-    expect(swapNextAction(reserved, instr(paid: paid, guest: 110)), 'paid in ${'ab' * 32}: $auto');
+    expect(swapNextAction(reserved, instr(paid: paid, guest: 110)), 'paid in $paid: $auto');
     expect(
       swapNextAction(reserved, instr(paid: paid, guest: 110), regtest: true),
-      'paid in ${'ab' * 32}: $auto; on regtest, use "Mine 1 BTC block and relay"',
+      'paid in $paid: $auto; on regtest, use "Mine 1 BTC block and relay"',
     );
     expect(
       swapNextAction(reserved, instr(paid: paid, guest: 110), manualTip: true),
-      'already paid in ${'ab' * 32}: prove',
+      'already paid in $paid: prove',
     );
     expect(
       swapNextAction(reserved, instr(paid: paid, guest: 112)),
-      'paid in ${'ab' * 32}: $auto',
+      'paid in $paid: $auto',
       reason: 'the guest is ahead, but the payment may still be only in the BTC mempool',
     );
-    expect(swapNextAction(reserved, instr(paid: paid)), 'already paid in ${'ab' * 32}: prove');
+    expect(swapNextAction(reserved, instr(paid: paid)), 'already paid in $paid: prove');
     expect(
       swapNextAction(reserved, instr(reason: 'CoinShift is 2 BTC blocks behind; relay headers first')),
       'relay BTC headers',

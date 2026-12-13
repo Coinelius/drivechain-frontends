@@ -241,11 +241,13 @@ void main() {
       expect(find.text('Pay from BTC guest wallet'), findsNothing);
       expect(
         find.text(
-          'paid in mock_btc_txid_pay_from_guest: the proof is sent automatically once the payment is in a BTC block '
+          'paid in mock_btc_txid_pay_from_guest:0: the proof is sent automatically once the payment is in a BTC block '
           'CoinShift has; on regtest, use "Mine 1 BTC block and relay"',
         ),
         findsOneWidget,
       );
+      expect(find.textContaining('paid in '), findsOneWidget, reason: 'the already-paid reason is not repeated');
+      expect(find.textContaining('from the BTC guest wallet: mock_btc_txid_pay_from_guest'), findsOneWidget);
     });
 
     testWidgets('a paid reservation never claims a relay while the guest is ahead', (tester) async {
@@ -260,7 +262,7 @@ void main() {
       expect(find.textContaining('relaying'), findsNothing);
       expect(
         find.text(
-          'paid in ${'cd' * 32}: the proof is sent automatically once the payment is in a BTC block CoinShift has; '
+          'paid in ${'cd' * 32}:0: the proof is sent automatically once the payment is in a BTC block CoinShift has; '
           'on regtest, use "Mine 1 BTC block and relay"',
         ),
         findsOneWidget,

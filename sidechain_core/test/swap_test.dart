@@ -550,7 +550,7 @@ void main() {
     test('cancel, modify and reserve of a missing offer give the node\'s texts', () async {
       final rpc = MockCoinShiftRPC()..swapOffers = [_mockOffer('aa:0'), _mockOffer('bb:0')];
       final reserve = await rpc.reserveSwapOffer('aa:0', rush: true);
-      const gone = 'swap output regular aa 0 is not in the UTXO set (spent or unknown)';
+      const gone = 'swap output aa:0 is not in the UTXO set (spent or unknown)';
       await expectLater(
         rpc.cancelSwapOffer('aa:0'),
         throwsA(_says(gone)),
@@ -579,8 +579,34 @@ void main() {
       expect(rpc.swapOffers, isEmpty);
       await expectLater(
         rpc.cancelSwapOffer('cc:1'),
-        throwsA(_says('swap output regular cc 1 is not in the UTXO set (spent or unknown)')),
+        throwsA(_says('swap output cc:1 is not in the UTXO set (spent or unknown)')),
       );
+    });
+
+    test('refusals name outputs as the node does', () async {
+      final theirs = SwapOffer(
+        id: 'dd:0',
+        maker: mockSwapMaker,
+        escrowSats: 100000,
+        terms: mockSwapTerms(),
+        l2Burials: 3,
+        addressInUse: true,
+      );
+      final rpc = MockCoinShiftRPC()
+        ..swapOffers = [theirs]
+        ..swapReservations = [
+          mockSwapReservation('t:0'),
+          mockSwapReservation('m:0', roles: {SwapRole.maker}),
+        ];
+      await expectLater(rpc.cancelSwapOffer('dd:0'), throwsA(_says('not our offer: dd:0')));
+      await expectLater(rpc.modifySwapOffer('dd:0', btcSats: 1), throwsA(_says('not our offer: dd:0')));
+      await expectLater(
+        rpc.reserveSwapOffer('dd:0'),
+        throwsA(_says('the payment address is already used by reservation t:0')),
+      );
+      await expectLater(rpc.reclaimSwap('t:0'), throwsA(_says('not the maker of t:0')));
+      await expectLater(rpc.reclaimSwap('m:0'), throwsA(_says('timeout not reached: BTC tip 0, timeout at 121')));
+      await expectLater(rpc.getSwapPaymentInstructions('zz:9'), throwsA(_says('unknown reservation zz:9')));
     });
 
     test('a reclaim marks the reservation\'s BTC payment reclaimed', () async {

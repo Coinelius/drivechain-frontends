@@ -27,6 +27,9 @@ const swapPayEarlyText =
 /// Start of the node's reason when it knows no real BTC tip.
 const swapUnknownTipReason = 'unknown real BTC tip';
 
+/// Start of the node's reason when the reservation is already paid.
+const swapAlreadyPaidReason = 'already paid in ';
+
 /// The deadline line of the Pay panel.
 String swapPayByLine(int payDeadline) =>
     'pay by BTC block $payDeadline, and the proof must be in CoinShift before block ${payDeadline + 1} is: pay early';
@@ -53,6 +56,7 @@ String swapErrorText(Object error) {
       // The transport's "[unknown] rpc error -1: " says nothing to the user.
       .replaceFirst(RegExp(r'^\[[a-z_]+\] '), '')
       .replaceFirst(RegExp(r'^rpc error -?\d+: '), '')
+      // The node's generic UTXO errors still name outpoints as "regular <txid> <vout>".
       .replaceAllMapped(RegExp(r'\bregular (\S+) (\d+)\b'), (m) => '${m[1]}:${m[2]}');
   if (s.contains('BlockUnknown') || s.contains('not in CoinShift yet')) {
     return 'BTC block not in CoinShift yet: the wallet relays the headers and proves on its own';
@@ -176,10 +180,9 @@ String _reservedAction(SwapRowView row, SwapPaymentInstructions? i, {required bo
   if (i.safeToPay) return 'pay now';
   final paid = i.paid ?? row.paid;
   if (paid != null) {
-    if (manualTip || i.btcTipGuest == null) return 'already paid in ${paid.txid}: prove';
+    if (manualTip || i.btcTipGuest == null) return '$swapAlreadyPaidReason$paid: prove';
     // The node cannot say whether the payment is mined yet, so no line claims a relay.
-    final line =
-        'paid in ${paid.txid}: the proof is sent automatically once the payment is in a BTC block CoinShift has';
+    final line = 'paid in $paid: the proof is sent automatically once the payment is in a BTC block CoinShift has';
     return regtest ? '$line; on regtest, use "Mine 1 BTC block and relay"' : line;
   }
   final reason = i.reason ?? '';

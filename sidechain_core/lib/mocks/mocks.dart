@@ -1628,7 +1628,7 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
     if (scripted != null) return scripted;
     final entry = swapHistory.where((e) => e.id == id).firstOrNull;
     final res = swapReservations.where((r) => r.id == id).firstOrNull ?? pendingSwapReservations[id];
-    if (res == null) throw Exception('unknown reservation id $id');
+    if (res == null) throw Exception('unknown reservation $id');
     final guest = _guestTip(realBtcTip);
     final reason = _unsafeReason(id, res, entry, guest, rush);
     final tip = _btcTip;
@@ -1670,7 +1670,7 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
     if (!swapReservations.any((r) => r.id == id) &&
         !pendingSwapReservations.containsKey(id) &&
         !swapHistory.any((e) => e.id == id)) {
-      throw Exception('unknown reservation id $id');
+      throw Exception('unknown reservation $id');
     }
   }
 
@@ -1683,13 +1683,7 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
     if (swapReservations.any((r) => r.id == resId && r.state != SwapReservationState.finalized)) {
       throw Exception('offer $id is reserved by $resId: wait for the swap to end');
     }
-    throw Exception('swap output ${_outPointText(id)} is not in the UTXO set (spent or unknown)');
-  }
-
-  // The node's text of a regular outpoint `<txid>:<vout>`.
-  static String _outPointText(String id) {
-    final colon = id.lastIndexOf(':');
-    return colon < 0 ? 'regular $id' : 'regular ${id.substring(0, colon)} ${id.substring(colon + 1)}';
+    throw Exception('swap output $id is not in the UTXO set (spent or unknown)');
   }
 
   @override
@@ -1758,7 +1752,7 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
   @override
   Future<SwapTxResult> cancelSwapOffer(String id, {int? feeSats}) async {
     _call('swap_cancel_offer', [id, feeSats]);
-    if (!_offer(id).mine) throw Exception('offer $id is not ours');
+    if (!_offer(id).mine) throw Exception('not our offer: $id');
     swapOffers = swapOffers.where((o) => o.id != id).toList();
     return const SwapTxResult(txid: 'mock_txid_swap_cancel_offer');
   }
@@ -1775,7 +1769,7 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
   }) async {
     _call('swap_modify_offer', [id, btcSats, bondSats, window, minConfs, reserveUntil, feeSats]);
     final old = _offer(id);
-    if (!old.mine) throw Exception('offer $id is not ours');
+    if (!old.mine) throw Exception('not our offer: $id');
     final newId = _newId('swap_modify_offer');
     final modified = SwapOffer(
       id: newId,
@@ -1811,7 +1805,13 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
     final offer = _offer(id);
     final p = swapParams;
     final guest = _guestTip(null);
-    if (offer.addressInUse) throw Exception('the payment address is already used by another reservation');
+    if (offer.addressInUse) {
+      final user = [
+        ...swapReservations,
+        ...pendingSwapReservations.values,
+      ].where((r) => r.offerAccount == offer.terms.account.pubkey).firstOrNull;
+      throw Exception('the payment address is already used by reservation ${user?.id ?? '?'}');
+    }
     if (rush != true && offer.l2Burials < p.l2Burials) {
       throw Exception('offer too new: wait ${p.l2Burials - offer.l2Burials} more L2 blocks, or use rush');
     }
@@ -1922,8 +1922,10 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
     _call('swap_reclaim', [id, mode?.name, reserveUntil, feeSats]);
     final reservation = swapReservations.where((r) => r.id == id).firstOrNull;
     if (reservation == null) throw Exception('reservation $id is not in state (gone, or only in the mempool)');
-    if (!reservation.isMaker) throw Exception('only the maker may reclaim $id');
-    if (!reservation.reclaimable) throw Exception('TimeoutNotReached: timeout_at ${reservation.timeoutAt}');
+    if (!reservation.isMaker) throw Exception('not the maker of $id');
+    if (!reservation.reclaimable) {
+      throw Exception('timeout not reached: BTC tip $_btcTip, timeout at ${reservation.timeoutAt}');
+    }
     const txid = 'mock_txid_swap_reclaim';
     swapReservations = swapReservations.where((r) => r.id != id).toList();
     _updateHistory(id, (e) => e.copyWith(status: SwapHistoryStatus.reclaimed, outcomeTxid: txid));
