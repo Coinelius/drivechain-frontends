@@ -35,7 +35,15 @@ void main() {
     ]);
   });
 
+  test('thunder-cli reaches the node on its offset port', () {
+    expect(CLIConsole.wrapArgs('thunder-cli', ['balance']), [
+      '--rpc-url',
+      'http://127.0.0.1:${instancePort(6009)}',
+      'balance',
+    ]);
+  });
+
   test('other CLIs keep their args', () {
-    expect(CLIConsole.wrapArgs('thunder-cli', ['balance']), ['balance']);
+    expect(CLIConsole.wrapArgs('bitnames-cli', ['balance']), ['balance']);
   });
 }

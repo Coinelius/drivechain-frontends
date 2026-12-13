@@ -98,6 +98,14 @@ class CLIConsole {
     'drivechain-cli': 'drivechaind',
   };
 
+  /// The file name a cargo build gives each CLI, tried after the release name.
+  static const _cargoNames = {
+    'thunder-cli': ['thunder_app_cli'],
+    'photon-cli': ['photon_app_cli'],
+    'bitassets-cli': ['plain_bitassets_app_cli'],
+    'coinshift-cli': ['coinshift_app_cli'],
+  };
+
   /// Discover available CLI executables on disk. Returns map of cli name →
   /// absolute path, each taken from the folder its daemon runs from.
   static Future<Map<String, String>> discoverCLIs({BinaryType? sidechain}) async {
@@ -113,7 +121,11 @@ class CLIConsole {
 
     for (final cliName in clisFor(sidechain)) {
       final filename = '$cliName$exeSuffix';
-      final found = _besideDaemon(daemonDirs[_cliToBinary[cliName]], filename) ?? _findExecutable(bindir, filename);
+      final daemonDir = daemonDirs[_cliToBinary[cliName]];
+      final names = [cliName, ...?_cargoNames[cliName]];
+      final found =
+          names.map((n) => _besideDaemon(daemonDir, '$n$exeSuffix')).firstWhereOrNull((f) => f != null) ??
+          _findExecutable(bindir, filename);
       if (found != null) {
         await _ensureExecutable(found);
         available[cliName] = found.path;
@@ -218,20 +230,21 @@ class CLIConsole {
         wrapArgs(cli, ['help']),
         runInShell: false,
       ).timeout(_helpTimeout);
-      return _parseHelp('${result.stdout}\n${result.stderr}');
+      return parseHelp('${result.stdout}\n${result.stderr}');
     } catch (_) {
       return const [];
     }
   }
 
-  /// Reads command names out of a `help` listing. Bitcoin Core prints one
-  /// command per unindented line under `== Group ==` headers; a Go or Rust CLI
-  /// prints them indented under a `COMMANDS:` header.
-  static List<String> _parseHelp(String out) {
+  /// Reads command names out of a `help` listing: Bitcoin Core's unindented lines, or the
+  /// indented ones under a Go or Rust CLI's `COMMANDS:` header.
+  @visibleForTesting
+  static List<String> parseHelp(String out) {
     final names = <String>{};
     final sectionHeader = RegExp(r'^[A-Za-z][A-Za-z ]*:$');
     final commandName = RegExp(r'^[a-z][a-z0-9_-]*$');
     var inCommandSection = false;
+    int? commandIndent;
 
     for (final raw in out.split('\n')) {
       final line = raw.trimRight();
@@ -241,12 +254,21 @@ class CLIConsole {
       final trimmed = line.trim();
       if (sectionHeader.hasMatch(trimmed)) {
         inCommandSection = trimmed.toLowerCase() == 'commands:';
+        commandIndent = null;
         continue;
       }
       // An indented line is a command only inside a COMMANDS: section. Outside
       // one it is a continuation of the line above.
       if (line.startsWith(' ') && !inCommandSection) {
         continue;
+      }
+      // A line deeper than the first command is a description.
+      if (inCommandSection) {
+        final indent = line.length - line.trimLeft().length;
+        commandIndent ??= indent;
+        if (indent > commandIndent) {
+          continue;
+        }
       }
       final token = trimmed.split(RegExp(r'\s+')).first;
       if (commandName.hasMatch(token)) {
@@ -379,7 +401,8 @@ class CLIConsole {
     return text;
   }
 
-  /// The argv for [cli]. bitcoin-cli gets the conf, datadir and RPC port of the node the app runs.
+  /// The argv for [cli]. bitcoin-cli gets the conf, datadir and RPC port of the node the app runs;
+  /// thunder-cli and coinshift-cli get the RPC url of their node.
   @visibleForTesting
   static List<String> wrapArgs(String cli, List<String> args) {
     switch (cli) {
@@ -391,8 +414,19 @@ class CLIConsole {
           '-rpcport=${conf.rpcPort}',
           ...args,
         ];
+      case 'thunder-cli':
+        return _withRpcUrl(Thunder().port, args);
+      case 'coinshift-cli':
+        return _withRpcUrl(CoinShift().port, args);
       default:
         return args;
     }
   }
+
+  /// Prepends the RPC url of a node on [basePort] plus the port offset.
+  static List<String> _withRpcUrl(int basePort, List<String> args) => [
+    '--rpc-url',
+    'http://127.0.0.1:${instancePort(basePort)}',
+    ...args,
+  ];
 }
