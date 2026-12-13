@@ -489,6 +489,10 @@ class SellEcxViewModel extends BaseViewModel {
   String? actionError;
   String? actionMessage;
 
+  // True once a poll shows the effect [actionMessage] reports.
+  bool Function()? _shown;
+  int _actionCount = 0;
+
   SellPanel panel = SellPanel.closed;
   String? selectedId;
 
@@ -550,6 +554,7 @@ class SellEcxViewModel extends BaseViewModel {
       reservations = swapRows(res, history, SwapRole.maker);
       btcBalance = await _rpc.getSwapBtcBalance();
       failure = null;
+      if (_shown?.call() ?? false) _clearAction();
     } catch (e) {
       failure = 'Could not read the swaps: ${swapErrorText(e)}';
     }
@@ -559,11 +564,13 @@ class SellEcxViewModel extends BaseViewModel {
   SwapOffer? get selectedOffer => offers.where((o) => o.id == selectedId).firstOrNull;
   SwapRowView? get selectedReservation => reservations.where((r) => r.id == selectedId).firstOrNull;
 
-  void selectOffer(String id) => _open(SellPanel.offer, id);
-  void selectReservation(String id) => _open(SellPanel.reservation, id);
-  void closePanel() => _open(SellPanel.closed, null);
+  void selectOffer(String id) => _open(SellPanel.offer, id, user: true);
+  void selectReservation(String id) => _open(SellPanel.reservation, id, user: true);
+  void closePanel() => _open(SellPanel.closed, null, user: true);
 
-  void _open(SellPanel p, String? id) {
+  // A [user] action clears the last action's result.
+  void _open(SellPanel p, String? id, {bool user = false}) {
+    if (user) _clearAction();
     panel = p;
     selectedId = id;
     notifyListeners();
@@ -579,7 +586,7 @@ class SellEcxViewModel extends BaseViewModel {
     lifetimeController.text = btcTip == null ? '' : '${btcTip! + p.defaultLifetime}';
     windowController.text = '${p.defaultWindow}';
     minConfsController.text = '${p.defaultMinConfs}';
-    _open(SellPanel.create, null);
+    _open(SellPanel.create, null, user: true);
   }
 
   /// Opens the form with the terms of offer [id].
@@ -593,7 +600,7 @@ class SellEcxViewModel extends BaseViewModel {
     lifetimeController.text = '${o.terms.reserveUntil}';
     windowController.text = '${o.terms.window}';
     minConfsController.text = '${o.terms.minConfs}';
-    _open(SellPanel.modify, id);
+    _open(SellPanel.modify, id, user: true);
   }
 
   static String _trim(double v) => v.toStringAsFixed(6).replaceFirst(RegExp(r'\.?0+$'), '');
@@ -664,24 +671,32 @@ class SellEcxViewModel extends BaseViewModel {
           reserveUntil: _int(lifetimeController),
         );
       }
-      closePanel();
-      return '${modifyId == null ? 'Offer created' : 'Offer modified'}: ${r.txid}';
+      _open(SellPanel.closed, null);
+      final newId = r.id ?? '${r.txid}:0';
+      return (
+        '${modifyId == null ? 'Offer created' : 'Offer modified'}: ${r.txid}',
+        () => offers.any((o) => o.id == newId),
+      );
     });
   }
 
   Future<void> cancelOffer(String id) => _act(() async {
     final r = await _rpc.cancelSwapOffer(id);
-    if (selectedId == id) closePanel();
-    return 'Offer cancelled: ${r.txid}';
+    if (selectedId == id) _open(SellPanel.closed, null);
+    return ('Offer cancelled: ${r.txid}', () => !offers.any((o) => o.id == id));
   });
 
   Future<void> reclaim(String id, SwapReclaimMode mode) => _act(() async {
     final r = await _rpc.reclaimSwap(id, mode: mode);
-    return mode == SwapReclaimMode.reoffer ? 'Re-offered as ${r.id ?? r.txid}' : 'Reclaimed: ${r.txid}';
+    if (mode == SwapReclaimMode.reoffer && r.id != null) {
+      return ('Re-offered as ${r.id}', () => offers.any((o) => o.id == r.id));
+    }
+    return ('Reclaimed: ${r.txid}', () => !reservations.any((x) => x.id == id && !x.closed));
   });
 
   /// Exports the descriptor of the offer of [id] and shows it.
   Future<void> showExport(BuildContext context, String id) async {
+    _clearAction();
     final SwapDescriptorExport export;
     try {
       export = await _rpc.exportSwapOfferDescriptor(id);
@@ -698,16 +713,33 @@ class SellEcxViewModel extends BaseViewModel {
     );
   }
 
-  Future<void> _act(Future<String> Function() action) async {
+  void _clearAction() {
+    _actionCount++;
     actionError = null;
     actionMessage = null;
+    _shown = null;
+  }
+
+  /// Runs [action]; its message stays until the next user action or a later poll that shows its effect.
+  Future<void> _act(Future<(String, bool Function())> Function() action) async {
+    _clearAction();
+    final count = _actionCount;
+    String? message;
+    String? error;
+    bool Function()? shown;
     try {
-      actionMessage = await action();
+      (message, shown) = await action();
     } catch (e) {
-      actionError = swapErrorText(e);
+      error = swapErrorText(e);
+    }
+    // A user action meanwhile wins.
+    if (count == _actionCount) {
+      actionMessage = message;
+      actionError = error;
     }
     notifyListeners();
     await refresh();
+    if (count == _actionCount && message != null) _shown = shown;
   }
 
   @override

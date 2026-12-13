@@ -163,6 +163,44 @@ void main() {
     await tester.tap(find.widgetWithText(SailButton, 'Create Offer').last);
     await tester.pumpAndSettle();
     expect(rpc.swapCalls.where((c) => c.$1 == 'swap_create_offer').single.$2, [100000, 50000, 210, 1000, 10, 3, null]);
+    const created = 'Offer created: mock_txid_swap_create_offer';
+    expect(find.text(created), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text(created), findsOneWidget, reason: 'the offer is only in the mempool');
+
+    rpc.confirmSwapOffer(rpc.pendingSwapOffers.keys.single);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text(created), findsNothing, reason: 'My Offers shows it now');
+    expect(_model.offers.map((o) => o.id), contains('mock_txid_swap_create_offer:0'));
+  });
+
+  testWidgets('an action message goes at the next user action; an error too', (tester) async {
+    final rpc = await _setUp();
+    await _pump(tester);
+    await tester.tap(find.text('01010101…:0').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(SailButton, 'Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Offer cancelled: mock_txid_swap_cancel_offer'), findsOneWidget);
+    await tester.tap(find.text('02020202…:0'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Offer cancelled'), findsNothing);
+
+    rpc.swapErrors['swap_cancel_offer'] = Exception(
+      'offer ${swapId(2)} is reserved by ${swapId(11)}: wait for the swap to end',
+    );
+    await tester.tap(find.widgetWithText(SailButton, 'Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('offer ${swapId(2)} is reserved by ${swapId(11)}: wait for the swap to end'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('is reserved by'), findsOneWidget, reason: 'a poll keeps an error');
+    await tester.tap(find.text('11111111…:0'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('is reserved by'), findsNothing);
   });
 
   testWidgets('Reclaim is off until reclaimable, then reclaims with the chosen mode', (tester) async {
