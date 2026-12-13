@@ -108,7 +108,24 @@ List<String> _textsInOrder(WidgetTester tester, List<String> labels) {
   return [for (final (label, _) in found) label];
 }
 
+/// Refuses every outgoing socket, so no test reaches a node of the real install.
+final class _NoNetwork extends IOOverrides {
+  Future<Never> _refuse(dynamic host, int port) =>
+      Future.error(SocketException('Connection refused: tests never connect', port: port));
+
+  @override
+  Future<Socket> socketConnect(host, int port, {sourceAddress, int sourcePort = 0, Duration? timeout}) =>
+      _refuse(host, port);
+
+  @override
+  Future<ConnectionTask<Socket>> socketStartConnect(host, int port, {sourceAddress, int sourcePort = 0}) =>
+      _refuse(host, port);
+}
+
 void main() {
+  setUpAll(() => IOOverrides.global = _NoNetwork());
+  tearDownAll(() => IOOverrides.global = null);
+
   const thunderTabs = [
     'Parent Chain',
     'Explorer',
