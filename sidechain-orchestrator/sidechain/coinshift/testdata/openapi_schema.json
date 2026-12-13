@@ -18,12 +18,33 @@
                   "type": "object",
                   "required": [
                     "total_sats",
-                    "available_sats"
+                    "available_sats",
+                    "locked_in_swaps_sats",
+                    "bonds_posted_sats",
+                    "locked_payouts_sats"
                   ],
                   "properties": {
                     "available_sats": {
                       "type": "integer",
                       "format": "u-int64",
+                      "minimum": 0
+                    },
+                    "bonds_posted_sats": {
+                      "type": "integer",
+                      "format": "u-int64",
+                      "description": "Taker side: bond of every reservation whose payout is ours",
+                      "minimum": 0
+                    },
+                    "locked_in_swaps_sats": {
+                      "type": "integer",
+                      "format": "u-int64",
+                      "description": "Maker side: escrow of our live offers and of our reservations",
+                      "minimum": 0
+                    },
+                    "locked_payouts_sats": {
+                      "type": "integer",
+                      "format": "u-int64",
+                      "description": "Our SwapProven outputs that are not final",
                       "minimum": 0
                     },
                     "total_sats": {
@@ -1997,6 +2018,1794 @@
           }
         }
       }
+    },
+    "swap_btc_balance": {
+      "post": {
+        "description": "BTC received by our offers (§7.6)",
+        "operationId": "swap_btc_balance",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "BTC received by our offers (§7.6)",
+                  "required": [
+                    "network",
+                    "received_sats",
+                    "pending_sats",
+                    "offers"
+                  ],
+                  "properties": {
+                    "network": {
+                      "type": "string"
+                    },
+                    "offers": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SwapBtcOfferInfo"
+                      }
+                    },
+                    "pending_sats": {
+                      "type": "integer",
+                      "format": "u-int64",
+                      "minimum": 0
+                    },
+                    "received_sats": {
+                      "type": "integer",
+                      "format": "u-int64",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "swap_build_proof": {
+      "post": {
+        "description": "Build a payment proof from the BTC node",
+        "operationId": "swap_build_proof",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "btc_txid": {
+                    "type": "string",
+                    "description": "A BTC (guest chain) txid. Never an ECX txid."
+                  },
+                  "vout": {
+                    "type": "integer",
+                    "format": "u-int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Payment proof (§3.3). Bytes are raw consensus bytes; hashes are in\ninternal byte order.",
+                  "required": [
+                    "block_hash",
+                    "payment_tx",
+                    "payment_vout",
+                    "tx_index",
+                    "tx_branch",
+                    "coinbase_tx",
+                    "coinbase_branch"
+                  ],
+                  "properties": {
+                    "block_hash": {
+                      "$ref": "#/components/schemas/BtcBlockHash",
+                      "description": "Borsh: 32 bytes internal order; JSON: display order"
+                    },
+                    "coinbase_branch": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "coinbase_tx": {
+                      "type": "string",
+                      "description": "Stripped serialization"
+                    },
+                    "payment_tx": {
+                      "type": "string",
+                      "description": "Stripped (non-witness) serialization"
+                    },
+                    "payment_vout": {
+                      "type": "integer",
+                      "format": "u-int32",
+                      "description": "The one output that pays the reservation",
+                      "minimum": 0
+                    },
+                    "tx_branch": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Leaf to root"
+                    },
+                    "tx_index": {
+                      "type": "integer",
+                      "format": "u-int32",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "swap_cancel_offer": {
+      "post": {
+        "description": "Cancel our unreserved offer",
+        "operationId": "swap_cancel_offer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fee_sats": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int64",
+                        "minimum": 0
+                      }
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "txid"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The new offer or reservation id, if any"
+                    },
+                    "txid": {
+                      "$ref": "#/components/schemas/Txid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "swap_create_offer": {
+      "post": {
+        "description": "Create an offer",
+        "operationId": "swap_create_offer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "bond_sats": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int64",
+                        "minimum": 0
+                      }
+                    ]
+                  },
+                  "btc_sats": {
+                    "type": "integer",
+                    "format": "u-int64",
+                    "minimum": 0
+                  },
+                  "escrow_sats": {
+                    "type": "integer",
+                    "format": "u-int64",
+                    "minimum": 0
+                  },
+                  "fee_sats": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int64",
+                        "minimum": 0
+                      }
+                    ]
+                  },
+                  "min_confs": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int16",
+                        "minimum": 0
+                      }
+                    ]
+                  },
+                  "reserve_until": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      }
+                    ]
+                  },
+                  "window": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int16",
+                        "minimum": 0
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "txid"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The new offer or reservation id, if any"
+                    },
+                    "txid": {
+                      "$ref": "#/components/schemas/Txid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "swap_export_offer_descriptor": {
+      "post": {
+        "description": "Export the descriptor of an offer's account (§7.4)",
+        "operationId": "swap_export_offer_descriptor",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "One descriptor per offer account (§7.4)",
+                  "required": [
+                    "account_index",
+                    "descriptor",
+                    "range",
+                    "timestamp",
+                    "network",
+                    "addresses",
+                    "core_import",
+                    "warning"
+                  ],
+                  "properties": {
+                    "account_index": {
+                      "type": "integer",
+                      "format": "u-int32",
+                      "minimum": 0
+                    },
+                    "addresses": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SwapExportAddress"
+                      }
+                    },
+                    "core_import": {
+                      "type": "string",
+                      "description": "JSON for Core's `importdescriptors`"
+                    },
+                    "descriptor": {
+                      "type": "string"
+                    },
+                    "network": {
+                      "type": "string"
+                    },
+                    "range": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      }
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "format": "u-int64",
+                      "minimum": 0
+                    },
+                    "warning": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "swap_history": {
+      "post": {
+        "description": "Every reservation this wallet has seen, newest first",
+        "operationId": "swap_history",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "One `swap_seen` entry (§8.1)",
+                    "required": [
+                      "id",
+                      "roles",
+                      "escrow_sats",
+                      "terms",
+                      "child",
+                      "reserved_tip",
+                      "pay_deadline",
+                      "timeout_at",
+                      "status",
+                      "min_confs",
+                      "late"
+                    ],
+                    "properties": {
+                      "child": {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      },
+                      "confirmations": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "format": "u-int32",
+                        "minimum": 0
+                      },
+                      "escrow_sats": {
+                        "type": "integer",
+                        "format": "u-int64",
+                        "minimum": 0
+                      },
+                      "final_l2": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "format": "u-int32",
+                        "minimum": 0
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "late": {
+                        "type": "boolean"
+                      },
+                      "min_confs": {
+                        "type": "integer",
+                        "format": "u-int16",
+                        "minimum": 0
+                      },
+                      "outcome_txid": {
+                        "oneOf": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "$ref": "#/components/schemas/Txid",
+                            "description": "The payee's spend or the Reclaim"
+                          }
+                        ]
+                      },
+                      "paid": {
+                        "oneOf": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "$ref": "#/components/schemas/BtcOutPoint"
+                          }
+                        ]
+                      },
+                      "pay_deadline": {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      },
+                      "reserved_tip": {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      },
+                      "roles": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/SwapRole"
+                        }
+                      },
+                      "status": {
+                        "$ref": "#/components/schemas/SwapHistoryStatus"
+                      },
+                      "terms": {
+                        "$ref": "#/components/schemas/SwapTerms"
+                      },
+                      "timeout_at": {
+                        "type": "integer",
+                        "format": "u-int64",
+                        "minimum": 0
+                      },
+                      "watch_address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "swap_mark_paid": {
+      "post": {
+        "description": "Store the BTC payment of a reservation; the wallet then relays\nand proves on its own (§7.3)",
+        "operationId": "swap_mark_paid",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "btc_txid": {
+                    "type": "string",
+                    "description": "A BTC (guest chain) txid. Never an ECX txid."
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "vout": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "default": null
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "swap_modify_offer": {
+      "post": {
+        "description": "Modify our unreserved offer (same account and next child)",
+        "operationId": "swap_modify_offer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "bond_sats": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int64",
+                        "minimum": 0
+                      }
+                    ]
+                  },
+                  "btc_sats": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int64",
+                        "minimum": 0
+                      }
+                    ]
+                  },
+                  "fee_sats": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int64",
+                        "minimum": 0
+                      }
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "min_confs": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int16",
+                        "minimum": 0
+                      }
+                    ]
+                  },
+                  "reserve_until": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      }
+                    ]
+                  },
+                  "window": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int16",
+                        "minimum": 0
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "txid"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The new offer or reservation id, if any"
+                    },
+                    "txid": {
+                      "$ref": "#/components/schemas/Txid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "swap_offers": {
+      "post": {
+        "description": "Every unreserved offer, by id (§8.1)",
+        "operationId": "swap_offers",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "An unreserved offer (§8.1)",
+                    "required": [
+                      "id",
+                      "maker",
+                      "escrow_sats",
+                      "terms",
+                      "next_child",
+                      "mine",
+                      "state",
+                      "l2_burials",
+                      "dust_warning",
+                      "address_in_use"
+                    ],
+                    "properties": {
+                      "address_in_use": {
+                        "type": "boolean",
+                        "description": "The next payment address is already reserved (D53)"
+                      },
+                      "dust_warning": {
+                        "type": "boolean"
+                      },
+                      "escrow_sats": {
+                        "type": "integer",
+                        "format": "u-int64",
+                        "minimum": 0
+                      },
+                      "id": {
+                        "type": "string",
+                        "description": "`\"\u003ctxid\u003e:\u003cvout\u003e\"`"
+                      },
+                      "l2_burials": {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      },
+                      "maker": {
+                        "$ref": "#/components/schemas/Address"
+                      },
+                      "mine": {
+                        "type": "boolean",
+                        "description": "At our address with its account in our swap keys"
+                      },
+                      "next_child": {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      },
+                      "state": {
+                        "$ref": "#/components/schemas/SwapOfferState"
+                      },
+                      "terms": {
+                        "$ref": "#/components/schemas/SwapTerms"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "swap_params": {
+      "post": {
+        "description": "Swap parameters of this network (§8.1)",
+        "operationId": "swap_params",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Swap parameters of this network (§6, §8.1)",
+                  "required": [
+                    "network",
+                    "hrp",
+                    "min_confs",
+                    "default_min_confs",
+                    "window",
+                    "default_window",
+                    "min_pay_window",
+                    "reserve_slack",
+                    "max_prove_fee_cap_sats",
+                    "max_proof_bytes",
+                    "max_tip_lag",
+                    "l2_burials",
+                    "default_lifetime",
+                    "dust_sats",
+                    "pay_margin"
+                  ],
+                  "properties": {
+                    "default_lifetime": {
+                      "type": "integer",
+                      "format": "u-int32",
+                      "minimum": 0
+                    },
+                    "default_min_confs": {
+                      "type": "integer",
+                      "format": "u-int16",
+                      "minimum": 0
+                    },
+                    "default_window": {
+                      "type": "integer",
+                      "format": "u-int16",
+                      "minimum": 0
+                    },
+                    "dust_sats": {
+                      "type": "integer",
+                      "format": "u-int64",
+                      "minimum": 0
+                    },
+                    "hrp": {
+                      "type": "string",
+                      "description": "Bech32 prefix of payment addresses, e.g. `bcrt`"
+                    },
+                    "l2_burials": {
+                      "type": "integer",
+                      "format": "u-int32",
+                      "minimum": 0
+                    },
+                    "max_proof_bytes": {
+                      "type": "integer",
+                      "format": "u-int64",
+                      "minimum": 0
+                    },
+                    "max_prove_fee_cap_sats": {
+                      "type": "integer",
+                      "format": "u-int64",
+                      "minimum": 0
+                    },
+                    "max_tip_lag": {
+                      "type": "integer",
+                      "format": "u-int32",
+                      "minimum": 0
+                    },
+                    "min_confs": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "format": "u-int16",
+                        "minimum": 0
+                      },
+                      "description": "Allowed `min_confs`, `[min, max]`"
+                    },
+                    "min_pay_window": {
+                      "type": "integer",
+                      "format": "u-int32",
+                      "minimum": 0
+                    },
+                    "network": {
+                      "type": "string",
+                      "description": "The BTC guest network, e.g. `regtest`"
+                    },
+                    "pay_margin": {
+                      "type": "integer",
+                      "format": "u-int32",
+                      "minimum": 0
+                    },
+                    "reserve_slack": {
+                      "type": "integer",
+                      "format": "u-int32",
+                      "minimum": 0
+                    },
+                    "window": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "format": "u-int16",
+                        "minimum": 0
+                      },
+                      "description": "Allowed `window`, `[min, max]`"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "swap_payment_instructions": {
+      "post": {
+        "description": "Where and how much the taker pays, if it is safe now (§7.5)",
+        "operationId": "swap_payment_instructions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "real_btc_tip": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      }
+                    ]
+                  },
+                  "rush": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "What the taker pays, and whether it is safe now (§7.5)",
+                  "required": [
+                    "id",
+                    "safe_to_pay",
+                    "rush",
+                    "btc_sats",
+                    "pay_deadline",
+                    "timeout_at",
+                    "btc_tip_l2",
+                    "blocks_left",
+                    "min_confs",
+                    "l2_burials",
+                    "l2_burials_needed"
+                  ],
+                  "properties": {
+                    "address": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Only when safe to pay"
+                    },
+                    "blocks_left": {
+                      "type": "integer",
+                      "format": "u-int32",
+                      "minimum": 0
+                    },
+                    "btc_sats": {
+                      "type": "integer",
+                      "format": "u-int64",
+                      "minimum": 0
+                    },
+                    "btc_tip_guest": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "format": "u-int32",
+                      "minimum": 0
+                    },
+                    "btc_tip_l2": {
+                      "type": "integer",
+                      "format": "u-int32",
+                      "minimum": 0
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "l2_burials": {
+                      "type": "integer",
+                      "format": "u-int32",
+                      "minimum": 0
+                    },
+                    "l2_burials_needed": {
+                      "type": "integer",
+                      "format": "u-int32",
+                      "minimum": 0
+                    },
+                    "min_confs": {
+                      "type": "integer",
+                      "format": "u-int16",
+                      "minimum": 0
+                    },
+                    "paid": {
+                      "oneOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "$ref": "#/components/schemas/BtcOutPoint"
+                        }
+                      ]
+                    },
+                    "pay_deadline": {
+                      "type": "integer",
+                      "format": "u-int32",
+                      "minimum": 0
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The first failing check"
+                    },
+                    "rush": {
+                      "type": "boolean"
+                    },
+                    "safe_to_pay": {
+                      "type": "boolean"
+                    },
+                    "timeout_at": {
+                      "type": "integer",
+                      "format": "u-int64",
+                      "minimum": 0
+                    },
+                    "warning": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "swap_prove": {
+      "post": {
+        "description": "Prove a reservation (first Prove or new proof)",
+        "operationId": "swap_prove",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "btc_txid": {
+                    "type": "string",
+                    "description": "A BTC (guest chain) txid. Never an ECX txid."
+                  },
+                  "fee_sats": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int64",
+                        "minimum": 0
+                      }
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "vout": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "txid"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The new offer or reservation id, if any"
+                    },
+                    "txid": {
+                      "$ref": "#/components/schemas/Txid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "swap_reclaim": {
+      "post": {
+        "description": "The maker reclaims after timeout",
+        "operationId": "swap_reclaim",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fee_sats": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int64",
+                        "minimum": 0
+                      }
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "mode": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string",
+                        "description": "What `swap_reclaim` does with the covenant",
+                        "enum": [
+                          "withdraw",
+                          "reoffer"
+                        ]
+                      }
+                    ]
+                  },
+                  "reserve_until": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "txid"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The new offer or reservation id, if any"
+                    },
+                    "txid": {
+                      "$ref": "#/components/schemas/Txid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "swap_regtest_pay_from_guest": {
+      "post": {
+        "description": "Regtest: pay a reservation from the BTC node's `guest` wallet",
+        "operationId": "swap_regtest_pay_from_guest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "force": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "txid",
+                    "sats"
+                  ],
+                  "properties": {
+                    "sats": {
+                      "type": "integer",
+                      "format": "u-int64",
+                      "minimum": 0
+                    },
+                    "txid": {
+                      "$ref": "#/components/schemas/BtcTxid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "swap_regtest_sweep_to_guest": {
+      "post": {
+        "description": "Regtest: sweep an offer account's BTC to the `guest` wallet",
+        "operationId": "swap_regtest_sweep_to_guest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "txid",
+                    "sats"
+                  ],
+                  "properties": {
+                    "sats": {
+                      "type": "integer",
+                      "format": "u-int64",
+                      "minimum": 0
+                    },
+                    "txid": {
+                      "$ref": "#/components/schemas/BtcTxid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "swap_reservation": {
+      "post": {
+        "description": "One reservation by id, if it is in state",
+        "operationId": "swap_reservation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "description": "A `SwapReserved` or `SwapProven` in state (§8.1)",
+                      "required": [
+                        "id",
+                        "offer_account",
+                        "maker",
+                        "payout",
+                        "escrow_sats",
+                        "terms",
+                        "child",
+                        "reserved_tip",
+                        "pay_deadline",
+                        "timeout_at",
+                        "max_prove_fee_sats",
+                        "state",
+                        "reclaimable",
+                        "btc_tip_l2",
+                        "l2_burials",
+                        "roles"
+                      ],
+                      "properties": {
+                        "btc_tip_guest": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "format": "u-int32",
+                          "minimum": 0
+                        },
+                        "btc_tip_l2": {
+                          "type": "integer",
+                          "format": "u-int32",
+                          "minimum": 0
+                        },
+                        "child": {
+                          "type": "integer",
+                          "format": "u-int32",
+                          "minimum": 0
+                        },
+                        "escrow_sats": {
+                          "type": "integer",
+                          "format": "u-int64",
+                          "minimum": 0
+                        },
+                        "id": {
+                          "type": "string",
+                          "description": "`res_id`, `\"\u003ctxid\u003e:\u003cvout\u003e\"`, for the reservation's whole life"
+                        },
+                        "l2_burials": {
+                          "type": "integer",
+                          "format": "u-int32",
+                          "minimum": 0
+                        },
+                        "maker": {
+                          "$ref": "#/components/schemas/Address"
+                        },
+                        "max_prove_fee_sats": {
+                          "type": "integer",
+                          "format": "u-int64",
+                          "minimum": 0
+                        },
+                        "offer_account": {
+                          "type": "string",
+                          "description": "The offer's account pubkey, 66 hex"
+                        },
+                        "pay_deadline": {
+                          "type": "integer",
+                          "format": "u-int32",
+                          "minimum": 0
+                        },
+                        "payout": {
+                          "$ref": "#/components/schemas/Address"
+                        },
+                        "proof": {
+                          "oneOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "$ref": "#/components/schemas/SwapProofInfo"
+                            }
+                          ]
+                        },
+                        "reclaimable": {
+                          "type": "boolean",
+                          "description": "§2.8 holds now"
+                        },
+                        "reserved_tip": {
+                          "type": "integer",
+                          "format": "u-int32",
+                          "minimum": 0
+                        },
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/SwapRole"
+                          }
+                        },
+                        "state": {
+                          "$ref": "#/components/schemas/SwapReservationState"
+                        },
+                        "terms": {
+                          "$ref": "#/components/schemas/SwapTerms"
+                        },
+                        "timeout_at": {
+                          "type": "integer",
+                          "format": "u-int64",
+                          "description": "`pay_deadline + 1` (U25)",
+                          "minimum": 0
+                        },
+                        "watch_address": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Only when we are the maker"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "swap_reservations": {
+      "post": {
+        "description": "Every `SwapReserved` and `SwapProven` in state",
+        "operationId": "swap_reservations",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "A `SwapReserved` or `SwapProven` in state (§8.1)",
+                    "required": [
+                      "id",
+                      "offer_account",
+                      "maker",
+                      "payout",
+                      "escrow_sats",
+                      "terms",
+                      "child",
+                      "reserved_tip",
+                      "pay_deadline",
+                      "timeout_at",
+                      "max_prove_fee_sats",
+                      "state",
+                      "reclaimable",
+                      "btc_tip_l2",
+                      "l2_burials",
+                      "roles"
+                    ],
+                    "properties": {
+                      "btc_tip_guest": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "format": "u-int32",
+                        "minimum": 0
+                      },
+                      "btc_tip_l2": {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      },
+                      "child": {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      },
+                      "escrow_sats": {
+                        "type": "integer",
+                        "format": "u-int64",
+                        "minimum": 0
+                      },
+                      "id": {
+                        "type": "string",
+                        "description": "`res_id`, `\"\u003ctxid\u003e:\u003cvout\u003e\"`, for the reservation's whole life"
+                      },
+                      "l2_burials": {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      },
+                      "maker": {
+                        "$ref": "#/components/schemas/Address"
+                      },
+                      "max_prove_fee_sats": {
+                        "type": "integer",
+                        "format": "u-int64",
+                        "minimum": 0
+                      },
+                      "offer_account": {
+                        "type": "string",
+                        "description": "The offer's account pubkey, 66 hex"
+                      },
+                      "pay_deadline": {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      },
+                      "payout": {
+                        "$ref": "#/components/schemas/Address"
+                      },
+                      "proof": {
+                        "oneOf": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "$ref": "#/components/schemas/SwapProofInfo"
+                          }
+                        ]
+                      },
+                      "reclaimable": {
+                        "type": "boolean",
+                        "description": "§2.8 holds now"
+                      },
+                      "reserved_tip": {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      },
+                      "roles": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/SwapRole"
+                        }
+                      },
+                      "state": {
+                        "$ref": "#/components/schemas/SwapReservationState"
+                      },
+                      "terms": {
+                        "$ref": "#/components/schemas/SwapTerms"
+                      },
+                      "timeout_at": {
+                        "type": "integer",
+                        "format": "u-int64",
+                        "description": "`pay_deadline + 1` (U25)",
+                        "minimum": 0
+                      },
+                      "watch_address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Only when we are the maker"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "swap_reserve": {
+      "post": {
+        "description": "Reserve an offer; the result `id` is the reservation id",
+        "operationId": "swap_reserve",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accept_dust": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ]
+                  },
+                  "fee_sats": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int64",
+                        "minimum": 0
+                      }
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "max_prove_fee_sats": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int64",
+                        "minimum": 0
+                      }
+                    ]
+                  },
+                  "pay_deadline": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      }
+                    ]
+                  },
+                  "rush": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "txid"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The new offer or reservation id, if any"
+                    },
+                    "txid": {
+                      "$ref": "#/components/schemas/Txid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "swap_submit_proof": {
+      "post": {
+        "description": "Prove a reservation with a proof built anywhere",
+        "operationId": "swap_submit_proof",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fee_sats": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "format": "u-int64",
+                        "minimum": 0
+                      }
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "proof": {
+                    "type": "object",
+                    "description": "Payment proof (§3.3). Bytes are raw consensus bytes; hashes are in\ninternal byte order.",
+                    "required": [
+                      "block_hash",
+                      "payment_tx",
+                      "payment_vout",
+                      "tx_index",
+                      "tx_branch",
+                      "coinbase_tx",
+                      "coinbase_branch"
+                    ],
+                    "properties": {
+                      "block_hash": {
+                        "$ref": "#/components/schemas/BtcBlockHash",
+                        "description": "Borsh: 32 bytes internal order; JSON: display order"
+                      },
+                      "coinbase_branch": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "coinbase_tx": {
+                        "type": "string",
+                        "description": "Stripped serialization"
+                      },
+                      "payment_tx": {
+                        "type": "string",
+                        "description": "Stripped (non-witness) serialization"
+                      },
+                      "payment_vout": {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "description": "The one output that pays the reservation",
+                        "minimum": 0
+                      },
+                      "tx_branch": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Leaf to root"
+                      },
+                      "tx_index": {
+                        "type": "integer",
+                        "format": "u-int32",
+                        "minimum": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "txid"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The new offer or reservation id, if any"
+                    },
+                    "txid": {
+                      "$ref": "#/components/schemas/Txid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2102,6 +3911,22 @@
           }
         }
       },
+      "BtcAccountKey": {
+        "type": "object",
+        "description": "A BIP32 account public key: compressed secp256k1 point + chain code.\nValidity (a point on the curve) is a consensus rule, not a decode rule.\nSerde: `{\"pubkey\": \"\u003c66 hex\u003e\", \"chain_code\": \"\u003c64 hex\u003e\"}` when\nhuman-readable, else 33 + 32 raw bytes.",
+        "required": [
+          "pubkey",
+          "chain_code"
+        ],
+        "properties": {
+          "chain_code": {
+            "type": "string"
+          },
+          "pubkey": {
+            "type": "string"
+          }
+        }
+      },
       "BtcBlockHash": {
         "type": "string",
         "description": "A BTC (guest chain) block hash. Never an ECX hash."
@@ -2109,6 +3934,80 @@
       "BtcHeader": {
         "type": "string",
         "description": "An 80-byte BTC block header. Borsh is the 80 consensus bytes; serde is hex\nin human-readable formats and a fixed 80-byte tuple otherwise."
+      },
+      "BtcOutPoint": {
+        "type": "object",
+        "description": "A BTC outpoint as stored in SwapProven and proven_payments",
+        "required": [
+          "txid",
+          "vout"
+        ],
+        "properties": {
+          "txid": {
+            "$ref": "#/components/schemas/BtcTxid",
+            "description": "32 bytes internal order; JSON display hex"
+          },
+          "vout": {
+            "type": "integer",
+            "format": "u-int32",
+            "minimum": 0
+          }
+        }
+      },
+      "BtcPaymentProof": {
+        "type": "object",
+        "description": "Payment proof (§3.3). Bytes are raw consensus bytes; hashes are in\ninternal byte order.",
+        "required": [
+          "block_hash",
+          "payment_tx",
+          "payment_vout",
+          "tx_index",
+          "tx_branch",
+          "coinbase_tx",
+          "coinbase_branch"
+        ],
+        "properties": {
+          "block_hash": {
+            "$ref": "#/components/schemas/BtcBlockHash",
+            "description": "Borsh: 32 bytes internal order; JSON: display order"
+          },
+          "coinbase_branch": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "coinbase_tx": {
+            "type": "string",
+            "description": "Stripped serialization"
+          },
+          "payment_tx": {
+            "type": "string",
+            "description": "Stripped (non-witness) serialization"
+          },
+          "payment_vout": {
+            "type": "integer",
+            "format": "u-int32",
+            "description": "The one output that pays the reservation",
+            "minimum": 0
+          },
+          "tx_branch": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Leaf to root"
+          },
+          "tx_index": {
+            "type": "integer",
+            "format": "u-int32",
+            "minimum": 0
+          }
+        }
+      },
+      "BtcTxid": {
+        "type": "string",
+        "description": "A BTC (guest chain) txid. Never an ECX txid."
       },
       "Coinbase": {
         "type": "object",
@@ -2384,6 +4283,171 @@
                 }
               }
             }
+          },
+          {
+            "type": "object",
+            "required": [
+              "SwapOffer"
+            ],
+            "properties": {
+              "SwapOffer": {
+                "type": "object",
+                "required": [
+                  "escrow_sats",
+                  "terms",
+                  "next_child"
+                ],
+                "properties": {
+                  "escrow_sats": {
+                    "type": "integer",
+                    "format": "u-int64",
+                    "minimum": 0
+                  },
+                  "next_child": {
+                    "type": "integer",
+                    "format": "u-int32",
+                    "minimum": 0
+                  },
+                  "terms": {
+                    "$ref": "#/components/schemas/SwapTerms"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "SwapReserved"
+            ],
+            "properties": {
+              "SwapReserved": {
+                "type": "object",
+                "required": [
+                  "escrow_sats",
+                  "terms",
+                  "child",
+                  "payout",
+                  "reserved_tip",
+                  "pay_deadline",
+                  "max_prove_fee_sats"
+                ],
+                "properties": {
+                  "child": {
+                    "type": "integer",
+                    "format": "u-int32",
+                    "minimum": 0
+                  },
+                  "escrow_sats": {
+                    "type": "integer",
+                    "format": "u-int64",
+                    "minimum": 0
+                  },
+                  "max_prove_fee_sats": {
+                    "type": "integer",
+                    "format": "u-int64",
+                    "minimum": 0
+                  },
+                  "pay_deadline": {
+                    "type": "integer",
+                    "format": "u-int32",
+                    "minimum": 0
+                  },
+                  "payout": {
+                    "$ref": "#/components/schemas/Address"
+                  },
+                  "reserved_tip": {
+                    "type": "integer",
+                    "format": "u-int32",
+                    "minimum": 0
+                  },
+                  "terms": {
+                    "$ref": "#/components/schemas/SwapTerms"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "SwapProven"
+            ],
+            "properties": {
+              "SwapProven": {
+                "type": "object",
+                "required": [
+                  "amount_sats",
+                  "maker",
+                  "terms",
+                  "child",
+                  "res_id",
+                  "reserved_tip",
+                  "pay_deadline",
+                  "proven_block",
+                  "proven_height",
+                  "payment",
+                  "paid_btc_sats",
+                  "late",
+                  "prove_fee_left_sats"
+                ],
+                "properties": {
+                  "amount_sats": {
+                    "type": "integer",
+                    "format": "u-int64",
+                    "minimum": 0
+                  },
+                  "child": {
+                    "type": "integer",
+                    "format": "u-int32",
+                    "minimum": 0
+                  },
+                  "late": {
+                    "type": "boolean"
+                  },
+                  "maker": {
+                    "$ref": "#/components/schemas/Address"
+                  },
+                  "paid_btc_sats": {
+                    "type": "integer",
+                    "format": "u-int64",
+                    "minimum": 0
+                  },
+                  "pay_deadline": {
+                    "type": "integer",
+                    "format": "u-int32",
+                    "minimum": 0
+                  },
+                  "payment": {
+                    "$ref": "#/components/schemas/BtcOutPoint"
+                  },
+                  "prove_fee_left_sats": {
+                    "type": "integer",
+                    "format": "u-int64",
+                    "minimum": 0
+                  },
+                  "proven_block": {
+                    "$ref": "#/components/schemas/BtcBlockHash"
+                  },
+                  "proven_height": {
+                    "type": "integer",
+                    "format": "u-int32",
+                    "minimum": 0
+                  },
+                  "res_id": {
+                    "$ref": "#/components/schemas/OutPoint"
+                  },
+                  "reserved_tip": {
+                    "type": "integer",
+                    "format": "u-int32",
+                    "minimum": 0
+                  },
+                  "terms": {
+                    "$ref": "#/components/schemas/SwapTerms"
+                  }
+                }
+              }
+            }
           }
         ],
         "description": ""
@@ -2414,6 +4478,343 @@
           },
           "output": {
             "$ref": "#/components/schemas/Output"
+          }
+        }
+      },
+      "SwapAction": {
+        "oneOf": [
+          {
+            "type": "string",
+            "description": "Index 0",
+            "enum": [
+              "Reserve"
+            ]
+          },
+          {
+            "type": "object",
+            "description": "Index 1: first Prove, or a new proof before finality",
+            "required": [
+              "Prove"
+            ],
+            "properties": {
+              "Prove": {
+                "$ref": "#/components/schemas/BtcPaymentProof",
+                "description": "Index 1: first Prove, or a new proof before finality"
+              }
+            }
+          },
+          {
+            "type": "string",
+            "description": "Index 2: maker only, after timeout",
+            "enum": [
+              "Reclaim"
+            ]
+          }
+        ],
+        "description": "What a swap tx does with its one covenant input (§2.1)"
+      },
+      "SwapBtcOfferInfo": {
+        "type": "object",
+        "required": [
+          "account_index",
+          "account_key",
+          "offer_ids",
+          "received_sats",
+          "pending_sats",
+          "exported",
+          "payments"
+        ],
+        "properties": {
+          "account_index": {
+            "type": "integer",
+            "format": "u-int32",
+            "minimum": 0
+          },
+          "account_key": {
+            "type": "string",
+            "description": "66 hex"
+          },
+          "exported": {
+            "type": "boolean"
+          },
+          "offer_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SwapBtcPaymentInfo"
+            }
+          },
+          "pending_sats": {
+            "type": "integer",
+            "format": "u-int64",
+            "minimum": 0
+          },
+          "received_sats": {
+            "type": "integer",
+            "format": "u-int64",
+            "minimum": 0
+          }
+        }
+      },
+      "SwapBtcPaymentInfo": {
+        "type": "object",
+        "required": [
+          "id",
+          "btc_txid",
+          "vout",
+          "sats",
+          "btc_block",
+          "confirmations",
+          "min_confs",
+          "state"
+        ],
+        "properties": {
+          "btc_block": {
+            "$ref": "#/components/schemas/BtcBlockHash"
+          },
+          "btc_txid": {
+            "$ref": "#/components/schemas/BtcTxid"
+          },
+          "confirmations": {
+            "type": "integer",
+            "format": "u-int32",
+            "minimum": 0
+          },
+          "id": {
+            "type": "string"
+          },
+          "min_confs": {
+            "type": "integer",
+            "format": "u-int16",
+            "minimum": 0
+          },
+          "sats": {
+            "type": "integer",
+            "format": "u-int64",
+            "minimum": 0
+          },
+          "state": {
+            "$ref": "#/components/schemas/SwapBtcPaymentState"
+          },
+          "vout": {
+            "type": "integer",
+            "format": "u-int32",
+            "minimum": 0
+          }
+        }
+      },
+      "SwapBtcPaymentState": {
+        "type": "string",
+        "description": "A payment to one of our offers (§7.6)",
+        "enum": [
+          "received",
+          "pending",
+          "not_proven"
+        ]
+      },
+      "SwapExportAddress": {
+        "type": "object",
+        "required": [
+          "child",
+          "address"
+        ],
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "child": {
+            "type": "integer",
+            "format": "u-int32",
+            "minimum": 0
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paid_sats": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "u-int64",
+            "minimum": 0
+          }
+        }
+      },
+      "SwapHistoryStatus": {
+        "type": "string",
+        "description": "A reservation's status in the history (§8.1)",
+        "enum": [
+          "pending_l2",
+          "reserved",
+          "proving",
+          "proven",
+          "not_proven",
+          "final",
+          "paid_out",
+          "reclaimed",
+          "gone"
+        ]
+      },
+      "SwapOfferState": {
+        "type": "string",
+        "description": "An offer's state (§8.1)",
+        "enum": [
+          "offered",
+          "expired"
+        ]
+      },
+      "SwapProofInfo": {
+        "type": "object",
+        "description": "The proof of a reservation (§8.1)",
+        "required": [
+          "btc_block",
+          "btc_height",
+          "btc_txid",
+          "vout",
+          "paid_btc_sats",
+          "late",
+          "proven",
+          "confirmations",
+          "min_confs",
+          "final",
+          "amount_sats",
+          "prove_fee_left_sats"
+        ],
+        "properties": {
+          "amount_sats": {
+            "type": "integer",
+            "format": "u-int64",
+            "minimum": 0
+          },
+          "btc_block": {
+            "$ref": "#/components/schemas/BtcBlockHash"
+          },
+          "btc_height": {
+            "type": "integer",
+            "format": "u-int32",
+            "minimum": 0
+          },
+          "btc_txid": {
+            "$ref": "#/components/schemas/BtcTxid"
+          },
+          "confirmations": {
+            "type": "integer",
+            "format": "u-int32",
+            "description": "0 when not proven",
+            "minimum": 0
+          },
+          "final": {
+            "type": "boolean",
+            "description": "D55"
+          },
+          "final_l2": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "u-int32",
+            "description": "L2 height that made it final",
+            "minimum": 0
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "min_confs": {
+            "type": "integer",
+            "format": "u-int16",
+            "minimum": 0
+          },
+          "paid_btc_sats": {
+            "type": "integer",
+            "format": "u-int64",
+            "minimum": 0
+          },
+          "prove_fee_left_sats": {
+            "type": "integer",
+            "format": "u-int64",
+            "minimum": 0
+          },
+          "proven": {
+            "type": "boolean",
+            "description": "The block is on the BTC best chain now"
+          },
+          "vout": {
+            "type": "integer",
+            "format": "u-int32",
+            "minimum": 0
+          }
+        }
+      },
+      "SwapReservationState": {
+        "type": "string",
+        "description": "A reservation's state (§8.1)",
+        "enum": [
+          "reserved",
+          "proven",
+          "not_proven",
+          "final"
+        ]
+      },
+      "SwapRole": {
+        "type": "string",
+        "enum": [
+          "maker",
+          "taker"
+        ]
+      },
+      "SwapTerms": {
+        "type": "object",
+        "description": "Offer terms. Copied unchanged from SwapOffer into SwapReserved and\nSwapProven.",
+        "required": [
+          "account",
+          "btc_sats",
+          "bond_sats",
+          "window",
+          "min_confs",
+          "reserve_until"
+        ],
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/BtcAccountKey",
+            "description": "`m/86'/c'/1015'/i'` of the maker (D25)"
+          },
+          "bond_sats": {
+            "type": "integer",
+            "format": "u-int64",
+            "description": "ECX the taker locks; maker-chosen, may be 0",
+            "minimum": 0
+          },
+          "btc_sats": {
+            "type": "integer",
+            "format": "u-int64",
+            "description": "BTC the taker must pay in one output (sats)",
+            "minimum": 0
+          },
+          "min_confs": {
+            "type": "integer",
+            "format": "u-int16",
+            "description": "n: confirmations before the payout unlocks",
+            "minimum": 0
+          },
+          "reserve_until": {
+            "type": "integer",
+            "format": "u-int32",
+            "description": "BTC height; the offer's lifetime (mandatory, U2)",
+            "minimum": 0
+          },
+          "window": {
+            "type": "integer",
+            "format": "u-int16",
+            "description": "W: max BTC blocks from reserved_tip to pay_deadline",
+            "minimum": 0
           }
         }
       },
@@ -2583,7 +4984,7 @@
       },
       "TxData": {
         "type": "object",
-        "description": "Extra data a transaction carries: BTC headers, and later swap actions",
+        "description": "Extra data a transaction carries: BTC headers or one swap action",
         "required": [
           "btc_headers"
         ],
@@ -2593,7 +4994,18 @@
             "items": {
               "$ref": "#/components/schemas/BtcHeader"
             },
-            "description": "Contiguous BTC headers: `headers[i].prev_blockhash ==\nheaders[i-1].hash()`. Non-empty."
+            "description": "Contiguous BTC headers: `headers[i].prev_blockhash ==\nheaders[i-1].hash()`. Empty exactly when `swap` is Some (§2.1.2)."
+          },
+          "swap": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SwapAction",
+                "description": "At most one swap action (§2.1)"
+              }
+            ]
           }
         }
       },
