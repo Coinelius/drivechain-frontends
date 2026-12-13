@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:coinshift/pages/tabs/buy_ecx_page.dart';
 import 'package:coinshift/widgets/swap/swap_view.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:sail_ui/sail_ui.dart';
 import 'package:sidechain_core/mocks/mocks.dart';
 
@@ -25,7 +28,43 @@ Future<void> _next(WidgetTester tester) async {
 SwapReservation _res(SwapReservationState state, {int confirmations = 0, bool proven = true}) =>
     mockSwapReservation(_id, state: state, confirmations: confirmations, proven: proven);
 
+/// Holds each payment-instructions read until the test completes it.
+class _HeldRPC extends MockCoinShiftRPC {
+  final reads = <Completer<SwapPaymentInstructions>>[];
+
+  @override
+  Future<SwapPaymentInstructions> getSwapPaymentInstructions(String id, {int? realBtcTip, bool? rush}) {
+    final read = Completer<SwapPaymentInstructions>();
+    reads.add(read);
+    return read.future;
+  }
+}
+
 void main() {
+  test('an older instructions read that ends last never brings the address back', () async {
+    await GetIt.I.reset();
+    final rpc = _HeldRPC()
+      ..swapReservations = [mockSwapReservation(_id)]
+      ..swapHistory = [mockSwapHistoryEntry(_id)];
+    GetIt.I.registerSingleton<CoinShiftRPC>(rpc);
+    final model = BuyEcxViewModel();
+    addTearDown(model.dispose);
+    await model.refresh();
+
+    final older = model.select(_id);
+    final newer = model.refresh();
+    for (var i = 0; i < 100 && rpc.reads.length < 2; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(rpc.reads, hasLength(2));
+    rpc.reads[1].complete(mockSwapPaymentInstructions(_id, safeToPay: false));
+    await newer;
+    rpc.reads[0].complete(mockSwapPaymentInstructions(_id));
+    await older;
+    expect(model.instructions?.safeToPay, isFalse);
+    expect(model.instructions?.address, isNull);
+  });
+
   testWidgets('the address disappears on the poll after safe_to_pay turns false', (tester) async {
     final rpc = await setUpSwaps();
     rpc.swapReservations = [mockSwapReservation(_id)];

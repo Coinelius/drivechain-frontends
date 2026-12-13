@@ -471,6 +471,9 @@ class SellEcxViewModel extends BaseViewModel {
   final windowController = TextEditingController();
   final minConfsController = TextEditingController();
 
+  // Bond % text and sats of the offer being modified.
+  (String, int)? _modifyBond;
+
   Timer? _timer;
   int _attached = 0;
 
@@ -541,6 +544,7 @@ class SellEcxViewModel extends BaseViewModel {
   /// Opens the form with the node defaults.
   void openCreate() {
     final p = swapParams;
+    _modifyBond = null;
     escrowController.clear();
     btcController.clear();
     bondPercentController.text = '1';
@@ -557,6 +561,7 @@ class SellEcxViewModel extends BaseViewModel {
     escrowController.text = '${o.escrowSats}';
     btcController.text = '${o.terms.btcSats}';
     bondPercentController.text = _trim(o.bondPercent);
+    _modifyBond = (bondPercentController.text, o.terms.bondSats);
     lifetimeController.text = '${o.terms.reserveUntil}';
     windowController.text = '${o.terms.window}';
     minConfsController.text = '${o.terms.minConfs}';
@@ -568,6 +573,8 @@ class SellEcxViewModel extends BaseViewModel {
   int? _int(TextEditingController c) => int.tryParse(c.text.trim());
 
   int get formBondSats {
+    final kept = _modifyBond;
+    if (panel == SellPanel.modify && kept != null && kept.$1 == bondPercentController.text) return kept.$2;
     final escrow = _int(escrowController);
     final pct = double.tryParse(bondPercentController.text.trim());
     if (escrow == null || pct == null || pct < 0) return 0;

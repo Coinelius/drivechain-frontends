@@ -1,4 +1,5 @@
 import 'package:coinshift/pages/tabs/buy_ecx_page.dart';
+import 'package:coinshift/widgets/swap/reserve_dialog.dart';
 import 'package:coinshift/widgets/swap/swap_view.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,6 +36,20 @@ SailButton _button(WidgetTester tester, String label) =>
 Finder get _anyAddress => find.textContaining('bcrt1p');
 
 void main() {
+  test('Reserve is off for an expired offer', () {
+    ReserveCheck check(SwapOfferState state) => ReserveCheck(
+      offer: swapOffer(swapId(1), state: state),
+      params: SwapParams.regtest,
+      tip: 110,
+      guest: 110,
+      availableSats: 77000,
+      rush: false,
+      acceptDust: false,
+    );
+    expect(check(SwapOfferState.offered).blockers, isEmpty);
+    expect(check(SwapOfferState.expired).blockers, ['the offer has expired']);
+  });
+
   testWidgets('lists the order book, filters out my offers and shows both BTC tips', (tester) async {
     await _setUp(guest: 111);
     await _pump(tester);

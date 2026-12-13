@@ -39,6 +39,7 @@ class ReserveCheck {
   /// Why Reserve is off; empty when it is on.
   List<String> get blockers => [
     if (tip == null) 'the BTC tip of CoinShift is unknown',
+    if (offer.state == SwapOfferState.expired) 'the offer has expired',
     if (availableSats < bondSats + feeSats)
       'not enough free ECX: the bond and fee need ${swapAmount(bondSats + feeSats)} ECX',
     if (offer.addressInUse) 'the next address of this offer is already reserved by someone else',

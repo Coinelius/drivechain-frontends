@@ -211,6 +211,7 @@ class BuyEcxViewModel extends BaseViewModel {
   /// `<txid>[:vout]` of the BTC payment.
   final txidController = TextEditingController();
   String? _prefilledFor;
+  int _instructionsRead = 0;
 
   Timer? _timer;
   int _attached = 0;
@@ -268,8 +269,9 @@ class BuyEcxViewModel extends BaseViewModel {
     }
   }
 
-  // A failed read drops the instructions, so no stale address stays.
+  // Only the newest read applies, and a failed one drops the instructions, so no stale address stays.
   Future<void> _readInstructions() async {
+    final read = ++_instructionsRead;
     final id = selectedId;
     final status = selected?.status;
     if (id == null || (status != SwapHistoryStatus.pendingL2 && status != SwapHistoryStatus.reserved)) {
@@ -280,10 +282,11 @@ class BuyEcxViewModel extends BaseViewModel {
     }
     try {
       final i = await _rpc.getSwapPaymentInstructions(id, rush: rush);
-      if (selectedId != id) return;
+      if (read != _instructionsRead) return;
       instructions = i;
       instructionsError = null;
     } catch (e) {
+      if (read != _instructionsRead) return;
       instructions = null;
       instructionsError = swapErrorText(e);
     }

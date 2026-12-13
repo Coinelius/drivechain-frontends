@@ -1,7 +1,6 @@
-import 'package:auto_route/auto_route.dart';
-
 import 'dart:io';
 
+import 'package:auto_route/auto_route.dart';
 import 'package:coinshift/gen/version.dart';
 import 'package:coinshift/pages/tabs/buy_ecx_page.dart';
 import 'package:coinshift/pages/tabs/sell_ecx_page.dart';

@@ -64,6 +64,29 @@ SailButton _button(WidgetTester tester, String label) =>
     tester.widget<SailButton>(find.widgetWithText(SailButton, label).last);
 
 void main() {
+  test('Modify keeps the bond in sats while its % is unchanged', () async {
+    await _setUp();
+    final model = SellEcxViewModel();
+    addTearDown(model.dispose);
+    model.offers = [
+      SwapOffer(
+        id: swapId(1),
+        maker: mockSwapMaker,
+        escrowSats: 30000000,
+        terms: mockSwapTerms(bondSats: 100001),
+        mine: true,
+      ),
+    ];
+    model.openModify(swapId(1));
+    expect(model.bondPercentController.text, '0.333337');
+    expect(model.formBondSats, 100001);
+    model.bondPercentController.text = '1';
+    expect(model.formBondSats, 300000);
+    model.openCreate();
+    model.escrowController.text = '30000000';
+    expect(model.formBondSats, 300000);
+  });
+
   testWidgets('lists my offers and my offers\' reservations with their columns and states', (tester) async {
     await _setUp();
     await _pump(tester);
