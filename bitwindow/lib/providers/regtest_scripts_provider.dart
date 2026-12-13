@@ -32,6 +32,11 @@ enum RegtestScript {
   btcGuestReorg(
     'BTC Guest: Reorg',
     'Replace the last 2 BTC guest blocks with 3 new ones, relay the heavier branch to CoinShift and BMM it in.',
+  ),
+  coinShiftSwapRoundTrip(
+    'CoinShift: Swap Round Trip',
+    'Offer, reserve, pay from the BTC guest, prove, wait until the swap is final, '
+        'then sweep the BTC with the exported descriptor.',
   );
 
   const RegtestScript(this.title, this.description);
@@ -130,6 +135,13 @@ abstract class RegtestScriptsBackend {
   Future<({BtcGuest guest, String oldTip})> reorgBtcGuest(int depth, int blocks);
   Future<RelayBtcHeadersResult> relayBtcHeaders();
   Future<BtcTip> btcHeaderTip();
+
+  Future<SwapTxResult> createSwapOffer({required int escrowSats, required int btcSats, required int minConfs});
+  Future<SwapTxResult> reserveSwapOffer(String offerId);
+  Future<SwapGuestTxResult> payFromBtcGuest(String resId);
+  Future<SwapTxResult> proveSwapPayment(String resId, String btcTxid);
+  Future<SwapReservation?> swapReservation(String resId);
+  Future<SwapGuestTxResult> sweepToBtcGuest(String offerId);
 }
 
 class _Cancelled implements Exception {}
@@ -156,11 +168,16 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
   /// Polls in a row that see the node exited before the script gives up; a restart clears it sooner.
   static const nodeExitPolls = 3;
 
-  static const guestInitialBlocks = 10;
+  /// Enough for mature guest coinbase coins to pay swaps with.
+  static const guestInitialBlocks = 110;
   static const guestMineBlocks = 6;
   static const guestReorgDepth = 2;
   static const guestReorgBlocks = 3;
   static const relayMaxBmms = 3;
+  static const swapEscrowSats = 100000;
+  static const swapBtcSats = 50000;
+  static const swapMinConfs = 3;
+  static const swapBurials = 3;
 
   RegtestScriptsProvider({
     RegtestScriptsBackend? backend,
@@ -215,6 +232,8 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
           await _btcGuestMine();
         case RegtestScript.btcGuestReorg:
           await _btcGuestReorg();
+        case RegtestScript.coinShiftSwapRoundTrip:
+          await _coinShiftSwapRoundTrip();
       }
       _finish(generation, script, ScriptStatus.done, '${script.title}: done');
     } on _Cancelled {
@@ -415,12 +434,16 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
       return false;
     }
     _log('Starting the BTC guest chain');
-    var guest = await _api.startBtcGuest();
-    if (guest.height < guestInitialBlocks) {
-      guest = await _api.mineBtcGuest(guestInitialBlocks - guest.height);
-    }
+    final guest = await _topUpGuest(await _api.startBtcGuest());
     _log('BTC guest is at block ${guest.height}');
     return true;
+  }
+
+  Future<BtcGuest> _topUpGuest(BtcGuest guest) async {
+    if (guest.height >= guestInitialBlocks) {
+      return guest;
+    }
+    return _api.mineBtcGuest(guestInitialBlocks - guest.height);
   }
 
   /// Relays the guest headers and BMMs until CoinShift's BTC tip is the guest tip.
@@ -483,6 +506,73 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
       throw Exception('${chain.title} kept the replaced BTC tip');
     }
     _log('${chain.title} reorged to the heavier BTC branch');
+  }
+
+  Future<void> _coinShiftSwapRoundTrip() async {
+    const chain = RegtestChain.coinshift;
+    await _requireGuestChain(chain);
+    _check();
+    final before = await _api.btcGuest();
+    final guest = await _topUpGuest(before);
+    if (guest.height != before.height) {
+      _log('Mined ${guest.height - before.height} BTC guest blocks: the guest is at block ${guest.height}');
+    }
+    if ((await _api.btcHeaderTip()).hash != guest.hash) {
+      await _followGuest(chain);
+    }
+
+    _check();
+    final offer = await _api.createSwapOffer(escrowSats: swapEscrowSats, btcSats: swapBtcSats, minConfs: swapMinConfs);
+    final offerId = offer.id ?? (throw Exception('the offer tx ${offer.txid} names no offer id'));
+    _log('Offered ${_btc(swapEscrowSats)} ECX for ${_btc(swapBtcSats)} BTC: offer $offerId (${offer.txid})');
+    await _bmmTimes(chain, swapBurials);
+
+    _check();
+    final reserve = await _api.reserveSwapOffer(offerId);
+    final resId = reserve.id ?? (throw Exception('the reserve tx ${reserve.txid} names no reservation id'));
+    _log('Reserved the offer: reservation $resId (${reserve.txid})');
+    await _bmmTimes(chain, swapBurials);
+
+    _check();
+    final pay = await _api.payFromBtcGuest(resId);
+    _log('Paid ${_btc(pay.sats)} BTC from the BTC guest wallet (${pay.txid})');
+    final paidIn = await _api.mineBtcGuest(1);
+    _log('Mined BTC guest block ${paidIn.height} with the payment');
+    await _followGuest(chain);
+
+    _check();
+    // Returns the node's own pending Prove when it already proved.
+    final prove = await _api.proveSwapPayment(resId, pay.txid);
+    _log('Prove of $resId (${prove.txid})');
+    await _bmm(chain);
+    final proven = await _api.swapReservation(resId);
+    if (proven?.state != SwapReservationState.proven) {
+      throw Exception('reservation $resId is ${proven?.displayState ?? 'gone'}, not proven');
+    }
+    _log('Reservation $resId: ${proven!.displayState}');
+
+    _check();
+    final confirmed = await _api.mineBtcGuest(swapMinConfs - 1);
+    _log('Mined ${swapMinConfs - 1} BTC guest blocks: the guest is at block ${confirmed.height}');
+    await _followGuest(chain);
+    final done = await _api.swapReservation(resId);
+    if (done?.state != SwapReservationState.finalized) {
+      throw Exception('reservation $resId is ${done?.displayState ?? 'gone'}, not final');
+    }
+    _log('Reservation $resId is final: the payout is unlocked');
+
+    _check();
+    final sweep = await _api.sweepToBtcGuest(offerId);
+    _log('Swept ${_btc(sweep.sats)} BTC of offer $offerId into the BTC guest wallet (${sweep.txid})');
+    final swept = await _api.mineBtcGuest(1);
+    _log('Mined BTC guest block ${swept.height} with the sweep');
+  }
+
+  Future<void> _bmmTimes(RegtestChain chain, int times) async {
+    for (var i = 0; i < times; i++) {
+      _check();
+      await _bmm(chain);
+    }
   }
 
   Future<void> _activateSlot(RegtestChain chain) async {
@@ -862,4 +952,25 @@ class LiveRegtestScriptsBackend implements RegtestScriptsBackend {
     final tip = await GetIt.I.get<CoinShiftRPC>().getBtcHeaderTip();
     return (height: tip.height, hash: tip.hash);
   }
+
+  CoinShiftRPC get _coinShift => GetIt.I.get<CoinShiftRPC>();
+
+  @override
+  Future<SwapTxResult> createSwapOffer({required int escrowSats, required int btcSats, required int minConfs}) =>
+      _coinShift.createSwapOffer(escrowSats: escrowSats, btcSats: btcSats, minConfs: minConfs);
+
+  @override
+  Future<SwapTxResult> reserveSwapOffer(String offerId) => _coinShift.reserveSwapOffer(offerId);
+
+  @override
+  Future<SwapGuestTxResult> payFromBtcGuest(String resId) => _coinShift.payFromBtcGuest(resId);
+
+  @override
+  Future<SwapTxResult> proveSwapPayment(String resId, String btcTxid) => _coinShift.proveSwapPayment(resId, btcTxid);
+
+  @override
+  Future<SwapReservation?> swapReservation(String resId) => _coinShift.getSwapReservation(resId);
+
+  @override
+  Future<SwapGuestTxResult> sweepToBtcGuest(String offerId) => _coinShift.sweepToBtcGuest(offerId);
 }

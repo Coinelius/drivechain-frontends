@@ -56,6 +56,83 @@ class _Chain implements RegtestScriptsBackend {
   BtcTip btcTip = (height: 0, hash: 'g0');
   BtcTip? _relayed;
 
+  /// A Prove that never makes it into a block.
+  bool dropProve = false;
+  int? _offerAt;
+  int? _reservedAt;
+  bool _paid = false;
+  int? _paidAt;
+  bool _provePending = false;
+  bool _proven = false;
+
+  int get _confirmations => _proven && _paidAt != null ? btcTip.height - _paidAt! + 1 : 0;
+
+  @override
+  Future<SwapTxResult> createSwapOffer({required int escrowSats, required int btcSats, required int minConfs}) async {
+    calls.add('swap offer $escrowSats $btcSats $minConfs');
+    _offerAt = _bmms;
+    return const SwapTxResult(txid: 'otx', id: 'o1:0');
+  }
+
+  @override
+  Future<SwapTxResult> reserveSwapOffer(String offerId) async {
+    calls.add('swap reserve $offerId');
+    final burials = _bmms - (_offerAt ?? _bmms);
+    if (burials < 3) {
+      throw Exception('offer too new: wait ${3 - burials} more L2 blocks, or use rush');
+    }
+    _reservedAt = _bmms;
+    return const SwapTxResult(txid: 'rtx', id: 'r1:0');
+  }
+
+  @override
+  Future<SwapGuestTxResult> payFromBtcGuest(String resId) async {
+    calls.add('swap pay $resId');
+    final burials = _bmms - (_reservedAt ?? _bmms);
+    if (burials < 3) {
+      throw Exception('not safe to pay: wait ${3 - burials} more L2 blocks (or use rush)');
+    }
+    _paid = true;
+    return const SwapGuestTxResult(txid: 'ptx', sats: 50000);
+  }
+
+  @override
+  Future<SwapTxResult> proveSwapPayment(String resId, String btcTxid) async {
+    calls.add('swap prove $resId $btcTxid');
+    if (_paidAt == null || btcTip.height < _paidAt!) {
+      throw Exception('BTC block not in CoinShift yet');
+    }
+    _provePending = !dropProve;
+    return const SwapTxResult(txid: 'vtx', id: 'r1:0');
+  }
+
+  @override
+  Future<SwapReservation?> swapReservation(String resId) async {
+    final state = _confirmations >= 3 ? 'final' : (_proven ? 'proven' : 'reserved');
+    return SwapReservation.fromJson({
+      'id': resId,
+      'state': state,
+      'terms': {'btc_sats': 50000, 'min_confs': 3},
+      if (_proven)
+        'proof': {
+          'btc_txid': 'ptx',
+          'proven': true,
+          'confirmations': _confirmations,
+          'min_confs': 3,
+          'final': _confirmations >= 3,
+        },
+    });
+  }
+
+  @override
+  Future<SwapGuestTxResult> sweepToBtcGuest(String offerId) async {
+    calls.add('swap sweep $offerId');
+    if (_confirmations < 3) {
+      throw Exception('nothing to sweep');
+    }
+    return const SwapGuestTxResult(txid: 'stx', sats: 49800);
+  }
+
   void _guestMine(int blocks) {
     guestHeight += blocks;
     _guestBlocks += blocks;
@@ -76,6 +153,9 @@ class _Chain implements RegtestScriptsBackend {
   @override
   Future<BtcGuest> mineBtcGuest(int blocks) async {
     calls.add('guest mine $blocks');
+    if (_paid && _paidAt == null) {
+      _paidAt = guestHeight + 1;
+    }
     _guestMine(blocks);
     return _guest;
   }
@@ -245,6 +325,10 @@ class _Chain implements RegtestScriptsBackend {
     if (_relayed != null) {
       btcTip = _relayed!;
       _relayed = null;
+    }
+    if (_provePending) {
+      _provePending = false;
+      _proven = true;
     }
     if (_depositMinedAt != null && _pendingDeposit > 0) {
       _total += _pendingDeposit;
@@ -568,7 +652,7 @@ void main() {
     expect(chain.calls, contains('withdraw 15 bcrt1qmain 18000000'));
   });
 
-  test('Activate CoinShift starts the BTC guest, tops it up to 10 and relays until CoinShift follows it', () async {
+  test('Activate CoinShift starts the BTC guest, tops it up to 110 and relays until CoinShift follows it', () async {
     final chain = _Chain()..notedRelays = 1;
     final (scripts, _) = _setup(chain);
 
@@ -580,7 +664,7 @@ void main() {
       calls,
       containsAllInOrder([
         'guest start',
-        'guest mine 10',
+        'guest mine 110',
         'start coinshift',
         'propose 15',
         'withdraw 15 bcrt1qmain 18000000',
@@ -595,15 +679,15 @@ void main() {
     );
     final withdrawn = calls.indexOf('withdraw 15 bcrt1qmain 18000000');
     expect(calls.skip(withdrawn).where((c) => c == 'relay'), hasLength(2), reason: 'a relay on each BMM');
-    expect(chain.btcTip, (height: 10, hash: chain.guestHash));
+    expect(chain.btcTip, (height: 110, hash: chain.guestHash));
     expect(
       _log(scripts),
       containsAllInOrder([
         'Starting the BTC guest chain',
-        'BTC guest is at block 10',
+        'BTC guest is at block 110',
         'BTC block 1 is more than 2 h ahead of the ECX clock; mine an ECX block',
-        'Relayed 10 BTC headers (1–10) in htx',
-        'CoinShift follows BTC block 10 (${chain.guestHash})',
+        'Relayed 110 BTC headers (1–110) in htx',
+        'CoinShift follows BTC block 110 (${chain.guestHash})',
       ]),
     );
   });
@@ -619,10 +703,10 @@ void main() {
     expect(_log(scripts), contains('BTC guest not configured; skipping the BTC header chain'));
   });
 
-  _Chain followingChain() {
+  _Chain followingChain({int guest = 10}) {
     final chain = _Chain()
       ..active.add(15)
-      .._guestMine(10);
+      .._guestMine(guest);
     chain.btcTip = (height: chain.guestHeight, hash: chain.guestHash);
     return chain;
   }
@@ -683,7 +767,11 @@ void main() {
   });
 
   test('the BTC guest scripts need an active CoinShift and a BTC guest', () async {
-    for (final script in [RegtestScript.btcGuestMine, RegtestScript.btcGuestReorg]) {
+    for (final script in [
+      RegtestScript.btcGuestMine,
+      RegtestScript.btcGuestReorg,
+      RegtestScript.coinShiftSwapRoundTrip,
+    ]) {
       final inactive = _Chain();
       final (scripts, _) = _setup(inactive);
       await scripts.run(script);
@@ -698,6 +786,93 @@ void main() {
       expect(_log(again).last, contains('BTC guest not configured'));
       expect(noGuest.calls, isEmpty);
     }
+  });
+
+  const bmm = ['bid', 'mine 1'];
+  const follow = ['mine 1', 'relay', ...bmm];
+
+  test('Swap Round Trip offers, reserves, pays, proves, waits until final and sweeps, in order', () async {
+    final chain = followingChain(guest: 110);
+    final (scripts, miner) = _setup(chain);
+
+    await scripts.run(RegtestScript.coinShiftSwapRoundTrip);
+
+    expect(scripts.status[RegtestScript.coinShiftSwapRoundTrip], ScriptStatus.done, reason: _log(scripts).join('\n'));
+    expect(chain.calls, [
+      'guest start',
+      'start coinshift',
+      'swap offer 100000 50000 3',
+      ...bmm,
+      ...bmm,
+      ...bmm,
+      'swap reserve o1:0',
+      ...bmm,
+      ...bmm,
+      ...bmm,
+      'swap pay r1:0',
+      'guest mine 1',
+      ...follow,
+      'swap prove r1:0 ptx',
+      ...bmm,
+      'guest mine 2',
+      ...follow,
+      'swap sweep o1:0',
+      'guest mine 1',
+    ]);
+    expect(
+      _log(scripts),
+      containsAllInOrder([
+        'Offered 0.001 ECX for 0.0005 BTC: offer o1:0 (otx)',
+        'Reserved the offer: reservation r1:0 (rtx)',
+        'Paid 0.0005 BTC from the BTC guest wallet (ptx)',
+        'Mined BTC guest block 111 with the payment',
+        'CoinShift follows BTC block 111 (g111-111)',
+        'Prove of r1:0 (vtx)',
+        'Reservation r1:0: Proven (1 of 3 confirmations)',
+        'Mined 2 BTC guest blocks: the guest is at block 113',
+        'Reservation r1:0 is final: the payout is unlocked',
+        'Swept 0.000498 BTC of offer o1:0 into the BTC guest wallet (stx)',
+        'Mined BTC guest block 114 with the sweep',
+        'CoinShift: Swap Round Trip: done',
+      ]),
+    );
+    expect(miner.held, isFalse);
+  });
+
+  test('Swap Round Trip tops a short BTC guest up to 110 and relays it before the offer', () async {
+    final chain = followingChain();
+    final (scripts, _) = _setup(chain);
+
+    await scripts.run(RegtestScript.coinShiftSwapRoundTrip);
+
+    expect(scripts.status[RegtestScript.coinShiftSwapRoundTrip], ScriptStatus.done, reason: _log(scripts).join('\n'));
+    expect(chain.calls.take(8), [
+      'guest start',
+      'start coinshift',
+      'guest mine 100',
+      ...follow,
+      'swap offer 100000 50000 3',
+    ]);
+    expect(
+      _log(scripts),
+      containsAllInOrder([
+        'Mined 100 BTC guest blocks: the guest is at block 110',
+        'Relayed 100 BTC headers (11–110) in htx',
+      ]),
+    );
+  });
+
+  test('Swap Round Trip stops before the sweep when the Prove never lands', () async {
+    final chain = followingChain(guest: 110)..dropProve = true;
+    final (scripts, miner) = _setup(chain);
+
+    await scripts.run(RegtestScript.coinShiftSwapRoundTrip);
+
+    expect(scripts.status[RegtestScript.coinShiftSwapRoundTrip], ScriptStatus.failed);
+    expect(_log(scripts).last, 'CoinShift: Swap Round Trip failed: reservation r1:0 is Reserved, not proven');
+    expect(chain.calls.last, 'mine 1');
+    expect(chain.calls.where((c) => c.startsWith('swap sweep') || c == 'guest mine 2'), isEmpty);
+    expect(miner.held, isFalse);
   });
 
   test('Reset Environment reports the BTC guest at block 0', () async {
