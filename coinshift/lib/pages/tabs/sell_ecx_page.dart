@@ -249,7 +249,7 @@ class _BtcBalanceCard extends StatelessWidget {
           final o = offers[i];
           final id = o.offerIds.firstOrNull ?? o.payments.firstOrNull?.id;
           return [
-            SailTableCell(value: o.offerIds.map(swapShortId).join(', '), monospace: true),
+            SailTableCell(value: btcBalanceLabel(o), monospace: true),
             SailTableCell(value: swapAmount(o.receivedSats), alignment: Alignment.centerRight),
             SailTableCell(value: swapAmount(o.pendingSats), alignment: Alignment.centerRight),
             SailTableCell(value: '${o.payments.length}'),
@@ -273,6 +273,13 @@ class _BtcBalanceCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The offers of an account, else the reservations it was paid for, else its index.
+String btcBalanceLabel(SwapBtcOfferBalance o) {
+  if (o.offerIds.isNotEmpty) return o.offerIds.map(swapShortId).join(', ');
+  if (o.payments.isEmpty) return 'account ${o.accountIndex}';
+  return 'reserved: ${o.payments.map((p) => swapShortId(p.id)).join(', ')}';
 }
 
 class _OfferForm extends StatelessWidget {

@@ -231,6 +231,23 @@ void main() {
     expect(find.textContaining('mock_btc_txid_sweep_to_guest'), findsOneWidget);
   });
 
+  test('a BTC balance row without a live offer names its reservations, else its account', () {
+    SwapBtcOfferBalance row(List<String> offers, List<String> payments) => SwapBtcOfferBalance(
+      accountIndex: 4,
+      accountKey: '02${'11' * 32}',
+      offerIds: offers,
+      receivedSats: 0,
+      pendingSats: 0,
+      payments: [
+        for (final id in payments)
+          SwapBtcPayment(id: id, btcTxid: 'aa', vout: 0, sats: 50000, state: SwapBtcPaymentState.received),
+      ],
+    );
+    expect(btcBalanceLabel(row([swapId(1)], [swapId(2)])), '01010101…:0');
+    expect(btcBalanceLabel(row([], [swapId(2), swapId(3)])), 'reserved: 02020202…:0, 03030303…:0');
+    expect(btcBalanceLabel(row([], [])), 'account 4');
+  });
+
   testWidgets('an offer row opens Cancel, Modify and Export descriptor', (tester) async {
     final rpc = await _setUp();
     await _pump(tester);

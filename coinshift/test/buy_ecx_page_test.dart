@@ -240,6 +240,30 @@ void main() {
       expect(rpc.swapCalls.where((c) => c.$1 == 'swap_prove').single.$2, [swapId(9), 'cd' * 32, 2, null]);
     });
 
+    testWidgets('a final swap shows no blocks left, pay-by line, pay rules or relay buttons', (tester) async {
+      final rpc = await _setUp();
+      rpc.swapHistory = [
+        mockSwapHistoryEntry(swapId(8)),
+        mockSwapHistoryEntry(
+          swapId(9),
+          status: SwapHistoryStatus.finalized,
+          confirmations: 3,
+          payDeadline: 117,
+          paid: SwapBtcOutPoint(txid: 'cd' * 32, vout: 0),
+        ),
+      ];
+      await _pump(tester);
+      expect(find.text('10'), findsWidgets);
+      expect(find.text('7'), findsNothing);
+      await select(tester);
+
+      expect(find.text('final: the payout is yours; a BTC reorg can no longer change it'), findsOneWidget);
+      expect(find.text(swapPayByLine(117)), findsNothing);
+      expect(find.text(swapPayEarlyText), findsNothing);
+      expect(find.text('Relay BTC headers'), findsNothing);
+      expect(find.text('Prove'), findsNothing);
+    });
+
     testWidgets('Mine 1 BTC block and relay mines on the guest, then relays', (tester) async {
       final rpc = await withReservation();
       await _pump(tester);

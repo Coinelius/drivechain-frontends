@@ -159,7 +159,7 @@ class _TakerReservationsCard extends StatelessWidget {
             SailTableCell(value: r.shortId, copyValue: r.id, monospace: true),
             SailTableCell(value: swapAmount(r.terms.btcSats), alignment: Alignment.centerRight),
             SailTableCell(value: '${r.payDeadline}'),
-            SailTableCell(value: tip == null ? '—' : '${max(0, r.payDeadline - tip)}'),
+            SailTableCell(value: tip == null || !r.awaitsProof ? '—' : '${max(0, r.payDeadline - tip)}'),
             SailTableCell(value: r.displayState),
           ];
         },

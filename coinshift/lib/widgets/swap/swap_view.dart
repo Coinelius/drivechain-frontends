@@ -102,6 +102,22 @@ class SwapRowView {
   int get confirmations => _fromState ? (reservation!.proof?.confirmations ?? 0) : (entry!.confirmations ?? 0);
   int get minConfs => _fromState ? (reservation!.proof?.minConfs ?? terms.minConfs) : entry!.minConfs;
   String get displayState => _fromState ? reservation!.displayState : entry!.displayState;
+
+  /// The pay deadline still matters: not yet proven, or the proof is pending or lost.
+  bool get awaitsProof => const {
+    SwapHistoryStatus.pendingL2,
+    SwapHistoryStatus.reserved,
+    SwapHistoryStatus.proving,
+    SwapHistoryStatus.notProven,
+  }.contains(status);
+
+  /// Nothing can change the swap any more.
+  bool get closed => const {
+    SwapHistoryStatus.finalized,
+    SwapHistoryStatus.paidOut,
+    SwapHistoryStatus.reclaimed,
+    SwapHistoryStatus.gone,
+  }.contains(status);
 }
 
 /// Our reservations in [role], newest first, then the ones only in state.

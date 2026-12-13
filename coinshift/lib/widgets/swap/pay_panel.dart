@@ -10,19 +10,12 @@ class PayPanel extends StatelessWidget {
 
   const PayPanel({super.key, required this.model, required this.row});
 
-  static const _payable = {
-    SwapHistoryStatus.pendingL2,
-    SwapHistoryStatus.reserved,
-    SwapHistoryStatus.proving,
-    SwapHistoryStatus.notProven,
-  };
-
   @override
   Widget build(BuildContext context) {
     final theme = SailTheme.of(context);
     final i = model.instructions?.id == row.id ? model.instructions : null;
     final address = i != null && i.safeToPay ? i.address : null;
-    final open = _payable.contains(row.status);
+    final open = row.awaitsProof;
     final unpaidReserved = row.status == SwapHistoryStatus.reserved && (i?.paid ?? row.paid) == null;
     return SailSidePanel(
       key: ValueKey('pay_${row.id}'),
@@ -70,22 +63,23 @@ class PayPanel extends StatelessWidget {
             ),
           if (model.instructionsError != null)
             SailText.secondary13(model.instructionsError!, color: theme.colors.error),
-          SailText.secondary13(swapPayByLine(row.payDeadline)),
-          Wrap(
-            spacing: SailStyleValues.padding08,
-            runSpacing: SailStyleValues.padding08,
-            children: [
-              if (model.isRegtest && address != null)
-                SailButton(label: 'Pay from BTC guest wallet', onPressed: () => model.payFromGuest()),
-              SailButton(label: 'Relay BTC headers', variant: ButtonVariant.outline, onPressed: () => model.relay()),
-              if (model.isRegtest)
-                SailButton(
-                  label: 'Mine 1 BTC block and relay',
-                  variant: ButtonVariant.outline,
-                  onPressed: () => model.mineAndRelay(),
-                ),
-            ],
-          ),
+          if (open) SailText.secondary13(swapPayByLine(row.payDeadline)),
+          if (!row.closed)
+            Wrap(
+              spacing: SailStyleValues.padding08,
+              runSpacing: SailStyleValues.padding08,
+              children: [
+                if (model.isRegtest && address != null)
+                  SailButton(label: 'Pay from BTC guest wallet', onPressed: () => model.payFromGuest()),
+                SailButton(label: 'Relay BTC headers', variant: ButtonVariant.outline, onPressed: () => model.relay()),
+                if (model.isRegtest)
+                  SailButton(
+                    label: 'Mine 1 BTC block and relay',
+                    variant: ButtonVariant.outline,
+                    onPressed: () => model.mineAndRelay(),
+                  ),
+              ],
+            ),
           if (open) ...[
             SailTextField(
               label: 'Paste your BTC TxID',
@@ -93,7 +87,7 @@ class PayPanel extends StatelessWidget {
               controller: model.txidController,
               monospace: true,
             ),
-            SailRow(
+            Wrap(
               spacing: SailStyleValues.padding08,
               children: [
                 SailButton(label: 'Save TxID', variant: ButtonVariant.outline, onPressed: () => model.markPaid()),
@@ -115,9 +109,11 @@ class PayPanel extends StatelessWidget {
                 SailDetailLine(label: 'L2 burials', value: '${i.l2Burials} of ${i.l2BurialsNeeded}'),
               ],
             ),
-          SailText.secondary13('one output for this reservation: $swapOneOutputText'),
-          SailText.secondary13(swapLatePayText),
-          SailText.secondary13(swapPayEarlyText),
+          if (open) ...[
+            SailText.secondary13('one output for this reservation: $swapOneOutputText'),
+            SailText.secondary13(swapLatePayText),
+            SailText.secondary13(swapPayEarlyText),
+          ],
         ],
       ),
     );
