@@ -21,6 +21,8 @@ SidechainHomeRoute initial=true guards=(NetworkGuard, WalletGuard, PasswordGuard
   WithdrawalExplorerRoute initial=false guards=()
   SidechainHomepageRoute initial=true guards=()
   BtcHeadersRoute initial=false guards=()
+  SellEcxRoute initial=false guards=()
+  BuyEcxRoute initial=false guards=()
   SidechainSettingsRoute initial=false guards=()
   ConsoleTabRoute initial=false guards=()
 LogRoute initial=false guards=()

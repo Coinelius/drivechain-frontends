@@ -1,0 +1,159 @@
+import 'dart:math';
+
+import 'package:sail_ui/sail_ui.dart';
+
+/// The default fee of a swap tx.
+const swapFeeSats = 1000;
+
+/// Free ECX the automatic header relay needs after a Reserve.
+const swapRelayReserveSats = 2000;
+
+const swapZeroBondWarning = 'with no bond, anyone can lock this offer until timeout for free';
+const swapDustText =
+    'standard BTC nodes do not relay a payment this small; you may be unable to pay and then lose the bond';
+const swapRelayReserveWarning =
+    'keep some free ECX: the automatic BTC header relay for your payment pays its fee from it';
+const swapAddressInUseText = 'next address already reserved by someone else: Modify to move on';
+const swapOneOutputText =
+    'one BTC output per reservation; never subtract the fee from the amount; pay from a normal wallet, not a large '
+    'exchange batch';
+const swapLatePayText =
+    'a payment after the deadline still counts if it is proven before the maker reclaims, but the bond then goes to '
+    'the maker';
+const swapPayEarlyText =
+    'pay early: there is no grace period, and the maker may reclaim as soon as CoinShift sees the BTC block after the '
+    'deadline without your proof';
+
+/// The deadline line of the Pay panel.
+String swapPayByLine(int payDeadline) =>
+    'pay by BTC block $payDeadline, and the proof must be in CoinShift before block ${payDeadline + 1} is: pay early';
+
+/// Sats as an 8-decimal amount, no unit.
+String swapAmount(int sats) => formatBitcoin(satoshiToBTC(sats), symbol: '');
+
+String swapPrice(double btcPerEcx) => btcPerEcx.toStringAsPrecision(6);
+
+String swapBond(int bondSats, double percent) => '${percent.toStringAsFixed(1)}% ($bondSats sats)';
+
+/// A BTC height and the blocks left until it.
+String swapHeightLeft(int height, int? tip) => tip == null ? '$height' : '$height (${max(0, height - tip)} left)';
+
+/// The text of a failed swap call, with the node's swap errors in words.
+String swapErrorText(Object error) {
+  final s = error.toString().replaceFirst(RegExp(r'^Exception: '), '');
+  if (s.contains('BlockUnknown') || s.contains('not in CoinShift yet')) {
+    return 'BTC block not in CoinShift yet: the wallet relays the headers and proves on its own';
+  }
+  final locked =
+      RegExp(r'payout locked: (\d+) of (\d+)').firstMatch(s) ?? RegExp(r'confs: (\d+), need: (\d+)').firstMatch(s);
+  if (locked != null) {
+    return 'payout unlocks (final) after ${int.parse(locked[2]!) - int.parse(locked[1]!)} more BTC confirmations';
+  }
+  if (s.contains('PayoutLocked')) return 'payout unlocks (final) after more BTC confirmations';
+  if (s.contains('AlreadyFinal') || s.contains('the swap is final')) {
+    return 'this swap is final; nothing can change it';
+  }
+  return s;
+}
+
+/// One reservation: its state entry, its history entry, or both.
+class SwapRowView {
+  final SwapReservation? reservation;
+  final SwapHistoryEntry? entry;
+
+  SwapRowView({this.reservation, this.entry}) : assert(reservation != null || entry != null);
+
+  // History statuses that say more than the state.
+  static const _historyFirst = {
+    SwapHistoryStatus.pendingL2,
+    SwapHistoryStatus.proving,
+    SwapHistoryStatus.paidOut,
+    SwapHistoryStatus.reclaimed,
+    SwapHistoryStatus.gone,
+  };
+
+  bool get _fromState => reservation != null && (entry == null || !_historyFirst.contains(entry!.status));
+
+  String get id => reservation?.id ?? entry!.id;
+  String get shortId => swapShortId(id);
+  SwapTerms get terms => reservation?.terms ?? entry!.terms;
+  int get escrowSats => reservation?.escrowSats ?? entry!.escrowSats;
+  int get payDeadline => reservation?.payDeadline ?? entry!.payDeadline;
+  int get timeoutAt => reservation?.timeoutAt ?? entry!.timeoutAt;
+  String? get watchAddress => reservation?.watchAddress ?? entry?.watchAddress;
+  bool get late => (reservation?.late ?? false) || (entry?.late ?? false);
+  bool get reclaimable => reservation?.reclaimable ?? false;
+  SwapBtcOutPoint? get paid => entry?.paid;
+
+  SwapHistoryStatus get status {
+    if (!_fromState) return entry!.status;
+    return switch (reservation!.state) {
+      SwapReservationState.reserved => SwapHistoryStatus.reserved,
+      SwapReservationState.proven => SwapHistoryStatus.proven,
+      SwapReservationState.notProven => SwapHistoryStatus.notProven,
+      SwapReservationState.finalized => SwapHistoryStatus.finalized,
+      SwapReservationState.unknown => SwapHistoryStatus.unknown,
+    };
+  }
+
+  int get confirmations => _fromState ? (reservation!.proof?.confirmations ?? 0) : (entry!.confirmations ?? 0);
+  int get minConfs => _fromState ? (reservation!.proof?.minConfs ?? terms.minConfs) : entry!.minConfs;
+  String get displayState => _fromState ? reservation!.displayState : entry!.displayState;
+}
+
+/// Our reservations in [role], newest first, then the ones only in state.
+List<SwapRowView> swapRows(List<SwapReservation> reservations, List<SwapHistoryEntry> history, SwapRole role) {
+  final inState = {
+    for (final r in reservations)
+      if (r.roles.contains(role)) r.id: r,
+  };
+  return [
+    for (final e in history)
+      if (e.roles.contains(role)) SwapRowView(entry: e, reservation: inState.remove(e.id)),
+    for (final r in inState.values) SwapRowView(reservation: r),
+  ];
+}
+
+/// The taker's next step for [row], from its instructions [i] when known.
+String swapNextAction(SwapRowView row, SwapPaymentInstructions? i) {
+  final n = row.minConfs;
+  switch (row.status) {
+    case SwapHistoryStatus.pendingL2:
+      return 'wait for the next L2 block: the reservation is only in the mempool';
+    case SwapHistoryStatus.reserved:
+      return _reservedAction(row, i);
+    case SwapHistoryStatus.proving:
+      return 'proving: wait for the next L2 block';
+    case SwapHistoryStatus.proven:
+      return 'proven (${row.confirmations} of $n): final after $n confirmations; until then a BTC reorg can undo the '
+          'proof';
+    case SwapHistoryStatus.notProven:
+      return 'not proven: the BTC block was replaced before finality; a new proof is submitted automatically';
+    case SwapHistoryStatus.finalized:
+      return 'final: the payout is yours; a BTC reorg can no longer change it';
+    case SwapHistoryStatus.paidOut:
+      return 'paid out';
+    case SwapHistoryStatus.reclaimed:
+      return 'reclaimed by the maker';
+    case SwapHistoryStatus.gone:
+      return 'gone: the reservation no longer exists';
+    case SwapHistoryStatus.unknown:
+      return 'unknown';
+  }
+}
+
+String _reservedAction(SwapRowView row, SwapPaymentInstructions? i) {
+  if (i == null) return 'reserved';
+  if (i.safeToPay) return 'pay now';
+  final paid = i.paid ?? row.paid;
+  if (paid != null) {
+    final guest = i.btcTipGuest;
+    if (guest == null) return 'already paid in ${paid.txid}: prove';
+    if (guest > i.btcTipL2) return 'relaying BTC headers for your payment (automatic)';
+    return 'already paid in ${paid.txid}: mine and relay a BTC block, then prove';
+  }
+  final reason = i.reason ?? '';
+  if (reason.startsWith('wait ')) return 'wait ${max(0, i.l2BurialsNeeded - i.l2Burials)} more L2 blocks (or rush)';
+  if (reason.contains('BTC blocks behind')) return 'relay BTC headers';
+  return reason.isEmpty ? 'reserved' : reason;
+}

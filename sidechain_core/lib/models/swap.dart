@@ -745,5 +745,36 @@ class SwapGuestTxResult {
       SwapGuestTxResult(txid: _str(json['txid']), sats: _int(json['sats']));
 }
 
+/// The CoinShift wallet balance, from `balance`.
+class CoinShiftWalletBalance {
+  final int totalSats;
+  final int availableSats;
+
+  /// Escrow of our live offers and of our reservations.
+  final int lockedInSwapsSats;
+
+  /// Bond of every reservation whose payout is ours.
+  final int bondsPostedSats;
+
+  /// Our payouts that are not final.
+  final int lockedPayoutsSats;
+
+  const CoinShiftWalletBalance({
+    this.totalSats = 0,
+    this.availableSats = 0,
+    this.lockedInSwapsSats = 0,
+    this.bondsPostedSats = 0,
+    this.lockedPayoutsSats = 0,
+  });
+
+  factory CoinShiftWalletBalance.fromJson(Map<String, dynamic> json) => CoinShiftWalletBalance(
+    totalSats: _int(json['total_sats']),
+    availableSats: _int(json['available_sats']),
+    lockedInSwapsSats: _int(json['locked_in_swaps_sats']),
+    bondsPostedSats: _int(json['bonds_posted_sats']),
+    lockedPayoutsSats: _int(json['locked_payouts_sats']),
+  );
+}
+
 /// What `swap_reclaim` does with the covenant.
 enum SwapReclaimMode { withdraw, reoffer }

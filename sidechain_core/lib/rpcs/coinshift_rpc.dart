@@ -38,6 +38,9 @@ abstract class CoinShiftRPC extends ThunderRPC {
   /// Submits raw 80-byte headers in one transaction and returns its txid.
   Future<String> submitBtcHeaders(List<String> headersHex, {int? feeSats});
 
+  /// The wallet balance with its swap parts.
+  Future<CoinShiftWalletBalance> getWalletBalance();
+
   Future<SwapParams> getSwapParams();
 
   /// Every unreserved offer.
@@ -327,6 +330,10 @@ class CoinShiftLive extends CoinShiftRPC {
 
   Future<SwapTxResult> _tx(String method, List<Object?> params) async =>
       SwapTxResult.fromJson(await _object(method, params));
+
+  @override
+  Future<CoinShiftWalletBalance> getWalletBalance() async =>
+      CoinShiftWalletBalance.fromJson(await _object('balance', []));
 
   @override
   Future<SwapParams> getSwapParams() async => SwapParams.fromJson(await _object('swap_params', []));

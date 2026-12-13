@@ -436,6 +436,25 @@ void main() {
         ],
       ]);
     });
+
+    test('getWalletBalance reads balance with its swap parts', () async {
+      final rpc = _RawCoinShift({
+        'total_sats': 10,
+        'available_sats': 4,
+        'locked_in_swaps_sats': 3,
+        'bonds_posted_sats': 2,
+        'locked_payouts_sats': 1,
+      });
+      final b = await rpc.getWalletBalance();
+      expect(rpc.calls, [
+        ['balance', []],
+      ]);
+      expect(
+        [b.totalSats, b.availableSats, b.lockedInSwapsSats, b.bondsPostedSats, b.lockedPayoutsSats],
+        [10, 4, 3, 2, 1],
+      );
+      expect(CoinShiftWalletBalance.fromJson(const {}).availableSats, 0);
+    });
   });
 
   group('MockCoinShiftRPC', () {

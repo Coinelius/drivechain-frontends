@@ -25,3 +25,35 @@ class BtcHeadersRoute extends PageRouteInfo<void> {
     },
   );
 }
+
+/// generated route for
+/// [BuyEcxPage]
+class BuyEcxRoute extends PageRouteInfo<void> {
+  const BuyEcxRoute({List<PageRouteInfo>? children})
+    : super(BuyEcxRoute.name, initialChildren: children);
+
+  static const String name = 'BuyEcxRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const BuyEcxPage();
+    },
+  );
+}
+
+/// generated route for
+/// [SellEcxPage]
+class SellEcxRoute extends PageRouteInfo<void> {
+  const SellEcxRoute({List<PageRouteInfo>? children})
+    : super(SellEcxRoute.name, initialChildren: children);
+
+  static const String name = 'SellEcxRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const SellEcxPage();
+    },
+  );
+}

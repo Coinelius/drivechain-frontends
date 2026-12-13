@@ -1529,8 +1529,12 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
   Future<List<BtcHeaderInfo>> listBtcHeaders(int startHeight, int maxCount) async =>
       btcHeaders.where((h) => h.height >= startHeight).take(maxCount).toList();
 
+  /// How often relayBtcHeaders was called.
+  int relayCalls = 0;
+
   @override
   Future<RelayBtcHeadersResult> relayBtcHeaders({int? maxHeaders, int? feeSats}) async {
+    relayCalls++;
     final tip = btcHeaders.isEmpty ? null : btcHeaders.last;
     return RelayBtcHeadersResult(count: 0, sourceTipHeight: tip?.height ?? 0, sourceTipHash: tip?.hash ?? '');
   }
@@ -1538,6 +1542,7 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
   @override
   Future<String> submitBtcHeaders(List<String> headersHex, {int? feeSats}) async => 'mock_txid_btc_headers';
 
+  CoinShiftWalletBalance walletBalance = const CoinShiftWalletBalance();
   SwapParams swapParams = SwapParams.regtest;
   List<SwapOffer> swapOffers = [];
   List<SwapReservation> swapReservations = [];
@@ -1658,6 +1663,9 @@ class MockCoinShiftRPC extends MockThunderRPC implements CoinShiftRPC {
 
   SwapOffer _offer(String id) =>
       swapOffers.firstWhere((o) => o.id == id, orElse: () => throw Exception('unknown offer id $id'));
+
+  @override
+  Future<CoinShiftWalletBalance> getWalletBalance() async => walletBalance;
 
   @override
   Future<SwapParams> getSwapParams() async {

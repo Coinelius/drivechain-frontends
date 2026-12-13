@@ -1,10 +1,17 @@
 import 'package:auto_route/auto_route.dart';
+
+import 'dart:io';
+
 import 'package:coinshift/gen/version.dart';
+import 'package:coinshift/pages/tabs/buy_ecx_page.dart';
+import 'package:coinshift/pages/tabs/sell_ecx_page.dart';
 import 'package:coinshift/routing/router.dart';
 import 'package:coinshift/widgets/btc_tip_segment.dart';
 import 'package:coinshift/widgets/homepage_widget_catalog.dart';
+import 'package:coinshift/widgets/swap/swap_nav.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
+import 'package:logger/logger.dart';
 import 'package:sail_ui/sail_ui.dart';
 import 'package:sail_ui/shell/shell.dart';
 
@@ -39,6 +46,10 @@ class CoinShiftModule extends SidechainModule {
     }
     return getIt.get<CoinShiftRPC>();
   }
+
+  @override
+  Future<void> registerChainProviders(GetIt getIt, Directory applicationDir, Logger log) async =>
+      registerSwapViews(getIt);
 
   @override
   Map<String, String> confPorts(String network) {
@@ -78,12 +89,33 @@ class CoinShiftModule extends SidechainModule {
   Map<String, HomepageWidgetInfo> get widgetCatalog => CoinShiftWidgetCatalog.getCatalogMap();
 
   @override
-  List<ShellTab> get tabs => const [ShellTab(label: 'BTC Headers', route: BtcHeadersRoute())];
+  List<ShellTab> get tabs => const [
+    ShellTab(label: 'BTC Headers', route: BtcHeadersRoute()),
+    ShellTab(label: 'Sell ECX', route: SellEcxRoute()),
+    ShellTab(label: 'Buy ECX', route: BuyEcxRoute()),
+  ];
 
   @override
-  List<AutoRoute> get tabRoutes => [AutoRoute(page: BtcHeadersRoute.page)];
+  List<AutoRoute> get tabRoutes => [
+    AutoRoute(page: BtcHeadersRoute.page),
+    AutoRoute(page: SellEcxRoute.page),
+    AutoRoute(page: BuyEcxRoute.page),
+  ];
 
   @override
   Widget? statusBarSegment(BuildContext context, {required void Function(int chainTab) openChainTab}) =>
       BtcTipSegment(onTap: () => openChainTab(0));
+}
+
+/// Registers the swap view models and [CoinShiftSwapNav].
+void registerSwapViews(GetIt getIt) {
+  if (!getIt.isRegistered<SellEcxViewModel>()) {
+    getIt.registerLazySingleton<SellEcxViewModel>(() => SellEcxViewModel(), dispose: (m) => m.dispose());
+  }
+  if (!getIt.isRegistered<BuyEcxViewModel>()) {
+    getIt.registerLazySingleton<BuyEcxViewModel>(() => BuyEcxViewModel(), dispose: (m) => m.dispose());
+  }
+  if (!getIt.isRegistered<CoinShiftSwapNav>()) {
+    getIt.registerLazySingleton<CoinShiftSwapNav>(() => CoinShiftSwapNav());
+  }
 }
