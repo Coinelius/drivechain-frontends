@@ -87,40 +87,36 @@ class _OffersCard extends StatelessWidget {
         headerBuilder: (context) => const [
           SailTableHeaderCell(name: '', sortable: false),
           SailTableHeaderCell(name: 'Offer'),
-          SailTableHeaderCell(name: 'Maker'),
           SailTableHeaderCell(name: 'ECX', alignment: Alignment.centerRight),
           SailTableHeaderCell(name: 'BTC', alignment: Alignment.centerRight),
           SailTableHeaderCell(name: 'Price', alignment: Alignment.centerRight),
           SailTableHeaderCell(name: 'Bond'),
           SailTableHeaderCell(name: 'Window'),
           SailTableHeaderCell(name: 'Confs'),
-          SailTableHeaderCell(name: 'Lifetime'),
-          SailTableHeaderCell(name: 'L2 burials'),
         ],
         rowBuilder: (context, i, selected) {
           final o = offers[i];
+          final expired = o.state == SwapOfferState.expired;
           return [
             SailTableCell(
-              value: 'Reserve',
+              value: expired ? 'Expired' : 'Reserve',
               child: SailButton(
                 key: ValueKey('reserve_${o.id}'),
-                label: 'Reserve',
+                label: expired ? 'Expired' : 'Reserve',
                 small: true,
                 insideTable: true,
                 variant: ButtonVariant.outline,
+                disabled: expired,
                 onPressed: () async => unawaited(showReserveDialog(context, model, o)),
               ),
             ),
-            SailTableCell(value: o.shortId, copyValue: o.id, monospace: true),
-            SailTableCell(value: _shortMaker(o), copyValue: o.maker, monospace: true),
+            SailTableCell(value: o.mine ? '${o.shortId} (mine)' : o.shortId, copyValue: o.id, monospace: true),
             SailTableCell(value: swapAmount(o.escrowSats), alignment: Alignment.centerRight),
             SailTableCell(value: swapAmount(o.terms.btcSats), alignment: Alignment.centerRight),
             SailTableCell(value: swapPrice(o.priceBtcPerEcx), alignment: Alignment.centerRight),
-            SailTableCell(value: swapBond(o.terms.bondSats, o.bondPercent)),
+            SailTableCell(value: '${o.bondPercent.toStringAsFixed(1)}%'),
             SailTableCell(value: '${o.terms.window}'),
             SailTableCell(value: '${o.terms.minConfs}'),
-            SailTableCell(value: swapHeightLeft(o.terms.reserveUntil, tip)),
-            SailTableCell(value: '${o.l2Burials}'),
           ];
         },
         rowCount: offers.length,
@@ -169,11 +165,6 @@ class _TakerReservationsCard extends StatelessWidget {
       ),
     );
   }
-}
-
-String _shortMaker(SwapOffer o) {
-  final short = o.maker.length <= 12 ? o.maker : '${o.maker.substring(0, 12)}…';
-  return o.mine ? '$short (mine)' : short;
 }
 
 enum BuyFilter { all, notMine }

@@ -96,8 +96,24 @@ class _ReserveDialogBodyState extends State<ReserveDialogBody> {
           children: [
             SailDetailGroup(
               children: [
+                SailDetailLine(label: 'Offer', value: o.id, monospace: true, wrap: true, copyable: true),
+                SailDetailLine(
+                  label: 'Maker',
+                  value: o.mine ? '${o.maker} (mine)' : o.maker,
+                  monospace: true,
+                  wrap: true,
+                  copyable: true,
+                ),
+                SailDetailLine(
+                  label: 'Lifetime',
+                  value: 'reservable until BTC block ${swapHeightLeft(o.terms.reserveUntil, c.tip)}',
+                ),
+                SailDetailLine(label: 'L2 burials', value: '${o.l2Burials} of ${c.params.l2Burials}'),
                 SailDetailLine(label: 'Available ECX', value: swapAmount(c.availableSats)),
-                SailDetailLine(label: 'Bond', value: '${swapAmount(c.bondSats)} ECX'),
+                SailDetailLine(
+                  label: 'Bond',
+                  value: '${swapAmount(c.bondSats)} ECX (${o.bondPercent.toStringAsFixed(1)}%)',
+                ),
                 SailDetailLine(label: 'Fee', value: '${swapAmount(c.feeSats)} ECX'),
                 SailDetailLine(label: 'You pay', value: '${swapAmount(o.terms.btcSats)} BTC'),
                 SailDetailLine(label: 'You get', value: '${swapAmount(o.escrowSats)} ECX'),

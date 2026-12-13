@@ -1,6 +1,7 @@
 import 'package:coinshift/pages/tabs/buy_ecx_page.dart';
 import 'package:coinshift/widgets/swap/reserve_dialog.dart';
 import 'package:coinshift/widgets/swap/swap_view.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -36,6 +37,25 @@ SailButton _button(WidgetTester tester, String label) =>
 Finder get _anyAddress => find.textContaining('bcrt1p');
 
 void main() {
+  // The Classic theme's font, so widths are real.
+  setUpAll(() async {
+    final mono = FontLoader(SailFonts.mono);
+    for (final weight in ['Regular', 'Bold']) {
+      mono.addFont(rootBundle.load('packages/sail_ui/assets/fonts/IBMPlexMono-$weight.ttf'));
+    }
+    await mono.load();
+  });
+
+  testWidgets('an expired offer\'s button reads Expired and is off', (tester) async {
+    final rpc = await _setUp();
+    rpc.swapOffers = [...rpc.swapOffers, swapOffer(swapId(5), state: SwapOfferState.expired)];
+    await _pump(tester);
+    final expired = tester.widget<SailButton>(find.byKey(ValueKey('reserve_${swapId(5)}')));
+    expect(expired.label, 'Expired');
+    expect(expired.disabled, isTrue);
+    expect(tester.widget<SailButton>(find.byKey(ValueKey('reserve_${swapId(1)}'))).disabled, isFalse);
+  });
+
   test('Reserve is off for an expired offer', () {
     ReserveCheck check(SwapOfferState state) => ReserveCheck(
       offer: swapOffer(swapId(1), state: state),
@@ -54,29 +74,57 @@ void main() {
     await _setUp(guest: 111);
     await _pump(tester);
 
-    for (final column in [
-      'Offer',
-      'Maker',
-      'ECX',
-      'BTC',
-      'Price',
-      'Bond',
-      'Window',
-      'Confs',
-      'Lifetime',
-      'L2 burials',
-    ]) {
+    for (final column in ['Offer', 'ECX', 'BTC', 'Price', 'Bond', 'Window', 'Confs']) {
       expect(find.text(column), findsWidgets, reason: column);
     }
+    for (final column in ['Maker', 'Lifetime', 'L2 burials']) {
+      expect(find.text(column), findsNothing, reason: '$column is in the Reserve dialog');
+    }
     expect(find.text('01010101…:0'), findsOneWidget);
-    expect(find.text('02020202…:0'), findsOneWidget);
+    expect(find.text('02020202…:0 (mine)'), findsOneWidget);
+    expect(find.text('1.0%'), findsNWidgets(3));
     expect(find.text('BTC tip 110 (guest 111)'), findsOneWidget);
     expect(find.text('0.500000'), findsNWidgets(3));
 
     await tester.tap(find.text('Not mine'));
     await tester.pumpAndSettle();
-    expect(find.text('02020202…:0'), findsNothing);
+    expect(find.textContaining('02020202…:0'), findsNothing);
     expect(find.text('01010101…:0'), findsOneWidget);
+  });
+
+  testWidgets('at 1200 px with the Pay panel open, the Offers table needs no horizontal scroll', (tester) async {
+    final rpc = await _setUp();
+    final big = SwapOffer(
+      id: swapId(4),
+      maker: '4' * 34,
+      escrowSats: 210000000000,
+      terms: mockSwapTerms(btcSats: 105000000000, bondSats: 2100000000, reserveUntil: 900210),
+      mine: true,
+      l2Burials: 1000,
+    );
+    rpc.swapOffers = [...rpc.swapOffers, big];
+    rpc.swapReservations = [mockSwapReservation(swapId(9))];
+    rpc.swapHistory = [mockSwapHistoryEntry(swapId(9))];
+    await _pump(tester);
+    await tester.tap(find.text('09090909…:0'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pay'), findsOneWidget);
+
+    final offersCard = find.ancestor(of: find.text('Not mine'), matching: find.byType(SailCard));
+    final scroll = tester.widget<SingleChildScrollView>(
+      find.descendant(
+        of: offersCard,
+        matching: find.byWidgetPredicate((w) => w is SingleChildScrollView && w.scrollDirection == Axis.horizontal),
+      ),
+    );
+    final card = tester.getRect(offersCard);
+    for (final header in ['Offer', 'ECX', 'BTC', 'Price', 'Bond', 'Window', 'Confs']) {
+      final rect = tester.getRect(find.descendant(of: offersCard, matching: find.text(header)).first);
+      expect(rect.right, lessThanOrEqualTo(card.right), reason: header);
+    }
+    expect(find.text(swapAmount(210000000000)), findsOneWidget);
+    expect(find.text('04040404…:0 (mine)'), findsOneWidget);
+    expect(scroll.controller!.position.maxScrollExtent, 0);
   });
 
   testWidgets('the Reserve dialog shows the costs and deadlines, never an address, and reserves', (tester) async {
@@ -84,8 +132,13 @@ void main() {
     await _pump(tester);
     await _openReserve(tester, swapId(1));
 
+    expect(find.text(swapId(1)), findsOneWidget);
+    expect(find.text('other_maker'), findsOneWidget);
+    expect(find.text('reservable until BTC block 210 (100 left)'), findsOneWidget);
+    expect(find.text('3 of 3'), findsOneWidget, reason: 'L2 burials');
     expect(find.text(swapAmount(77000)), findsOneWidget, reason: 'available ECX');
-    expect(find.text('${swapAmount(1000)} ECX'), findsNWidgets(2), reason: 'bond and fee');
+    expect(find.text('${swapAmount(1000)} ECX (1.0%)'), findsOneWidget, reason: 'bond');
+    expect(find.text('${swapAmount(1000)} ECX'), findsOneWidget, reason: 'fee');
     expect(find.text('BTC block 120 (10 blocks from tip 110)'), findsOneWidget);
     expect(find.text('BTC block 121'), findsOneWidget);
     expect(find.textContaining('without your proof'), findsOneWidget);
