@@ -1,8 +1,8 @@
 import 'package:get_it/get_it.dart';
 import 'package:sidechain_core/sidechain_core.dart';
 
-/// Currency naming for the active network. eCash is eCash, every other
-/// network is Bitcoin. Each eCash test network prefixes its own letter.
+/// Currency naming for the active network. Bitcoin mainnet is Bitcoin, every
+/// other network is eCash. Each eCash test network prefixes its own letter.
 class Ticker {
   const Ticker._(this.name, this.symbol, this.subunit, this.subunitSingular, this.subunitLabel);
 
@@ -35,13 +35,20 @@ Ticker get activeTicker {
   if (!GetIt.I.isRegistered<BitcoinConfProvider>()) {
     return Ticker.bitcoin;
   }
-  return tickerForNetwork(GetIt.I.get<BitcoinConfProvider>().network, ecashNetworkId: ecashNetworkId());
+  final network = GetIt.I.get<BitcoinConfProvider>().network;
+  if (network != BitcoinNetwork.BITCOIN_NETWORK_ECASH) {
+    return tickerForNetwork(network);
+  }
+  return tickerForNetwork(network, ecashNetworkId: ecashNetworkId());
 }
 
 /// [ecashNetworkId] is the catalog id of the live eCash network, e.g. "betanet".
 Ticker tickerForNetwork(BitcoinNetwork network, {String ecashNetworkId = ''}) {
-  if (network != BitcoinNetwork.BITCOIN_NETWORK_ECASH) {
+  if (network == BitcoinNetwork.BITCOIN_NETWORK_MAINNET) {
     return Ticker.bitcoin;
+  }
+  if (network != BitcoinNetwork.BITCOIN_NETWORK_ECASH) {
+    return Ticker.ecash;
   }
   return switch (ecashNetworkId) {
     'betanet' => Ticker.betanet,

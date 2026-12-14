@@ -86,7 +86,7 @@ String? depositFieldsError({
   }
   final amountBTC = double.tryParse(amount);
   if (amountBTC == null || btcToSatoshi(amountBTC) - sidechainDepositFeeSats < _dustSats) {
-    return 'Deposit must be more than 0.00001 BTC, and not dust after that sidechain fee';
+    return 'Deposit must be more than 0.00001 ${activeTicker.symbol}, and not dust after that sidechain fee';
   }
   final feeBTC = double.tryParse(fee);
   if (feeBTC == null || feeBTC <= 0) {

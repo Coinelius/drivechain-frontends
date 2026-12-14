@@ -14,6 +14,9 @@ class _Conf extends ChangeNotifier implements BitcoinConfProvider {
   bool get networkSupportsSidechains => false;
 
   @override
+  BitcoinNetwork get network => BitcoinNetwork.BITCOIN_NETWORK_SIGNET;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

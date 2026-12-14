@@ -170,8 +170,8 @@ class _TransactionCreatorPanel extends StatelessWidget {
               controller: model.addressController,
               hintText: 'Enter recipient address',
             ),
-            NumericField(label: 'Amount (BTC)', controller: model.amountController, hintText: '0.00000000'),
-            SailTextField(label: 'Fee (BTC)', controller: model.feeController, hintText: '0.00001', readOnly: true),
+            NumericField(label: 'Amount (${activeTicker.symbol})', controller: model.amountController, hintText: '0.00000000'),
+            SailTextField(label: 'Fee (${activeTicker.symbol})', controller: model.feeController, hintText: '0.00001', readOnly: true),
             if (model.amountBtc != null)
               ListenableBuilder(
                 listenable: formatter,

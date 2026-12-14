@@ -424,12 +424,12 @@ class _MultisigGroupsTableState extends State<MultisigGroupsTable> {
             SailTableHeaderCell(name: 'UTXOs', onSort: () => onSort('utxos')),
             const SailTableHeaderCell(name: 'TXID (If Broadcasted)'),
             SailTableHeaderCell(
-              name: 'Balance (BTC)',
+              name: 'Balance (${activeTicker.symbol})',
               alignment: Alignment.centerRight,
               onSort: () => onSort('balance'),
             ),
             SailTableHeaderCell(
-              name: 'Pending (BTC)',
+              name: 'Pending (${activeTicker.symbol})',
               alignment: Alignment.centerRight,
               onSort: () => onSort('pending'),
             ),
@@ -480,8 +480,8 @@ class _MultisigGroupsTableState extends State<MultisigGroupsTable> {
         const SailTableHeaderCell(name: 'Type'),
         SailTableHeaderCell(name: 'UTXOs', onSort: () => onSort('utxos')),
         const SailTableHeaderCell(name: 'TXID (If Broadcasted)'),
-        SailTableHeaderCell(name: 'Balance (BTC)', alignment: Alignment.centerRight, onSort: () => onSort('balance')),
-        SailTableHeaderCell(name: 'Pending (BTC)', alignment: Alignment.centerRight, onSort: () => onSort('pending')),
+        SailTableHeaderCell(name: 'Balance (${activeTicker.symbol})', alignment: Alignment.centerRight, onSort: () => onSort('balance')),
+        SailTableHeaderCell(name: 'Pending (${activeTicker.symbol})', alignment: Alignment.centerRight, onSort: () => onSort('pending')),
       ],
       rowBuilder: (context, row, selected) {
         final group = _sortedGroups[row];
@@ -628,7 +628,7 @@ class _MultisigTransactionsTableState extends State<MultisigTransactionsTable> {
     SailTableHeaderCell(name: 'Type', onSort: () => onSort('type')),
     const SailTableHeaderCell(name: 'TXID'),
     SailTableHeaderCell(name: 'Confirmations', onSort: () => onSort('confirmations')),
-    SailTableHeaderCell(name: 'Amount (BTC)', alignment: Alignment.centerRight, onSort: () => onSort('amount')),
+    SailTableHeaderCell(name: 'Amount (${activeTicker.symbol})', alignment: Alignment.centerRight, onSort: () => onSort('amount')),
   ];
 
   MultisigGroup _groupOf(MultisigTransaction tx) => widget.groups.firstWhere(
@@ -1790,7 +1790,7 @@ class _MultisigPanel extends StatelessWidget {
           spacing: SailStyleValues.padding12,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PanelHeadline(value: group.balance.toStringAsFixed(8), caption: 'Balance (BTC)'),
+            PanelHeadline(value: group.balance.toStringAsFixed(8), caption: 'Balance (${activeTicker.symbol})'),
             SailButton(label: 'Fund This Group', onPressed: () => viewModel.fundGroup(context, group)),
             if (viewModel.groupToolsError != null) SailInlineError(viewModel.groupToolsError!),
             const SailDetailHeading('Details'),
@@ -1799,8 +1799,8 @@ class _MultisigPanel extends StatelessWidget {
               children: [
                 SailDetailLine(wrap: true, label: 'Name', value: group.name),
                 SailDetailLine(wrap: true, label: 'ID', value: group.id.toUpperCase()),
-                SailDetailLine(wrap: true, label: 'Balance (BTC)', value: group.balance.toStringAsFixed(8)),
-                SailDetailLine(wrap: true, label: 'Pending (BTC)', value: group.pendingBalance.toStringAsFixed(8)),
+                SailDetailLine(wrap: true, label: 'Balance (${activeTicker.symbol})', value: group.balance.toStringAsFixed(8)),
+                SailDetailLine(wrap: true, label: 'Pending (${activeTicker.symbol})', value: group.pendingBalance.toStringAsFixed(8)),
                 SailDetailLine(wrap: true, label: 'UTXOs', value: group.utxos.toString()),
                 SailDetailLine(wrap: true, label: 'Total Keys', value: group.n.toString()),
                 SailDetailLine(wrap: true, label: 'Keys Required', value: group.m.toString()),

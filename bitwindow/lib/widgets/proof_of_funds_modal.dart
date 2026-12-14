@@ -538,7 +538,7 @@ class _VerifyReportTabState extends State<VerifyReportTab> {
                                   const SizedBox(width: 12),
                                   Expanded(
                                     child: _StatCard(
-                                      label: 'Total BTC',
+                                      label: 'Total ${activeTicker.symbol}',
                                       value: formatter
                                           .formatBTC(result.totalBTC)
                                           .replaceAll(' ${formatter.currentUnit.symbol}', ''),
@@ -573,7 +573,7 @@ class _VerifyReportTabState extends State<VerifyReportTab> {
                                     children: [
                                       SailText.secondary12('Address', bold: true),
                                       const Spacer(),
-                                      SailText.secondary12('Amount (BTC)', bold: true),
+                                      SailText.secondary12('Amount (${activeTicker.symbol})', bold: true),
                                       const SizedBox(width: 60),
                                       SailText.secondary12('Status', bold: true),
                                     ],

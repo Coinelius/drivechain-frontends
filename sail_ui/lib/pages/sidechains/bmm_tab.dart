@@ -1011,7 +1011,7 @@ class BMMViewModel extends BaseViewModel {
     }
     final sats = bmmProvider.fundingBalanceSats ?? 0;
     return 'The wallet holds ${satoshiToBTC(sats).toStringAsFixed(8)} BTC, '
-        'under the max bid of ${bmmProvider.maxBidAmount.toStringAsFixed(8)} BTC';
+        'under the max bid of ${bmmProvider.maxBidAmount.toStringAsFixed(8)} ${activeTicker.symbol}';
   }
 
   /// The bid the engine opens at, from Core's own rate and a plain bid's size.

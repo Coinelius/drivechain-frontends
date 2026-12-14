@@ -84,7 +84,7 @@ class _WithdrawalFormState extends State<_WithdrawalForm> {
         spacing: SailStyleValues.padding12,
         children: [
           SailTextField(
-            label: 'Withdraw amount (BTC)',
+            label: 'Withdraw amount (${activeTicker.symbol})',
             controller: amountController,
             hintText: 'How much do you want to withdraw?',
             textFieldType: TextFieldType.bitcoin,

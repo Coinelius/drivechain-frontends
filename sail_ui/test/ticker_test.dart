@@ -12,20 +12,20 @@ void main() {
       expect(tickerForNetwork(BitcoinNetwork.BITCOIN_NETWORK_ECASH, ecashNetworkId: 'gammanet'), Ticker.ecash);
     });
 
-    test('an eCash network id never renames Bitcoin', () {
-      expect(tickerForNetwork(BitcoinNetwork.BITCOIN_NETWORK_SIGNET, ecashNetworkId: 'betanet'), Ticker.bitcoin);
+    test('an eCash network id only names the eCash network', () {
+      expect(tickerForNetwork(BitcoinNetwork.BITCOIN_NETWORK_SIGNET, ecashNetworkId: 'betanet'), Ticker.ecash);
     });
 
-    test('every other network is Bitcoin', () {
+    test('only Bitcoin mainnet is Bitcoin', () {
+      expect(tickerForNetwork(BitcoinNetwork.BITCOIN_NETWORK_MAINNET), Ticker.bitcoin);
       for (final n in [
-        BitcoinNetwork.BITCOIN_NETWORK_MAINNET,
         BitcoinNetwork.BITCOIN_NETWORK_SIGNET,
         BitcoinNetwork.BITCOIN_NETWORK_TESTNET,
         BitcoinNetwork.BITCOIN_NETWORK_REGTEST,
         BitcoinNetwork.BITCOIN_NETWORK_UNKNOWN,
         BitcoinNetwork.BITCOIN_NETWORK_UNSPECIFIED,
       ]) {
-        expect(tickerForNetwork(n), Ticker.bitcoin, reason: '$n must stay BTC');
+        expect(tickerForNetwork(n), Ticker.ecash, reason: '$n must say ECX');
       }
     });
 

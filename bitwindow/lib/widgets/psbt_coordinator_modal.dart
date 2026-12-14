@@ -44,7 +44,7 @@ class PSBTCoordinatorModal extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SailText.primary13(
-                  'Available Balance: ${group!.balance.toStringAsFixed(8)} BTC (${group!.utxos} UTXOs)',
+                  'Available Balance: ${group!.balance.toStringAsFixed(8)} ${activeTicker.symbol} (${group!.utxos} UTXOs)',
                 ),
                 SailTextField(
                   label: 'Destination Address',
@@ -54,7 +54,7 @@ class PSBTCoordinatorModal extends StatelessWidget {
                   errorText: viewModel.addressError,
                 ),
                 NumericField(
-                  label: 'Amount (BTC)',
+                  label: 'Amount (${activeTicker.symbol})',
                   controller: viewModel.amountController,
                   error: viewModel.amountError,
                   suffixWidget: SailButton(

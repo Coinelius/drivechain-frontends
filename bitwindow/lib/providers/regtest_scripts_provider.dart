@@ -18,11 +18,11 @@ enum RegtestScript {
   mine5000('Mine 5000 Blocks', 'Generate 5000 blocks to your wallet.'),
   activateThunder(
     'Activate Thunder',
-    'Propose and activate Thunder (slot 9), deposit 0.21 BTC, then withdraw 0.18 BTC back.',
+    'Propose and activate Thunder (slot 9), deposit 0.21 ECX, then withdraw 0.18 ECX back.',
   ),
   activateCoinShift(
     'Activate CoinShift',
-    'Propose and activate CoinShift (slot 15), deposit 0.21 BTC, withdraw 0.18 BTC back, '
+    'Propose and activate CoinShift (slot 15), deposit 0.21 ECX, withdraw 0.18 ECX back, '
         'then start the BTC guest chain and relay its headers to CoinShift.',
   ),
   btcGuestMine(
@@ -390,7 +390,7 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
     final walletId = await _api.walletId();
     final side = await _api.sideAddress(chain);
     final txid = await _api.deposit(walletId, chain, side, depositSats, depositFeeSats);
-    _log('Deposited ${_btc(depositSats)} BTC to $title ($txid)');
+    _log('Deposited ${_btc(depositSats)} ECX to $title ($txid)');
     // The enforcer must see the deposit in its mempool before the block.
     await _sleep(const Duration(seconds: 1));
     await _mine(1);
@@ -407,18 +407,18 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
     const need = withdrawSats + withdrawMainFeeSats + withdrawSideFeeSats;
     await _mine(maturityBlocks);
     _log('Mined $maturityBlocks blocks so the deposit matures');
-    await _bmmUntil(chain, (b) => b.availableSats >= need, 'make ${_btc(need)} BTC spendable');
+    await _bmmUntil(chain, (b) => b.availableSats >= need, 'make ${_btc(need)} ECX spendable');
 
     _check();
     final main = await _api.mainAddress(walletId);
     final known = await _api.bundles(chain.slot);
     await _api.withdraw(chain, main, withdrawSats);
-    _log('Requested a withdrawal of ${_btc(withdrawSats)} BTC to $main');
+    _log('Requested a withdrawal of ${_btc(withdrawSats)} ECX to $main');
     await _waitForBundle(chain);
     _log('$title built a withdrawal bundle');
 
     await _payout(chain, known);
-    _log('Withdrawal paid: ${_btc(withdrawSats)} BTC to $main');
+    _log('Withdrawal paid: ${_btc(withdrawSats)} ECX to $main');
     await _bmm(chain);
 
     if (follow) {

@@ -241,7 +241,7 @@ class _PaperCheckDialogState extends State<PaperCheckDialog> {
 
                     // Amount input (if not yet funded)
                     if (_txid == null) ...[
-                      SailText.primary13('Check Amount (BTC):'),
+                      SailText.primary13('Check Amount (${activeTicker.symbol}):'),
                       const SizedBox(height: 8),
                       SailTextField(
                         controller: _amountController,

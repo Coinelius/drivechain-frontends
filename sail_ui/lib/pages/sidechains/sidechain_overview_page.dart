@@ -652,7 +652,7 @@ class TransactionDetailsPanel extends StatelessWidget {
           SailText.secondary12('Details of the selected transaction'),
           const SizedBox(height: SailStyleValues.padding16),
           SailText.primary24(amount, bold: true),
-          SailText.secondary13('BTC'),
+          SailText.secondary13(activeTicker.symbol),
           const SizedBox(height: SailStyleValues.padding12),
           SailStatusPill(
             label: tx.confirmations == 0 ? 'Unconfirmed' : 'Confirmations ${tx.confirmations}',

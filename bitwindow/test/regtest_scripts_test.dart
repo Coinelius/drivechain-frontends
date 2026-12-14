@@ -584,12 +584,12 @@ void main() {
       containsAllInOrder([
         'Proposing Thunder in slot 9',
         'Mined 7 blocks: Thunder is active',
-        'Deposited 0.21 BTC to Thunder (dtx)',
+        'Deposited 0.21 ECX to Thunder (dtx)',
         'Mined 50 blocks so the deposit matures',
-        'Requested a withdrawal of 0.18 BTC to bcrt1qmain',
+        'Requested a withdrawal of 0.18 ECX to bcrt1qmain',
         'Thunder built a withdrawal bundle',
         'Bundle m6 is on the mainchain; voting on it',
-        'Withdrawal paid: 0.18 BTC to bcrt1qmain',
+        'Withdrawal paid: 0.18 ECX to bcrt1qmain',
       ]),
     );
     // The final BMM records the payout on the sidechain.

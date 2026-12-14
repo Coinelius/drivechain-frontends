@@ -656,7 +656,7 @@ String transactionsCsv(List<WalletTransaction> transactions) {
     'Status',
     'Address',
     'Label',
-    'Amount (BTC)',
+    'Amount (${activeTicker.symbol})',
     'Amount (sats)',
     'Fee (sats)',
     'Note',

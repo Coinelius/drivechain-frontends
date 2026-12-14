@@ -32,16 +32,23 @@ void main() {
       expect(ticker.feeRate, 'szat/vB');
     });
 
-    test('every other network names the coin BTC', () {
+    test('Bitcoin mainnet names the coin BTC', () {
+      final ticker = tickerForNetwork(BitcoinNetwork.BITCOIN_NETWORK_MAINNET);
+
+      expect(ticker.symbol, 'BTC');
+      expect(ticker.subunit, 'sats');
+    });
+
+    test('every other network names the coin ECX', () {
       for (final network in [
-        BitcoinNetwork.BITCOIN_NETWORK_MAINNET,
         BitcoinNetwork.BITCOIN_NETWORK_SIGNET,
+        BitcoinNetwork.BITCOIN_NETWORK_TESTNET,
         BitcoinNetwork.BITCOIN_NETWORK_REGTEST,
       ]) {
         final ticker = tickerForNetwork(network);
 
-        expect(ticker.symbol, 'BTC', reason: '$network');
-        expect(ticker.subunit, 'sats', reason: '$network');
+        expect(ticker.symbol, 'ECX', reason: '$network');
+        expect(ticker.subunit, 'szats', reason: '$network');
       }
     });
   });
