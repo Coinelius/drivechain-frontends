@@ -8,7 +8,7 @@ import 'package:bitwindow/utils/bitcoin_uri.dart';
 import 'package:bitwindow/utils/error_text.dart';
 import 'package:bitwindow/utils/explorer_url.dart';
 import 'package:bitwindow/widgets/burn_ecx_card.dart';
-import 'package:bitwindow/widgets/claim_ecx_card.dart';
+// import 'package:bitwindow/widgets/claim_ecx_card.dart';
 import 'package:bitwindow/widgets/regtest_wallet_warning.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:bitwindow/pages/explorer/block_explorer_dialog.dart';
@@ -68,7 +68,8 @@ class ReceiveTab extends StatelessWidget {
                 builder: (context, child) => SailColumn(
                   spacing: SailStyleValues.padding16,
                   children: [
-                    const ClaimEcxCard(),
+                    // Hidden: nearly everyone has claimed their ECX.
+                    // const ClaimEcxCard(),
                     if (conf.network == BitcoinNetwork.BITCOIN_NETWORK_ECASH &&
                         burnEcxNetworks.containsKey(
                           conf.ecashNetworkId.isNotEmpty ? conf.ecashNetworkId : conf.currentNetworkOptionId,
@@ -215,7 +216,7 @@ class ReceiveTab extends StatelessWidget {
   }
 }
 
-/// The claim card, and the Betanet burn card on a network that burns.
+/// The Betanet burn card on a network that burns.
 class ReceiveActionCards extends StatelessWidget {
   const ReceiveActionCards({super.key});
 
@@ -227,7 +228,8 @@ class ReceiveActionCards extends StatelessWidget {
       builder: (context, child) => SailColumn(
         spacing: walletGap,
         children: [
-          const ClaimEcxCard(),
+          // Hidden: nearly everyone has claimed their ECX.
+          // const ClaimEcxCard(),
           if (conf.network == BitcoinNetwork.BITCOIN_NETWORK_ECASH &&
               burnEcxNetworks.containsKey(
                 conf.ecashNetworkId.isNotEmpty ? conf.ecashNetworkId : conf.currentNetworkOptionId,
@@ -946,6 +948,7 @@ class _ReceiveAddressesTableState extends State<ReceiveAddressesTable> {
 /// The label the Receive tab shows for an address type.
 String addressTypeLabel(wmpb.AddressType type) => switch (type) {
   wmpb.AddressType.ADDRESS_TYPE_TAPROOT => 'Taproot (bech32m)',
+  wmpb.AddressType.ADDRESS_TYPE_LEGACY => 'Legacy (1…)',
   _ => 'Segwit (bech32)',
 };
 

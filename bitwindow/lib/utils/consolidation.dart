@@ -55,8 +55,10 @@ CoinScriptKind destinationKindFor(wmpb.AddressType type) {
       return CoinScriptKind.p2wpkh;
     case wmpb.AddressType.ADDRESS_TYPE_TAPROOT:
       return CoinScriptKind.p2tr;
+    case wmpb.AddressType.ADDRESS_TYPE_LEGACY:
+      return CoinScriptKind.p2pkh;
     default:
-      // A legacy or nested segwit wallet advertises no type. It derives no
+      // A nested segwit wallet advertises no type. It derives no
       // taproot address, so the send must ask for nothing in particular, and
       // the size takes the widest output.
       return CoinScriptKind.unknown;
@@ -70,6 +72,8 @@ wmpb.AddressType addressTypeFor(CoinScriptKind kind) {
       return wmpb.AddressType.ADDRESS_TYPE_SEGWIT;
     case CoinScriptKind.p2tr:
       return wmpb.AddressType.ADDRESS_TYPE_TAPROOT;
+    case CoinScriptKind.p2pkh:
+      return wmpb.AddressType.ADDRESS_TYPE_LEGACY;
     default:
       return wmpb.AddressType.ADDRESS_TYPE_UNSPECIFIED;
   }

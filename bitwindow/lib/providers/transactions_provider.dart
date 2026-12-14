@@ -7,6 +7,8 @@ import 'package:fixnum/fixnum.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:logger/logger.dart';
+import 'package:sail_ui/sail_app.dart';
+import 'package:sidechain_core/settings/theme_settings.dart';
 import 'package:sidechain_core/bitcoin.dart';
 import 'package:sidechain_core/classes/rpc_connection.dart';
 import 'package:sidechain_core/env.dart';
@@ -240,9 +242,17 @@ class TransactionProvider extends ChangeNotifier implements NetworkScoped {
   /// makes the backend refuse every poll.
   wmpb.AddressType _pickedAddressType = wmpb.AddressType.ADDRESS_TYPE_UNSPECIFIED;
 
-  wmpb.AddressType get addressType => _pickedAddressType != wmpb.AddressType.ADDRESS_TYPE_UNSPECIFIED
-      ? _pickedAddressType
-      : _walletReader.activeWallet?.defaultAddressType ?? wmpb.AddressType.ADDRESS_TYPE_UNSPECIFIED;
+  wmpb.AddressType get addressType {
+    if (_pickedAddressType != wmpb.AddressType.ADDRESS_TYPE_UNSPECIFIED) {
+      return _pickedAddressType;
+    }
+    // Classic receives on a legacy "1..." address when the wallet derives one.
+    const legacy = wmpb.AddressType.ADDRESS_TYPE_LEGACY;
+    if (SailApp.activeStyle == SailThemeStyle.classic && addressTypes.contains(legacy)) {
+      return legacy;
+    }
+    return _walletReader.activeWallet?.defaultAddressType ?? wmpb.AddressType.ADDRESS_TYPE_UNSPECIFIED;
+  }
 
   /// The kinds the Receive tab offers. One entry means no choice to make.
   List<wmpb.AddressType> get addressTypes => _walletReader.activeWallet?.receiveAddressTypes ?? const [];

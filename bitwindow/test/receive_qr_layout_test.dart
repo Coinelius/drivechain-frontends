@@ -20,7 +20,7 @@ import 'package:sidechain_core/gen/walletmanager/v1/walletmanager.pb.dart' as wm
 import 'test_utils.dart';
 
 const _address = 'bcrt1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq';
-const _cardTitle = 'Receive Bitcoin on L1';
+const _cardTitle = 'Receive eCash on L1';
 const _derivationPath = "m/84'/1'/0'/0/0";
 const _taprootAddress = 'bc1p5d7rjq7g6rdk2yhzks9smlaqtedr4dekq08ge8ztwac72sfr9rusxg3297';
 const _taprootPath = "m/86'/0'/0'/0/0";
@@ -209,7 +209,7 @@ void main() {
     await GetIt.I.reset();
   });
 
-  testWidgets('the Receive tab shows the production burn below the claim on Betanet', (tester) async {
+  testWidgets('the Receive tab shows the production burn on Betanet, and no claim', (tester) async {
     final conf = _FakeConf()..changeNetwork(BitcoinNetwork.BITCOIN_NETWORK_ECASH, 'betanet');
     await _pumpReceiveTab(tester, conf: conf);
 
@@ -225,10 +225,7 @@ void main() {
       find.byWidgetPredicate((widget) => widget is SailButton && widget.label == 'Burn Transaction'),
       findsOneWidget,
     );
-    expect(
-      tester.getTopLeft(find.byType(BurnEcxCard)).dy,
-      greaterThan(tester.getBottomLeft(find.byType(ClaimEcxCard)).dy),
-    );
+    expect(find.byType(ClaimEcxCard), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -237,10 +234,7 @@ void main() {
     await _pumpReceiveTab(tester, conf: conf);
     void expectNoBurnGap() {
       expect(find.byType(BurnEcxCard), findsNothing);
-      final actionCards = find.byWidgetPredicate(
-        (widget) => widget is SailColumn && widget.children.any((child) => child is ClaimEcxCard),
-      );
-      expect(tester.getSize(actionCards).height, tester.getSize(find.byType(ClaimEcxCard)).height);
+      expect(find.byType(ClaimEcxCard), findsNothing);
     }
 
     expectNoBurnGap();
@@ -257,7 +251,6 @@ void main() {
     conf.changeNetwork(BitcoinNetwork.BITCOIN_NETWORK_MAINNET, 'betanet');
     await tester.pump();
     expectNoBurnGap();
-    expect(find.byType(ClaimEcxCard), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

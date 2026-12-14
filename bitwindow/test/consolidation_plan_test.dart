@@ -172,9 +172,11 @@ void main() {
     test('takes the type the wallet advertises', () {
       expect(destinationKindFor(wmpb.AddressType.ADDRESS_TYPE_SEGWIT), CoinScriptKind.p2wpkh);
       expect(destinationKindFor(wmpb.AddressType.ADDRESS_TYPE_TAPROOT), CoinScriptKind.p2tr);
+      expect(destinationKindFor(wmpb.AddressType.ADDRESS_TYPE_LEGACY), CoinScriptKind.p2pkh);
+      expect(addressTypeFor(CoinScriptKind.p2pkh), wmpb.AddressType.ADDRESS_TYPE_LEGACY);
     });
 
-    // A legacy or nested segwit wallet advertises no type and derives no
+    // A nested segwit wallet advertises no type and derives no
     // taproot address. Asking for taproot fails every send.
     test('asks for nothing in particular when the wallet advertises no type', () {
       final kind = destinationKindFor(wmpb.AddressType.ADDRESS_TYPE_UNSPECIFIED);
