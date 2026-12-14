@@ -25,7 +25,7 @@ void main() {
     expect(WalletPage.pendingBitcoinURI, same(uri));
   });
 
-  test('Classic lists the wallet tabs, then PSBT Signer, Deniability, Consolidate, Multisig Lounge and BitDrive', () {
+  test('Classic lists every wallet tool as a tab, Paper Wallet last', () {
     expect(
       [for (final tab in walletTabs(classic: true)) tab.label],
       [
@@ -33,15 +33,22 @@ void main() {
         'Send',
         'Receive',
         'UTXOs',
-        'Checks',
-        'Timestamps',
-        'PSBT Signer',
         'Deniability',
-        WalletPage.consolidateSubtabLabel,
         'Multisig Lounge',
         'BitDrive',
+        WalletPage.consolidateSubtabLabel,
+        'PSBT Signer',
+        'Timestamp a File',
+        'Paper Wallet',
       ],
     );
+  });
+
+  test('a Modern tab label finds its Classic name', () {
+    final tabs = walletTabs(classic: true);
+
+    expect(walletTabIndexForLabel(tabs, 'Checks')!.index, 10);
+    expect(walletTabIndexForLabel(tabs, 'Timestamps')!.index, 9);
   });
 
   test('Modern keeps the tools in a Tools menu', () {
@@ -70,7 +77,7 @@ void main() {
   test('a top level tab has no item label, and a label no tab carries is not found', () {
     final found = walletTabIndexForLabel(walletTabs(classic: true), WalletPage.consolidateSubtabLabel)!;
 
-    expect((found.index, found.subLabel), (8, null));
+    expect((found.index, found.subLabel), (7, null));
     expect(walletTabIndexForLabel(walletTabs(classic: true), 'Nothing'), isNull);
   });
 }

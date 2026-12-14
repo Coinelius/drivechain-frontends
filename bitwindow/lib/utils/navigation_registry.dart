@@ -27,8 +27,6 @@ class WalletSubtabs {
   static const int send = 1;
   static const int receive = 2;
   static const int utxos = 3;
-  static const int checks = 4;
-  static const int timestamps = 5;
 }
 
 final Map<String, NavigationTarget> navigationRegistry = {
@@ -56,8 +54,8 @@ final Map<String, NavigationTarget> navigationRegistry = {
   'wallet_send.dart': NavigationTarget(tabIndex: TabIndices.wallet, subtabIndex: WalletSubtabs.send),
   'wallet_receive.dart': NavigationTarget(tabIndex: TabIndices.wallet, subtabIndex: WalletSubtabs.receive),
   'wallet_utxos.dart': NavigationTarget(tabIndex: TabIndices.wallet, subtabIndex: WalletSubtabs.utxos),
-  'wallet_checks.dart': NavigationTarget(tabIndex: TabIndices.wallet, subtabIndex: WalletSubtabs.checks),
-  'wallet_timestamps.dart': NavigationTarget(tabIndex: TabIndices.wallet, subtabIndex: WalletSubtabs.timestamps),
+  'wallet_checks.dart': NavigationTarget(tabIndex: TabIndices.wallet, subtabLabel: 'Checks'),
+  'wallet_timestamps.dart': NavigationTarget(tabIndex: TabIndices.wallet, subtabLabel: 'Timestamps'),
   'wallet_hd.dart': NavigationTarget(tabIndex: TabIndices.tools),
   'psbt_signer_tab.dart': NavigationTarget(tabIndex: TabIndices.wallet, subtabLabel: 'PSBT Signer'),
   'denability_page.dart': NavigationTarget(tabIndex: TabIndices.wallet, subtabLabel: 'Deniability'),
