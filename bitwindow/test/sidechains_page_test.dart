@@ -131,6 +131,13 @@ class _Binaries extends BinaryProvider {
   Future<void> download(Binary binary, {bool shouldUpdate = false}) async {
     downloaded.add(binary);
   }
+
+  final stopped = <Binary>[];
+
+  @override
+  Future<void> stop(Binary binary, {bool skipDownstream = false}) async {
+    stopped.add(binary);
+  }
 }
 
 class _Downloads extends DownloadProvider {
@@ -319,7 +326,8 @@ void main() {
     await GetIt.I.reset();
   });
 
-  Future<void> pumpPage(WidgetTester tester) async {
+  // Modern unless a test asks for Classic.
+  Future<void> pumpPage(WidgetTester tester, {SailThemeStyle style = SailThemeStyle.bitwindowV2}) async {
     addTearDown(() => tester.pumpWidget(const SizedBox()));
     await tester.binding.setSurfaceSize(const Size(1440, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -328,6 +336,7 @@ void main() {
         viewModelBuilder: () => SidechainsViewModel(openWithdrawals: (slot) async => openedWithdrawals.add(slot)),
         builder: (context, model, child) => const Padding(padding: EdgeInsets.all(12), child: SidechainsBody()),
       ),
+      style: style,
     );
     await tester.pumpAndSettle();
   }
@@ -644,6 +653,61 @@ void main() {
     expect(find.text('No sidechains are active yet. Use Add / Remove to vote one in.'), findsOneWidget);
     expect(find.byType(SidechainHeader), findsNothing);
     expect(find.text('Inactive'), findsWidgets);
+  });
+
+  group('Classic', () {
+    Future<void> pumpClassic(WidgetTester tester) => pumpPage(tester, style: SailThemeStyle.classic);
+    Finder inRow(Finder finder) => find.descendant(of: row(9), matching: finder);
+
+    testWidgets('the button sits in the slot row between the name and the balance, not in the header', (tester) async {
+      setUpChain(_thunder());
+      await pumpClassic(tester);
+
+      final open = inRow(action('open'));
+      expect(open, findsOneWidget);
+      expect(find.descendant(of: find.byType(SidechainHeader), matching: find.byType(SailButton)), findsNothing);
+      expect(tester.getTopLeft(open).dx, greaterThan(tester.getTopRight(inRow(find.text('Thunder'))).dx));
+      expect(tester.getBottomLeft(open).dy, lessThanOrEqualTo(tester.getBottomLeft(row(9)).dy));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a chain that is not downloaded shows Download', (tester) async {
+      final binaries = setUpChain(_thunder(downloaded: false));
+      await pumpClassic(tester);
+      await click(tester, inRow(action('download')));
+
+      expect(binaries.downloaded.single.type, BinaryType.BINARY_TYPE_THUNDER);
+    });
+
+    testWidgets('a stopped chain shows Open, which runs the node and opens its window', (tester) async {
+      setUpChain(_thunder());
+      await pumpClassic(tester);
+      await click(tester, inRow(action('open')));
+
+      expect(orchestrator.starts, [('thunder', true)]);
+      expect(windows.chains, ['Thunder']);
+    });
+
+    testWidgets('a running chain with no window shows Open, which opens the window only', (tester) async {
+      setUpChain(_thunder());
+      thunderRPC.setConnected(true);
+      await pumpClassic(tester);
+      await click(tester, inRow(action('open')));
+
+      expect(windows.chains, ['Thunder']);
+      expect(orchestrator.starts, isEmpty);
+    });
+
+    testWidgets('an open chain shows Exit, and Exit stops it', (tester) async {
+      final binaries = setUpChain(_thunder());
+      thunderRPC.setConnected(true);
+      thunderRPC.windowOpen = true;
+      await pumpClassic(tester);
+
+      expect(inRow(action('open')), findsNothing);
+      await click(tester, inRow(action('exit')));
+      expect(binaries.stopped.single.type, BinaryType.BINARY_TYPE_THUNDER);
+    });
   });
 
   group('header', () {

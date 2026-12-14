@@ -29,7 +29,16 @@ class SidechainSlotList extends ViewModelWidget<SidechainsViewModel> {
   /// True lets a click select the slot of the Sidechains tab.
   final bool selectable;
 
-  const SidechainSlotList({super.key, this.showInactive = true, this.addRemove = true, this.selectable = true});
+  /// True shows the Download, Open or Exit button of each slot.
+  final bool nodeButtons;
+
+  const SidechainSlotList({
+    super.key,
+    this.showInactive = true,
+    this.addRemove = true,
+    this.selectable = true,
+    this.nodeButtons = false,
+  });
 
   @override
   Widget build(BuildContext context, SidechainsViewModel viewModel) {
@@ -65,6 +74,7 @@ class SidechainSlotList extends ViewModelWidget<SidechainsViewModel> {
                           selectable: selectable && !phone,
                           selected: selectable && !phone && slot == selected,
                           formatter: formatter,
+                          nodeButtons: nodeButtons,
                         );
                       },
                     ),
@@ -92,6 +102,7 @@ class _SlotListRow extends StatefulWidget {
   final bool selectable;
   final bool selected;
   final FormatterProvider formatter;
+  final bool nodeButtons;
 
   const _SlotListRow({
     required this.slot,
@@ -99,6 +110,7 @@ class _SlotListRow extends StatefulWidget {
     required this.selectable,
     required this.selected,
     required this.formatter,
+    required this.nodeButtons,
   });
 
   @override
@@ -145,6 +157,7 @@ class _SlotListRowState extends State<_SlotListRow> {
     }
 
     final status = viewModel.statusFor(slot);
+    final button = widget.nodeButtons && !phone ? _nodeButton(context, viewModel, slot) : null;
     final selection = theme.chrome.tableSelection ?? colors.formField;
     final title = overview.info.title;
     return MouseRegion(
@@ -182,6 +195,7 @@ class _SlotListRowState extends State<_SlotListRow> {
                 ),
                 _number(slot, null),
                 Expanded(child: SailText.primary12(title, monospace: true, maxLines: 1)),
+                if (button != null) ...[const SizedBox(width: SailStyleValues.padding08), button],
                 const SizedBox(width: SailStyleValues.padding08),
                 SailText.primary12(widget.formatter.formatSats(overview.info.balanceSatoshi.toInt()), monospace: true),
               ],
@@ -191,4 +205,23 @@ class _SlotListRowState extends State<_SlotListRow> {
       ),
     );
   }
+}
+
+/// The node button of [slot], or the in-app run button when the chain runs in this app.
+Widget? _nodeButton(BuildContext context, SidechainsViewModel viewModel, int slot) {
+  if (viewModel.nodeButton(context, slot) case final button?) {
+    return button;
+  }
+  final appRun = viewModel.appRunButton(slot);
+  if (appRun == null) {
+    return null;
+  }
+  return SailButton(
+    label: appRun.label,
+    variant: ButtonVariant.outline,
+    small: true,
+    insideTable: true,
+    loading: appRun.run == null,
+    onPressed: appRun.run,
+  );
 }

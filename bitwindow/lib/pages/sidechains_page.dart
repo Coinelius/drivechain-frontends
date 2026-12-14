@@ -139,7 +139,7 @@ class SidechainsBody extends ViewModelWidget<SidechainsViewModel> {
     final list = SailSkeletonizer(
       description: 'Waiting for enforcer to become available..',
       enabled: viewModel.loading,
-      child: SidechainSlotList(showInactive: !phone),
+      child: SidechainSlotList(showInactive: !phone, nodeButtons: context.sailTheme.isClassic),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -259,9 +259,11 @@ class SidechainHeader extends ViewModelWidget<SidechainsViewModel> {
     final progress = binary == null ? null : viewModel._downloadProgressFor(binary);
     final status = viewModel.statusFor(slot);
     final balance = viewModel.yourBalance(slot);
-    final action = viewModel.sidechainWidget(context, slot);
-    final appRun = action == null ? viewModel.appRunButton(slot) : null;
-    final running = binary != null && viewModel._binaryProvider.isSidechainUp(binary);
+    // Classic shows the node buttons in the slot list.
+    final classic = context.sailTheme.isClassic;
+    final action = classic ? null : viewModel.sidechainWidget(context, slot);
+    final appRun = classic || action != null ? null : viewModel.appRunButton(slot);
+    final running = !classic && binary != null && viewModel._binaryProvider.isSidechainUp(binary);
 
     final details = SailRow(
       spacing: SailStyleValues.padding12,
@@ -1155,6 +1157,42 @@ class SidechainsViewModel extends BaseViewModel with ChangeTrackingMixin {
       variant: ButtonVariant.outline,
       onPressed: () => startSidechain(sidechain),
     );
+  }
+
+  /// The Classic node button of [slot]: Download, Open or Exit. Null while a download runs or this build has no binary.
+  Widget? nodeButton(BuildContext context, int slot) {
+    final sidechain = sidechainForSlot(slot);
+    if (sidechain == null || !localBuildsAvailable || _downloadProgressFor(sidechain) != null) {
+      return null;
+    }
+
+    // A null action shows the button as busy.
+    Widget button(String key, String label, Future<void> Function()? action) => SailButton(
+      key: ValueKey('${key}_slot_${sidechain.slot}_${sidechain.name}'),
+      label: label,
+      variant: ButtonVariant.outline,
+      small: true,
+      insideTable: true,
+      loading: action == null,
+      onPressed: action,
+    );
+
+    if (_binaryProvider.isStopping(sidechain)) {
+      return button('exiting', 'Exit', null);
+    }
+    if (_binaryProvider.isWindowOpen(sidechain)) {
+      return button('exit', 'Exit', () => _binaryProvider.stop(sidechain));
+    }
+    if (_binaryProvider.isSidechainUp(sidechain)) {
+      return button('open', 'Open', () => openSidechain(sidechain));
+    }
+    if (_binaryProvider.isInitializing(sidechain)) {
+      return button('opening', 'Open', null);
+    }
+    if (!sidechain.isDownloaded) {
+      return button('download', 'Download', () => downloadSidechain(context, _binaryProvider, sidechain));
+    }
+    return button('open', 'Open', () => startSidechain(sidechain));
   }
 
   /// True when the app runs the node in its own process, which a phone does with no local build.
