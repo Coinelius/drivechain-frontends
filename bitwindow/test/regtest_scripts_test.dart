@@ -228,7 +228,78 @@ class _Chain implements RegtestScriptsBackend {
     if (_pendingBundle && _m3At == null) {
       _m3At = _mines;
     }
+    if (_denied != null && _hops < 3) {
+      _hops++;
+    }
+    if (_groupFunding > 0) {
+      _groupSats += _groupFunding;
+      _groupFunding = 0;
+    }
   }
+
+  List<RegtestCoin> coinList = [
+    (txid: 'small', vout: 0, sats: 1000, confirmations: 200, denialId: null, hops: 0),
+    (txid: 'young', vout: 0, sats: 900000000, confirmations: 5, denialId: null, hops: 0),
+    (txid: 'big', vout: 1, sats: 5000000000, confirmations: 150, denialId: null, hops: 0),
+  ];
+  String? _denied;
+  int _hops = 0;
+  int _groupFunding = 0;
+  int _groupSats = 0;
+  final Map<String, String> _drive = {};
+
+  @override
+  Future<List<RegtestCoin>> coins(String walletId) async => [
+    for (final c in coinList) c,
+    if (_denied != null) (txid: 'hop$_hops', vout: 0, sats: 4999990000, confirmations: 1, denialId: 7, hops: _hops),
+  ];
+
+  @override
+  Future<void> createDenial(String txid, int vout, int hops, int delaySeconds) async {
+    calls.add('deny $txid:$vout $hops $delaySeconds');
+    _denied = '$txid:$vout';
+    coinList = [
+      for (final c in coinList)
+        if (c.txid == txid)
+          (txid: c.txid, vout: c.vout, sats: c.sats, confirmations: c.confirmations, denialId: 7, hops: 0)
+        else
+          c,
+    ];
+  }
+
+  @override
+  Future<String> send(String walletId, String address, int sats) async {
+    calls.add('send $address $sats');
+    if (address == 'bcrt1qgroup') {
+      _groupFunding = sats;
+    }
+    return 'ftx';
+  }
+
+  @override
+  Future<RegtestMultisig> createMultisigGroup(String walletId, String name, int m, int n) async {
+    calls.add('multisig $m of $n');
+    return (id: 'abc123', address: 'bcrt1qgroup', publishTxid: 'ptx');
+  }
+
+  @override
+  Future<int> multisigBalance(String walletId, String groupId) async => _groupSats;
+
+  @override
+  Future<String> spendMultisig(String walletId, String groupId, String address, int sats) async {
+    calls.add('multisig spend $groupId $address $sats');
+    return 'stx';
+  }
+
+  @override
+  Future<String> bitdriveStore(String text) async {
+    calls.add('bitdrive store');
+    _drive['btx'] = text;
+    return 'btx';
+  }
+
+  @override
+  Future<String> bitdriveRead(String txid) async => _drive[txid] ?? '';
 
   int _slot = 0;
 
@@ -603,6 +674,58 @@ void main() {
     expect(miner.autoMinePointed, 1);
     expect(miner.autoMine, isFalse, reason: 'the user starts it');
     expect(chain.calls, isEmpty);
+  });
+
+  test('Deniability denies the largest mature coin and mines until its 3 hops are done', () async {
+    final chain = _Chain();
+    final (scripts, _) = _setup(chain);
+
+    await scripts.run(RegtestScript.deniability);
+
+    expect(scripts.status[RegtestScript.deniability], ScriptStatus.done, reason: _log(scripts).join('\n'));
+    expect(chain.calls.first, 'deny big:1 3 10');
+    expect(chain.calls.where((c) => c == 'mine 1'), hasLength(3));
+    expect(_log(scripts), containsAllInOrder(['Hop 1 of 3 done', 'Hop 3 of 3 done']));
+  });
+
+  test('Deniability fails when no coin is mature', () async {
+    final chain = _Chain()..coinList = [];
+    final (scripts, _) = _setup(chain);
+
+    await scripts.run(RegtestScript.deniability);
+
+    expect(scripts.status[RegtestScript.deniability], ScriptStatus.failed);
+    expect(chain.calls, isEmpty);
+  });
+
+  test('Multisig Lounge makes a 2-of-3 group, funds it, and spends back', () async {
+    final chain = _Chain();
+    final (scripts, _) = _setup(chain);
+
+    await scripts.run(RegtestScript.multisigLounge);
+
+    expect(scripts.status[RegtestScript.multisigLounge], ScriptStatus.done, reason: _log(scripts).join('\n'));
+    expect(
+      chain.calls,
+      containsAllInOrder([
+        'multisig 2 of 3',
+        'send bcrt1qgroup 100000000',
+        'mine 1',
+        'multisig spend abc123 bcrt1qmain 50000000',
+        'mine 1',
+      ]),
+    );
+  });
+
+  test('BitDrive stores a note, mines it, and reads it back', () async {
+    final chain = _Chain();
+    final (scripts, _) = _setup(chain);
+
+    await scripts.run(RegtestScript.bitDrive);
+
+    expect(scripts.status[RegtestScript.bitDrive], ScriptStatus.done, reason: _log(scripts).join('\n'));
+    expect(chain.calls, ['bitdrive store', 'mine 1']);
+    expect(_log(scripts), contains('Read the note back from the chain; see Send/Receive > BitDrive'));
   });
 
   test('Activate zSide, BitNames and Truthcoin each deposit and withdraw on their slot', () async {

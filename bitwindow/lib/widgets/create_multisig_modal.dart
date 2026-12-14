@@ -800,21 +800,6 @@ class CreateMultisigModalViewModel extends BaseViewModel {
     }
   }
 
-  String _computeMultisigId(List<MultisigKey> sortedKeys) {
-    try {
-      final concatenatedXpubs = sortedKeys.map((key) => key.xpub).join('');
-      final xpubBytes = utf8.encode(concatenatedXpubs);
-
-      final firstHash = sha256.convert(xpubBytes).bytes;
-      final secondHash = sha256.convert(firstHash).bytes;
-
-      final idBytes = secondHash.sublist(0, 3);
-      return hexEncode(idBytes);
-    } catch (e) {
-      throw Exception('Failed to compute multisig ID: $e');
-    }
-  }
-
   Future<void> saveMultisigGroup(BuildContext context) async {
     if (!canSaveGroup) {
       return;
@@ -827,7 +812,7 @@ class CreateMultisigModalViewModel extends BaseViewModel {
       final sortedKeys = List<MultisigKey>.from(keys);
       sortedKeys.sort((a, b) => a.xpub.compareTo(b.xpub));
 
-      final multisigId = _computeMultisigId(sortedKeys);
+      final multisigId = multisigIdFor(sortedKeys);
 
       late MultisigDescriptors descriptors;
 
@@ -1136,5 +1121,21 @@ class ImportMultisigModalViewModel extends BaseViewModel {
   void dispose() {
     txidController.dispose();
     super.dispose();
+  }
+}
+
+/// The group id of [sortedKeys]: the first 3 bytes of the double SHA-256 of their xpubs.
+String multisigIdFor(List<MultisigKey> sortedKeys) {
+  try {
+    final concatenatedXpubs = sortedKeys.map((key) => key.xpub).join('');
+    final xpubBytes = utf8.encode(concatenatedXpubs);
+
+    final firstHash = sha256.convert(xpubBytes).bytes;
+    final secondHash = sha256.convert(firstHash).bytes;
+
+    final idBytes = secondHash.sublist(0, 3);
+    return hexEncode(idBytes);
+  } catch (e) {
+    throw Exception('Failed to compute multisig ID: $e');
   }
 }

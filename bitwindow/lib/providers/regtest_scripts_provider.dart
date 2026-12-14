@@ -2,14 +2,20 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:bitwindow/models/multisig_group.dart';
+import 'package:bitwindow/providers/bitdrive_provider.dart';
+import 'package:bitwindow/providers/multisig_provider.dart';
 import 'package:bitwindow/providers/regtest_mining_provider.dart';
 import 'package:bitwindow/providers/regtest_truthcoin_bot.dart';
+import 'package:bitwindow/widgets/create_multisig_modal.dart';
 import 'package:connectrpc/connect.dart' show Code, ConnectException;
+import 'package:fixnum/fixnum.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:logger/logger.dart';
 import 'package:sail_ui/sail_ui.dart';
 import 'package:sidechain_core/gen/cusf/mainchain/v1/block_producer.pb.dart';
+import 'package:sidechain_core/gen/multisiglounge/v1/multisiglounge.pb.dart' as mlpb;
 
 /// A tab of the Regtest Scripts page.
 enum RegtestTab {
@@ -35,6 +41,22 @@ enum RegtestScript {
   continuousBlocks(
     'Continuous Blocks',
     'Open Network > Mining, set to find a block every 20 seconds. Tick the flashing box to start.',
+    RegtestTab.basic,
+  ),
+  deniability(
+    'Deniability: 3 Hops',
+    'Send your largest coin through 3 deniability hops, 10 seconds apart, mining a block after each.',
+    RegtestTab.basic,
+  ),
+  multisigLounge(
+    'Multisig Lounge: 2-of-3',
+    'Make a 2-of-3 group from 3 keys of your wallet, publish it, fund it with 1 ECX, '
+        'then spend 0.5 ECX back with 2 signatures.',
+    RegtestTab.basic,
+  ),
+  bitDrive(
+    'BitDrive: Store a Note',
+    'Write a short note into a transaction, mine it, then read it back from the chain.',
     RegtestTab.basic,
   ),
   activateThunder(
@@ -163,6 +185,12 @@ typedef RegtestBid = ({String criticalHash, String blockJson});
 typedef BidConnect = ({bool connected, bool held});
 typedef SidechainBalance = ({int totalSats, int availableSats});
 
+/// A wallet coin, with the deniability chain it belongs to.
+typedef RegtestCoin = ({String txid, int vout, int sats, int confirmations, int? denialId, int hops});
+
+/// A multisig group the script made.
+typedef RegtestMultisig = ({String id, String address, String publishTxid});
+
 /// The coins of zSide by pool.
 typedef ZSidePools = ({int shieldedSats, int transparentSats, int availableTransparentSats});
 
@@ -228,6 +256,19 @@ abstract class RegtestScriptsBackend {
   /// Calls one RPC method of the Truthcoin node.
   Future<dynamic> truthcoin(String method, [List<dynamic>? params]);
 
+  Future<List<RegtestCoin>> coins(String walletId);
+  Future<void> createDenial(String txid, int vout, int hops, int delaySeconds);
+  Future<String> send(String walletId, String address, int sats);
+
+  /// Makes and publishes an [m]-of-[n] group from keys of the wallet, with one receive address.
+  Future<RegtestMultisig> createMultisigGroup(String walletId, String name, int m, int n);
+  Future<int> multisigBalance(String walletId, String groupId);
+
+  /// Spends from the group with the wallet's own signatures; returns the txid.
+  Future<String> spendMultisig(String walletId, String groupId, String address, int sats);
+  Future<String> bitdriveStore(String text);
+  Future<String> bitdriveRead(String txid);
+
   Future<ZSidePools> zsidePools();
   Future<String> zsideShield(int sats, int feeSats);
   Future<String> zsideShieldedAddress();
@@ -270,6 +311,14 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
   static const swapMinConfs = 3;
   static const swapBurials = 3;
   static const continuousBlockSeconds = 20;
+  static const denialHops = 3;
+  static const denialDelaySeconds = 10;
+
+  /// Blocks the deniability script mines at most while it waits for the hops.
+  static const denialMaxBlocks = 20;
+  static const multisigFundSats = 100000000;
+  static const multisigSpendSats = 50000000;
+  static const bitdriveNote = 'Hello from the BitWindow regtest scripts';
   static const zsideShieldSats = 10000000;
   static const zsideMoveSats = 1000000;
   static const zsideDeshieldSats = 2000000;
@@ -329,6 +378,12 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
         case RegtestScript.continuousBlocks:
           _miner.pointAtAutoMine(continuousBlockSeconds);
           _log('Network > Mining is set to find a block every $continuousBlockSeconds seconds; tick the box to start');
+        case RegtestScript.deniability:
+          await _deniability();
+        case RegtestScript.multisigLounge:
+          await _multisigLounge();
+        case RegtestScript.bitDrive:
+          await _bitDrive();
         case RegtestScript.activateThunder:
           await _activate(RegtestChain.thunder);
         case RegtestScript.activateZSide:
@@ -499,6 +554,78 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
       _check();
       await _followGuest(chain);
     }
+  }
+
+  /// Denies the largest confirmed coin over [denialHops] hops, mining while the hops run.
+  Future<void> _deniability() async {
+    final walletId = await _api.walletId();
+    final candidates = [
+      for (final coin in await _api.coins(walletId))
+        if (coin.denialId == null && coin.confirmations >= 100) coin,
+    ]..sort((a, b) => b.sats.compareTo(a.sats));
+    if (candidates.isEmpty) {
+      throw Exception('no mature coin to deny; mine 101 blocks first');
+    }
+    final coin = candidates.first;
+    await _api.createDenial(coin.txid, coin.vout, denialHops, denialDelaySeconds);
+    _log('Denying ${_btc(coin.sats)} ECX (${coin.txid}:${coin.vout}) over $denialHops hops');
+
+    int? id;
+    var hops = 0;
+    for (var i = 0; i < denialMaxBlocks; i++) {
+      _check();
+      await _sleep(const Duration(seconds: denialDelaySeconds));
+      await _mine(1);
+      final coins = await _api.coins(walletId);
+      id ??= coins.where((c) => c.txid == coin.txid && c.vout == coin.vout).firstOrNull?.denialId;
+      final done = coins.where((c) => c.denialId == id).fold(0, (most, c) => max(most, c.hops));
+      if (id == null || done <= hops) {
+        continue;
+      }
+      hops = done;
+      _log('Hop $hops of $denialHops done');
+      if (hops >= denialHops) {
+        _log('The coin went through $denialHops hops; see Send/Receive > Deniability');
+        return;
+      }
+    }
+    throw Exception('the denial did $hops of $denialHops hops after $denialMaxBlocks blocks');
+  }
+
+  /// Makes a 2-of-3 group of the wallet's own keys, funds it, then spends back with 2 signatures.
+  Future<void> _multisigLounge() async {
+    final walletId = await _api.walletId();
+    final group = await _api.createMultisigGroup(walletId, 'Regtest 2-of-3', 2, 3);
+    _log('Made the 2-of-3 group ${group.id} and published it (${group.publishTxid})');
+
+    _check();
+    final fund = await _api.send(walletId, group.address, multisigFundSats);
+    _log('Sent ${_btc(multisigFundSats)} ECX to the group at ${group.address} ($fund)');
+    await _mine(1);
+    final balance = await _api.multisigBalance(walletId, group.id);
+    if (balance < multisigFundSats) {
+      throw Exception('the group holds ${_btc(balance)} ECX after its funding block');
+    }
+    _log('The group holds ${_btc(balance)} ECX');
+
+    _check();
+    final main = await _api.mainAddress(walletId);
+    final spend = await _api.spendMultisig(walletId, group.id, main, multisigSpendSats);
+    _log('Spent ${_btc(multisigSpendSats)} ECX from the group to $main with 2 of 3 signatures ($spend)');
+    await _mine(1);
+    _log('Mined the spend; see Send/Receive > Multisig Lounge');
+  }
+
+  /// Stores [bitdriveNote] on chain, mines it, then reads it back.
+  Future<void> _bitDrive() async {
+    final txid = await _api.bitdriveStore(bitdriveNote);
+    _log('Stored the note "$bitdriveNote" in $txid');
+    await _mine(1);
+    final read = await _api.bitdriveRead(txid);
+    if (read != bitdriveNote) {
+      throw Exception('read back "$read" instead of the note');
+    }
+    _log('Read the note back from the chain; see Send/Receive > BitDrive');
   }
 
   /// Withdraws [sats] to the mainchain wallet and mines until the bundle pays.
@@ -1204,6 +1331,131 @@ class LiveRegtestScriptsBackend implements RegtestScriptsBackend {
 
   @override
   Future<SwapGuestTxResult> sweepToBtcGuest(String offerId) => _coinShift.sweepToBtcGuest(offerId);
+
+  @override
+  Future<List<RegtestCoin>> coins(String walletId) async => [
+    for (final utxo in await _bitwindow.wallet.listUnspent(walletId))
+      (
+        txid: utxo.output.split(':').first,
+        vout: int.parse(utxo.output.split(':').last),
+        sats: utxo.valueSats.toInt(),
+        confirmations: utxo.confirmations,
+        denialId: utxo.hasDenialInfo() ? utxo.denialInfo.id.toInt() : null,
+        hops: utxo.hasDenialInfo() ? utxo.denialInfo.hopsCompleted : 0,
+      ),
+  ];
+
+  @override
+  Future<void> createDenial(String txid, int vout, int hops, int delaySeconds) =>
+      _bitwindow.bitwindowd.createDenial(txid: txid, vout: vout, numHops: hops, delaySeconds: delaySeconds);
+
+  @override
+  Future<String> send(String walletId, String address, int sats) async =>
+      (await _orchestrator.wallet.sendTransaction(walletId: walletId, destinations: {address: sats})).txid;
+
+  @override
+  Future<RegtestMultisig> createMultisigGroup(String walletId, String name, int m, int n) async {
+    final coinType = GetIt.I.get<BitcoinConfProvider>().usesMainnetParams ? "0'" : "1'";
+    final used = <int>{};
+    final keys = <MultisigKey>[];
+    for (var i = 1; i <= n; i++) {
+      final index = await _bitwindow.multisig.getNextAccountIndex(additionalUsedIndices: used.toList());
+      used.add(index);
+      final path = "m/84'/$coinType/$index'";
+      final key = await _orchestrator.multisigLounge.deriveWalletKey(walletId: walletId, derivationPath: path);
+      keys.add(
+        MultisigKey(
+          owner: 'Regtest key $i',
+          xpub: key.xpub,
+          derivationPath: path,
+          fingerprint: key.fingerprint,
+          originPath: key.originPath,
+          isWallet: true,
+        ),
+      );
+    }
+    keys.sort((a, b) => a.xpub.compareTo(b.xpub));
+    final id = multisigIdFor(keys);
+    final bare = MultisigGroup(
+      id: id,
+      name: name,
+      n: n,
+      m: m,
+      keys: keys,
+      created: DateTime.now().millisecondsSinceEpoch,
+    );
+    final descriptors = await MultisigDescriptorBuilder.buildWatchOnlyDescriptors(bare);
+    var group = bare.copyWith(
+      descriptorReceive: descriptors.receive,
+      descriptorChange: descriptors.change,
+      watchWalletName: 'multisig_$id',
+    );
+    await _orchestrator.multisigLounge.syncGroup(group: multisigGroupToProto(group), walletId: walletId);
+    final published = await _orchestrator.multisigLounge.publishGroup(
+      group: multisigGroupToProto(group),
+      walletId: walletId,
+    );
+    final address = await bitcoindRpcCall('getnewaddress', wallet: 'multisig_$id') as String;
+    group = group.copyWith(
+      txid: published.txid,
+      addresses: {
+        'receive': [AddressInfo(index: 0, address: address)],
+        'change': [],
+      },
+      nextReceiveIndex: 1,
+    );
+    await MultisigStorage.saveGroups([group]);
+    return (id: id, address: address, publishTxid: published.txid);
+  }
+
+  Future<MultisigGroup> _group(String groupId) async =>
+      (await MultisigStorage.loadGroups()).firstWhere((g) => g.id == groupId);
+
+  @override
+  Future<int> multisigBalance(String walletId, String groupId) async {
+    final group = await _group(groupId);
+    final synced = await _orchestrator.multisigLounge.syncGroup(group: multisigGroupToProto(group), walletId: walletId);
+    return synced.confirmedSats.toInt();
+  }
+
+  @override
+  Future<String> spendMultisig(String walletId, String groupId, String address, int sats) async {
+    final group = await _group(groupId);
+    final proto = multisigGroupToProto(group);
+    final lounge = _orchestrator.multisigLounge;
+    final psbt = await lounge.createSpendPsbt(
+      group: proto,
+      walletId: walletId,
+      destinations: [mlpb.SpendDestination(address: address, sats: Int64(sats))],
+    );
+    final signed = await lounge.signTransaction(psbtBase64: psbt.psbtBase64, group: proto, walletId: walletId);
+    if (!signed.isComplete) {
+      throw Exception('the wallet added ${signed.addedSignatures} of the ${group.m} signatures');
+    }
+    final txid = (await lounge.combineAndBroadcast(psbts: [signed.psbtBase64], group: proto)).txid;
+    await MultisigStorage.restoreTransactionHistory(group);
+    return txid;
+  }
+
+  @override
+  Future<String> bitdriveStore(String text) async {
+    final stored = await _bitwindow.bitdrive.storeFile(
+      content: utf8.encode(text),
+      filename: 'regtest-note.txt',
+      mimeType: 'text/plain',
+      feeSatPerVbyte: 1,
+    );
+    return stored.txid;
+  }
+
+  @override
+  Future<String> bitdriveRead(String txid) async {
+    final content = utf8.decode((await _bitwindow.bitdrive.retrieveContent(txid)).content);
+    if (GetIt.I.isRegistered<BitDriveProvider>()) {
+      unawaited(GetIt.I.get<BitDriveProvider>().scanForFiles());
+    }
+    return content;
+  }
 
   ZSideRPC get _zside => GetIt.I.get<ZSideRPC>();
 
