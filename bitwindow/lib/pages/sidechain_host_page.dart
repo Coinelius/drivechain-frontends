@@ -403,7 +403,9 @@ class ChainTabs extends StatelessWidget {
     };
     Widget divider() => Padding(
       padding: const EdgeInsets.only(right: SailStyleValues.padding20, bottom: SailStyleValues.padding08),
-      child: SizedBox(height: 18, child: VerticalDivider(width: 1, color: theme.colors.divider)),
+      child: theme.isClassic
+          ? const TopNavSeparator(height: 18)
+          : SizedBox(height: 18, child: VerticalDivider(width: 1, color: theme.colors.divider)),
     );
     Widget tab(int tab) => Padding(
       padding: const EdgeInsets.only(right: SailStyleValues.padding20),

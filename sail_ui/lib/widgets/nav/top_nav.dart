@@ -92,10 +92,7 @@ class _TopNavState extends State<TopNav> {
                                 children: [
                                   for (final entry in widget.routes.asMap().entries) ...[
                                     if (entry.value.separatorBefore)
-                                      SizedBox(
-                                        height: theme.chrome.density.topNavFontSize + 10,
-                                        child: VerticalDivider(width: 1, thickness: 1, color: theme.colors.border),
-                                      ),
+                                      TopNavSeparator(height: theme.chrome.density.topNavFontSize + 10),
                                     QtTab(
                                       label: entry.value.label,
                                       icon: entry.value.icon,
@@ -451,5 +448,30 @@ class _QtTabState extends State<QtTab> {
       ),
     );
     return enabled ? tab : Opacity(opacity: 0.4, child: tab);
+  }
+}
+
+/// The line between groups of top tabs; Classic draws it darker, with room on each side.
+class TopNavSeparator extends StatelessWidget {
+  final double height;
+
+  const TopNavSeparator({super.key, required this.height});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = SailTheme.of(context);
+    if (!theme.isClassic) {
+      return SizedBox(
+        height: height,
+        child: VerticalDivider(width: 1, thickness: 1, color: theme.colors.border),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: SizedBox(
+        height: height + 4,
+        child: VerticalDivider(width: 1, thickness: 1, color: theme.colors.text.withValues(alpha: 0.45)),
+      ),
+    );
   }
 }
