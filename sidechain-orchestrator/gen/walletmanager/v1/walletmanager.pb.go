@@ -304,6 +304,8 @@ const (
 	AddressType_ADDRESS_TYPE_UNSPECIFIED AddressType = 0
 	AddressType_ADDRESS_TYPE_SEGWIT      AddressType = 1
 	AddressType_ADDRESS_TYPE_TAPROOT     AddressType = 2
+	// P2PKH, the original "1..." address (BIP44).
+	AddressType_ADDRESS_TYPE_LEGACY AddressType = 3
 )
 
 // Enum value maps for AddressType.
@@ -312,11 +314,13 @@ var (
 		0: "ADDRESS_TYPE_UNSPECIFIED",
 		1: "ADDRESS_TYPE_SEGWIT",
 		2: "ADDRESS_TYPE_TAPROOT",
+		3: "ADDRESS_TYPE_LEGACY",
 	}
 	AddressType_value = map[string]int32{
 		"ADDRESS_TYPE_UNSPECIFIED": 0,
 		"ADDRESS_TYPE_SEGWIT":      1,
 		"ADDRESS_TYPE_TAPROOT":     2,
+		"ADDRESS_TYPE_LEGACY":      3,
 	}
 )
 
@@ -13923,11 +13927,12 @@ const file_walletmanager_v1_walletmanager_proto_rawDesc = "" +
 	",RESTORE_WALLET_BACKUP_STEP_STATE_UNSPECIFIED\x10\x00\x12,\n" +
 	"(RESTORE_WALLET_BACKUP_STEP_STATE_STARTED\x10\x01\x12.\n" +
 	"*RESTORE_WALLET_BACKUP_STEP_STATE_COMPLETED\x10\x02\x12+\n" +
-	"'RESTORE_WALLET_BACKUP_STEP_STATE_FAILED\x10\x03*^\n" +
+	"'RESTORE_WALLET_BACKUP_STEP_STATE_FAILED\x10\x03*w\n" +
 	"\vAddressType\x12\x1c\n" +
 	"\x18ADDRESS_TYPE_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13ADDRESS_TYPE_SEGWIT\x10\x01\x12\x18\n" +
-	"\x14ADDRESS_TYPE_TAPROOT\x10\x02*}\n" +
+	"\x14ADDRESS_TYPE_TAPROOT\x10\x02\x12\x17\n" +
+	"\x13ADDRESS_TYPE_LEGACY\x10\x03*}\n" +
 	"\fMnemonicKind\x12\x1d\n" +
 	"\x19MNEMONIC_KIND_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13MNEMONIC_KIND_BIP39\x10\x01\x12\x1a\n" +

@@ -110,13 +110,15 @@ const AddressType$json = {
     {'1': 'ADDRESS_TYPE_UNSPECIFIED', '2': 0},
     {'1': 'ADDRESS_TYPE_SEGWIT', '2': 1},
     {'1': 'ADDRESS_TYPE_TAPROOT', '2': 2},
+    {'1': 'ADDRESS_TYPE_LEGACY', '2': 3},
   ],
 };
 
 /// Descriptor for `AddressType`. Decode as a `google.protobuf.EnumDescriptorProto`.
 final $typed_data.Uint8List addressTypeDescriptor =
     $convert.base64Decode('CgtBZGRyZXNzVHlwZRIcChhBRERSRVNTX1RZUEVfVU5TUEVDSUZJRUQQABIXChNBRERSRVNTX1'
-        'RZUEVfU0VHV0lUEAESGAoUQUREUkVTU19UWVBFX1RBUFJPT1QQAg==');
+        'RZUEVfU0VHV0lUEAESGAoUQUREUkVTU19UWVBFX1RBUFJPT1QQAhIXChNBRERSRVNTX1RZUEVf'
+        'TEVHQUNZEAM=');
 
 @$core.Deprecated('Use mnemonicKindDescriptor instead')
 const MnemonicKind$json = {

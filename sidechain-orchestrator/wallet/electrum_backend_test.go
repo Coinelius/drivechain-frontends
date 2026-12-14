@@ -1974,7 +1974,7 @@ func TestElectrumStandardPathFindsSegwitChange(t *testing.T) {
 	svc := newTestService(t)
 	w, err := svc.CreateElectrumWallet("Light", nil, nil, testMnemonic, "", "", "taproot", 0, "m/86'/1'/0'")
 	require.NoError(t, err)
-	require.Equal(t, []ScriptKind{ScriptTaproot, ScriptNativeSegwit}, ReceiveKinds(w))
+	require.Equal(t, []ScriptKind{ScriptTaproot, ScriptNativeSegwit, ScriptLegacy}, ReceiveKinds(w))
 
 	acct, err := accountKeyFromSeed(w.Master.SeedHex, ScriptNativeSegwit, net)
 	require.NoError(t, err)
@@ -3343,7 +3343,8 @@ func TestElectrumScanStopsAtItsCeiling(t *testing.T) {
 	require.NoError(t, err)
 	calls := int(atomic.LoadInt32(&counting.statsCalls))
 	require.Positive(t, calls)
-	require.LessOrEqual(t, calls, electrumMaxChainScan*4, "the walk holds its ceiling on every chain")
+	// Segwit, taproot and legacy, each with a receive and a change chain.
+	require.LessOrEqual(t, calls, electrumMaxChainScan*6, "the walk holds its ceiling on every chain")
 }
 
 // One walk spends its address budget and stops, whatever a previous walk reached.
@@ -3358,7 +3359,7 @@ func TestElectrumScanHoldsItsWalkBudget(t *testing.T) {
 
 	_, _, _, err = p.Balance(context.Background(), w.ID)
 	require.NoError(t, err)
-	require.LessOrEqual(t, int(atomic.LoadInt32(&counting.statsCalls)), p.maxWalk*4)
+	require.LessOrEqual(t, int(atomic.LoadInt32(&counting.statsCalls)), p.maxWalk*6)
 }
 
 // A walk that ends at its ceiling leaves addresses unread, so the next one takes

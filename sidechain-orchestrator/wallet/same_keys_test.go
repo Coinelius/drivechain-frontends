@@ -51,6 +51,8 @@ func TestASeedThatIsAWalletAlreadyMakesNoSecondWallet(t *testing.T) {
 	_, err = svc.GenerateWalletWithPath("Account 1", testMnemonic, "", 1, "", "", nil)
 	require.NoError(t, err, "another account holds other coins")
 	_, err = svc.GenerateWalletWithPath("Legacy", testMnemonic, "", 0, "", "legacy", nil)
+	requireSameKeys(t, err, "First")
+	_, err = svc.GenerateWalletWithPath("Nested", testMnemonic, "", 0, "", "nested-segwit", nil)
 	require.NoError(t, err, "another address type holds other coins")
 	assert.Len(t, svc.ListWallets(), 5)
 }

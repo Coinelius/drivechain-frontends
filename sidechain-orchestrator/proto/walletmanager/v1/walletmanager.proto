@@ -771,6 +771,8 @@ enum AddressType {
   ADDRESS_TYPE_UNSPECIFIED = 0;
   ADDRESS_TYPE_SEGWIT = 1;
   ADDRESS_TYPE_TAPROOT = 2;
+  // P2PKH, the original "1..." address (BIP44).
+  ADDRESS_TYPE_LEGACY = 3;
 }
 
 message GetNewAddressRequest {

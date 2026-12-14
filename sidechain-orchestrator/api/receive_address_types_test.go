@@ -17,14 +17,14 @@ func TestReceiveAddressTypesFollowTheWallet(t *testing.T) {
 		want   []pb.AddressType
 	}{
 		{
-			name:   "a hot segwit wallet derives both kinds",
+			name:   "a hot segwit wallet derives segwit, taproot and legacy",
 			wallet: wallet.WalletData{WalletType: wallet.WalletTypeElectrum, ScriptType: "native-segwit"},
-			want:   []pb.AddressType{pb.AddressType_ADDRESS_TYPE_SEGWIT, pb.AddressType_ADDRESS_TYPE_TAPROOT},
+			want:   []pb.AddressType{pb.AddressType_ADDRESS_TYPE_SEGWIT, pb.AddressType_ADDRESS_TYPE_TAPROOT, pb.AddressType_ADDRESS_TYPE_LEGACY},
 		},
 		{
 			name:   "a hot taproot wallet leads with taproot",
 			wallet: wallet.WalletData{WalletType: wallet.WalletTypeElectrum, ScriptType: "taproot"},
-			want:   []pb.AddressType{pb.AddressType_ADDRESS_TYPE_TAPROOT, pb.AddressType_ADDRESS_TYPE_SEGWIT},
+			want:   []pb.AddressType{pb.AddressType_ADDRESS_TYPE_TAPROOT, pb.AddressType_ADDRESS_TYPE_SEGWIT, pb.AddressType_ADDRESS_TYPE_LEGACY},
 		},
 		{
 			name: "a standard taproot path still derives both kinds",
@@ -33,7 +33,7 @@ func TestReceiveAddressTypesFollowTheWallet(t *testing.T) {
 				ScriptType:     "taproot",
 				DerivationPath: "m/86'/0'/0'",
 			},
-			want: []pb.AddressType{pb.AddressType_ADDRESS_TYPE_TAPROOT, pb.AddressType_ADDRESS_TYPE_SEGWIT},
+			want: []pb.AddressType{pb.AddressType_ADDRESS_TYPE_TAPROOT, pb.AddressType_ADDRESS_TYPE_SEGWIT, pb.AddressType_ADDRESS_TYPE_LEGACY},
 		},
 		{
 			name: "the enforcer path derives both kinds",
@@ -41,7 +41,7 @@ func TestReceiveAddressTypesFollowTheWallet(t *testing.T) {
 				WalletType:     wallet.WalletTypeElectrum,
 				DerivationPath: wallet.EnforcerAccountPath,
 			},
-			want: []pb.AddressType{pb.AddressType_ADDRESS_TYPE_SEGWIT, pb.AddressType_ADDRESS_TYPE_TAPROOT},
+			want: []pb.AddressType{pb.AddressType_ADDRESS_TYPE_SEGWIT, pb.AddressType_ADDRESS_TYPE_TAPROOT, pb.AddressType_ADDRESS_TYPE_LEGACY},
 		},
 		{
 			name: "a custom path pins the wallet to one kind",
@@ -51,6 +51,11 @@ func TestReceiveAddressTypesFollowTheWallet(t *testing.T) {
 				DerivationPath: "m/86'/0'/0'/5",
 			},
 			want: []pb.AddressType{pb.AddressType_ADDRESS_TYPE_TAPROOT},
+		},
+		{
+			name:   "a legacy wallet offers legacy",
+			wallet: wallet.WalletData{WalletType: wallet.WalletTypeElectrum, ScriptType: "legacy"},
+			want:   []pb.AddressType{pb.AddressType_ADDRESS_TYPE_LEGACY},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

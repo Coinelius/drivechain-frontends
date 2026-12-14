@@ -28,7 +28,7 @@ func TestWalletDescriptorsCoverEveryWalletShape(t *testing.T) {
 		w     *WalletData
 		kinds []ScriptKind
 	}{
-		{"hot segwit", &WalletData{Master: MasterWallet{SeedHex: seedHex}}, []ScriptKind{ScriptNativeSegwit, ScriptTaproot}},
+		{"hot segwit", &WalletData{Master: MasterWallet{SeedHex: seedHex}}, []ScriptKind{ScriptNativeSegwit, ScriptTaproot, ScriptLegacy}},
 		{"hot legacy", &WalletData{Master: MasterWallet{SeedHex: seedHex}, ScriptType: "legacy"}, []ScriptKind{ScriptLegacy}},
 		{"watch-only", &WalletData{WatchOnly: json.RawMessage(`{"xpub":"` + accountXpub(t, seedHex, net) + `"}`)}, []ScriptKind{ScriptNativeSegwit}},
 		{"multisig", &WalletData{ScriptType: "multisig", Multisig: &MultisigWalletData{

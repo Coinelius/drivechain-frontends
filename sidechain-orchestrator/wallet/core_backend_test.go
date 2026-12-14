@@ -201,7 +201,7 @@ func TestCoreBackendEnsureCreatesDescriptorWallet(t *testing.T) {
 
 	var singleSig []ImportDescriptor
 	require.NoError(t, json.Unmarshal(imports[0].Params[0], &singleSig))
-	require.Len(t, singleSig, 4, "BIP84 (segwit) pair + BIP86 (taproot) pair")
+	require.Len(t, singleSig, 6, "BIP84 (segwit), BIP86 (taproot) and BIP44 (legacy) pairs")
 	// Regtest coin type is 1; external chain /0/*, change chain /1/*.
 	assert.Contains(t, singleSig[0].Desc, "wpkh([")
 	assert.Contains(t, singleSig[0].Desc, "/84'/1'/0']")
@@ -219,6 +219,12 @@ func TestCoreBackendEnsureCreatesDescriptorWallet(t *testing.T) {
 	assert.Contains(t, singleSig[3].Desc, "tr([")
 	assert.Contains(t, singleSig[3].Desc, "/1/*")
 	assert.True(t, singleSig[3].Internal)
+	// BIP44 legacy pair, external + change.
+	assert.Contains(t, singleSig[4].Desc, "pkh([")
+	assert.Contains(t, singleSig[4].Desc, "/44'/1'/0']")
+	assert.Contains(t, singleSig[4].Desc, "/0/*")
+	assert.Contains(t, singleSig[5].Desc, "/1/*")
+	assert.True(t, singleSig[5].Internal)
 
 	var notif []ImportDescriptor
 	require.NoError(t, json.Unmarshal(imports[1].Params[0], &notif))
@@ -1858,7 +1864,7 @@ func TestCoreBackendRetryReimportsDescriptorsAfterPartialCreate(t *testing.T) {
 		var descs []ImportDescriptor
 		_ = json.Unmarshal(c.Params[0], &descs)
 		mu.Lock()
-		fail := failSingleSig && len(descs) == 4
+		fail := failSingleSig && len(descs) == 6
 		mu.Unlock()
 		results := make([]map[string]any, len(descs))
 		for i := range results {
@@ -1890,7 +1896,7 @@ func TestCoreBackendRetryReimportsDescriptorsAfterPartialCreate(t *testing.T) {
 	require.GreaterOrEqual(t, len(imports), 2, "failed single-sig import, then its retry")
 	var singleSig []ImportDescriptor
 	require.NoError(t, json.Unmarshal(imports[1].Params[0], &singleSig))
-	require.Len(t, singleSig, 4)
+	require.Len(t, singleSig, 6)
 	assert.Contains(t, singleSig[0].Desc, "/84'/1'/0']")
 }
 
@@ -1935,7 +1941,7 @@ func TestCoreBackendImportsEveryKindTheWalletAdvertises(t *testing.T) {
 	require.NoError(t, err)
 	core, err := svc.GenerateWalletWithPath("CoreTaproot", "", "", 0, "", "taproot", testSlots)
 	require.NoError(t, err)
-	require.Equal(t, []ScriptKind{ScriptTaproot, ScriptNativeSegwit}, ReceiveKinds(core))
+	require.Equal(t, []ScriptKind{ScriptTaproot, ScriptNativeSegwit, ScriptLegacy}, ReceiveKinds(core))
 
 	fake := newFakeBitcoind(t)
 	backend := NewCoreBackend(svc, fake.client(t), StaticParams(&chaincfg.RegressionNetParams), zerolog.New(zerolog.NewTestWriter(t)))
@@ -1947,9 +1953,10 @@ func TestCoreBackendImportsEveryKindTheWalletAdvertises(t *testing.T) {
 
 	var singleSig []ImportDescriptor
 	require.NoError(t, json.Unmarshal(fake.callsFor("importdescriptors")[0].Params[0], &singleSig))
-	require.Len(t, singleSig, 4, "the taproot pair and the segwit pair")
+	require.Len(t, singleSig, 6, "the taproot, segwit and legacy pairs")
 	assert.Contains(t, singleSig[0].Desc, "tr([")
 	assert.Contains(t, singleSig[2].Desc, "wpkh([")
+	assert.Contains(t, singleSig[4].Desc, "pkh([")
 }
 
 // A Core wallet on a standard taproot path that holds only the taproot pair
@@ -1978,12 +1985,36 @@ func TestCoreBackendAddsSegwitToStandardTaprootPath(t *testing.T) {
 	require.NotEmpty(t, imports)
 	var singleSig []ImportDescriptor
 	require.NoError(t, json.Unmarshal(imports[0].Params[0], &singleSig))
-	require.Len(t, singleSig, 4)
+	require.Len(t, singleSig, 6)
 	assert.Contains(t, singleSig[0].Desc, "tr([")
 	assert.Contains(t, singleSig[0].Desc, "/86'/1'/0']")
 	assert.Contains(t, singleSig[2].Desc, "wpkh([")
 	assert.Contains(t, singleSig[2].Desc, "/84'/1'/0']")
 	assert.Equal(t, ScriptTaproot, backend.walletScriptKind(core.ID))
+}
+
+// A Core wallet made before legacy receive holds the segwit and taproot pairs,
+// and gets the legacy pair on the next load.
+func TestCoreBackendAddsLegacyToAnExistingWallet(t *testing.T) {
+	backend, fake, coreID := newCoreBackendFixture(t)
+	fake.stubEnsureFlow()
+	walletName := "wallet_" + coreID[:8]
+	fake.handle("listwallets", func(bitcoindCall) (any, string) { return []string{walletName}, "" })
+	fake.handle("listdescriptors", func(bitcoindCall) (any, string) {
+		four := []map[string]any{{"active": true}, {"active": true}, {"active": true}, {"active": true}}
+		return map[string]any{"descriptors": four}, ""
+	})
+
+	_, err := backend.Ensure(context.Background(), coreID)
+	require.NoError(t, err)
+
+	imports := fake.callsFor("importdescriptors")
+	require.NotEmpty(t, imports)
+	var singleSig []ImportDescriptor
+	require.NoError(t, json.Unmarshal(imports[0].Params[0], &singleSig))
+	require.Len(t, singleSig, 6)
+	assert.Contains(t, singleSig[4].Desc, "pkh([")
+	assert.Contains(t, singleSig[4].Desc, "/44'/1'/0']")
 }
 
 // coreBumpFeeFixture stubs an unconfirmed wallet transaction that pays a

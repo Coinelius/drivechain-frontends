@@ -142,13 +142,17 @@ class AddressType extends $pb.ProtobufEnum {
   static const AddressType ADDRESS_TYPE_SEGWIT = AddressType._(1, _omitEnumNames ? '' : 'ADDRESS_TYPE_SEGWIT');
   static const AddressType ADDRESS_TYPE_TAPROOT = AddressType._(2, _omitEnumNames ? '' : 'ADDRESS_TYPE_TAPROOT');
 
+  /// P2PKH, the original "1..." address (BIP44).
+  static const AddressType ADDRESS_TYPE_LEGACY = AddressType._(3, _omitEnumNames ? '' : 'ADDRESS_TYPE_LEGACY');
+
   static const $core.List<AddressType> values = <AddressType>[
     ADDRESS_TYPE_UNSPECIFIED,
     ADDRESS_TYPE_SEGWIT,
     ADDRESS_TYPE_TAPROOT,
+    ADDRESS_TYPE_LEGACY,
   ];
 
-  static final $core.List<AddressType?> _byValue = $pb.ProtobufEnum.$_initByValueList(values, 2);
+  static final $core.List<AddressType?> _byValue = $pb.ProtobufEnum.$_initByValueList(values, 3);
   static AddressType? valueOf($core.int value) => value < 0 || value >= _byValue.length ? null : _byValue[value];
 
   const AddressType._(super.value, super.name);

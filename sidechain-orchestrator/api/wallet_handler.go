@@ -263,6 +263,8 @@ func receiveAddressTypesProto(w *wallet.WalletData) []pb.AddressType {
 			return pb.AddressType_ADDRESS_TYPE_SEGWIT, true
 		case wallet.ScriptTaproot:
 			return pb.AddressType_ADDRESS_TYPE_TAPROOT, true
+		case wallet.ScriptLegacy:
+			return pb.AddressType_ADDRESS_TYPE_LEGACY, true
 		default:
 			return pb.AddressType_ADDRESS_TYPE_UNSPECIFIED, false
 		}
@@ -940,6 +942,8 @@ func (h *WalletHandler) GetNewAddress(ctx context.Context, req *pb.GetNewAddress
 		kind = wallet.ScriptNativeSegwit
 	case pb.AddressType_ADDRESS_TYPE_TAPROOT:
 		kind = wallet.ScriptTaproot
+	case pb.AddressType_ADDRESS_TYPE_LEGACY:
+		kind = wallet.ScriptLegacy
 	default:
 		kind = wallet.ScriptUnknown
 	}

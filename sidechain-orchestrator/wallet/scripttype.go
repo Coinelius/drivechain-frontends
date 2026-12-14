@@ -290,8 +290,8 @@ func bytesLess(a, b []byte) bool {
 }
 
 // ReceiveKinds lists the address kinds a wallet derives, its own kind first.
-// A hot single-sig wallet on a standard segwit or taproot account derives both;
-// everything else serves exactly one kind.
+// A hot single-sig wallet on a standard segwit or taproot account derives both,
+// and legacy P2PKH; everything else serves exactly one kind.
 func ReceiveKinds(w *WalletData) []ScriptKind {
 	if w == nil {
 		return nil
@@ -302,9 +302,9 @@ func ReceiveKinds(w *WalletData) []ScriptKind {
 	}
 	switch primary {
 	case ScriptNativeSegwit:
-		return []ScriptKind{ScriptNativeSegwit, ScriptTaproot}
+		return []ScriptKind{ScriptNativeSegwit, ScriptTaproot, ScriptLegacy}
 	case ScriptTaproot:
-		return []ScriptKind{ScriptTaproot, ScriptNativeSegwit}
+		return []ScriptKind{ScriptTaproot, ScriptNativeSegwit, ScriptLegacy}
 	default:
 		return []ScriptKind{primary}
 	}
