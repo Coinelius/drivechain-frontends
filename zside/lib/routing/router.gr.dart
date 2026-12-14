@@ -43,22 +43,6 @@ class ZSideMeltCastTabRoute extends PageRouteInfo<void> {
 }
 
 /// generated route for
-/// [ZSideShieldDeshieldTabPage]
-class ZSideShieldDeshieldTabRoute extends PageRouteInfo<void> {
-  const ZSideShieldDeshieldTabRoute({List<PageRouteInfo>? children})
-    : super(ZSideShieldDeshieldTabRoute.name, initialChildren: children);
-
-  static const String name = 'ZSideShieldDeshieldTabRoute';
-
-  static PageInfo page = PageInfo(
-    name,
-    builder: (data) {
-      return const ZSideShieldDeshieldTabPage();
-    },
-  );
-}
-
-/// generated route for
 /// [ZSideTransferTabPage]
 class ZSideTransferTabRoute extends PageRouteInfo<void> {
   const ZSideTransferTabRoute({List<PageRouteInfo>? children})

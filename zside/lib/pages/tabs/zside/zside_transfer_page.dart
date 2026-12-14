@@ -138,9 +138,8 @@ class UTXOSearchField extends StatelessWidget {
   }
 }
 
-/// The head of a Transfer card: a grey kind label over the title, the send button and the "…" menu.
+/// The head of a Transfer card: the title, the send button and the "…" menu.
 class _TransferCardHead extends StatelessWidget {
-  final String kind;
   final String title;
   final String subtitle;
   final String sendLabel;
@@ -148,7 +147,6 @@ class _TransferCardHead extends StatelessWidget {
   final List<SailMenuEntity> Function() menuItems;
 
   const _TransferCardHead({
-    required this.kind,
     required this.title,
     required this.subtitle,
     required this.sendLabel,
@@ -162,8 +160,6 @@ class _TransferCardHead extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        SailText.secondary12(kind),
-        const SizedBox(height: SailStyleValues.padding04),
         Row(
           children: [
             Expanded(child: SailText.primary16(title, bold: true)),
@@ -514,7 +510,6 @@ class _TransparentUTXOTableState extends State<TransparentUTXOTable> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _TransferCardHead(
-                  kind: 'Transparent coins',
                   title: 'Transparent UTXOs',
                   subtitle: 'List of unspent transaction outputs in your transparent address',
                   sendLabel: 'Send transparent coins',
@@ -529,8 +524,9 @@ class _TransparentUTXOTableState extends State<TransparentUTXOTable> {
                   child: SailTable(
                     getRowId: (index) => widget.entries[index].txid,
                     headerBuilder: (context) => [
+                      const SailTableHeaderCell(name: ''),
                       SailTableHeaderCell(
-                        name: 'Confirmations',
+                        name: 'Conf',
                         onSort: () => onSort('confirmations'),
                       ),
                       SailTableHeaderCell(
@@ -550,23 +546,39 @@ class _TransparentUTXOTableState extends State<TransparentUTXOTable> {
                       final entry = widget.entries[row];
                       return [
                         SailTableCell(
+                          value: 'Shield',
+                          hugContent: true,
+                          child: SailButton(
+                            key: ValueKey('shield_${entry.txid}'),
+                            label: 'Shield',
+                            variant: ButtonVariant.secondary,
+                            insideTable: true,
+                            onPressed: () => showThemedDialog(
+                              context: context,
+                              builder: (context) => ShieldUTXOAction(utxo: entry),
+                            ),
+                          ),
+                        ),
+                        SailTableCell(
                           value: entry.confirmations.toString(),
                         ),
                         SailTableCell(
-                          value: formatter.formatBTC(entry.amount),
+                          value: amountWithoutUnit(formatter.formatBTC(entry.amount)),
                           monospace: true,
                         ),
                         SailTableCell(
                           value: entry.address,
                         ),
                         SailTableCell(
-                          value: entry.txid,
+                          value: shortOutpoint(entry.txid),
                           copyValue: entry.txid,
+                          monospace: true,
                         ),
                       ];
                     },
                     rowCount: widget.entries.length,
                     sortColumnIndex: [
+                      '',
                       'confirmations',
                       'amount',
                       'address',
@@ -574,7 +586,9 @@ class _TransparentUTXOTableState extends State<TransparentUTXOTable> {
                     ].indexOf(sortColumn),
                     sortAscending: sortAscending,
                     onSort: (columnIndex, ascending) {
-                      onSort(['confirmations', 'amount', 'address', 'txid'][columnIndex]);
+                      if (columnIndex > 0) {
+                        onSort(['', 'confirmations', 'amount', 'address', 'txid'][columnIndex]);
+                      }
                     },
                     onDoubleTap: (rowId) {
                       final utxo = widget.entries.firstWhere(
@@ -708,7 +722,6 @@ class _PrivateUTXOTableState extends State<PrivateUTXOTable> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _TransferCardHead(
-                  kind: 'Private coins',
                   title: 'Private UTXOs',
                   subtitle: 'List of unspent transaction outputs in your private address',
                   sendLabel: 'Send private coins',
@@ -724,7 +737,7 @@ class _PrivateUTXOTableState extends State<PrivateUTXOTable> {
                     getRowId: (index) => widget.entries[index].txid,
                     headerBuilder: (context) => [
                       SailTableHeaderCell(
-                        name: 'Confirmations',
+                        name: 'Conf',
                         onSort: () => onSort('confirmations'),
                       ),
                       SailTableHeaderCell(
@@ -743,7 +756,7 @@ class _PrivateUTXOTableState extends State<PrivateUTXOTable> {
                           value: entry.confirmations.toString(),
                         ),
                         SailTableCell(
-                          value: formatter.formatBTC(entry.amount),
+                          value: amountWithoutUnit(formatter.formatBTC(entry.amount)),
                           monospace: true,
                           textColor: getCastColor(entry.amount, SailTheme.of(context).colors),
                         ),
@@ -804,4 +817,15 @@ class _PrivateUTXOTableState extends State<PrivateUTXOTable> {
       ),
     );
   }
+}
+
+/// [formatted] without its trailing unit, such as " ECX".
+String amountWithoutUnit(String formatted) => formatted.replaceFirst(RegExp(r' [A-Za-z]+$'), '');
+
+/// A txid:vout outpoint cut to its first and last 4 bytes, such as 18832ee6...59178dc3:1.
+String shortOutpoint(String outpoint) {
+  final colon = outpoint.lastIndexOf(':');
+  final hash = colon < 0 ? outpoint : outpoint.substring(0, colon);
+  final vout = colon < 0 ? '' : outpoint.substring(colon);
+  return hash.length <= 16 ? outpoint : '${hash.substring(0, 8)}...${hash.substring(hash.length - 8)}$vout';
 }

@@ -122,20 +122,14 @@ class ZSideModule extends SidechainModule {
 
   @override
   List<ShellTab> get tabs => const [
-    ShellTab(
-      label: 'Shield/Deshield',
-      route: ZSideShieldDeshieldTabRoute(),
-      sourceFiles: ['zside_shield_deshield_page.dart'],
-    ),
+    ShellTab(label: 'Shield/Deshield', route: ZSideTransferTabRoute(), sourceFiles: ['zside_transfer_page.dart']),
     ShellTab(label: 'Melt/Cast', route: ZSideMeltCastTabRoute(), sourceFiles: ['zside_melt_cast_page.dart']),
-    ShellTab(label: 'Transfer', route: ZSideTransferTabRoute(), sourceFiles: ['zside_transfer_page.dart']),
   ];
 
   @override
   List<AutoRoute> get tabRoutes => [
-    AutoRoute(page: ZSideMeltCastTabRoute.page),
-    AutoRoute(page: ZSideShieldDeshieldTabRoute.page),
     AutoRoute(page: ZSideTransferTabRoute.page),
+    AutoRoute(page: ZSideMeltCastTabRoute.page),
   ];
 
   @override

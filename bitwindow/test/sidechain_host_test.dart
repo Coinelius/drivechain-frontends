@@ -245,7 +245,6 @@ void main() {
         expect([for (final t in hostedTabs(ZSideModule())) t.label].sublist(4), [
           'Shield/Deshield',
           'Melt/Cast',
-          'zSide Transfer',
           'Parent Chain',
         ]);
       },

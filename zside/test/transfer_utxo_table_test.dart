@@ -70,7 +70,7 @@ void main() {
       await pumpTables(tester, count);
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Confirmations'), findsNWidgets(2));
+      expect(find.text('Conf'), findsNWidgets(2));
       if (count > 0) {
         expect(find.text('transparent0'), findsWidgets);
         expect(find.text('private0'), findsWidgets);
@@ -78,14 +78,17 @@ void main() {
     });
   }
 
-  testWidgets('a transfer card shows its kind over the title, one send button and a "…" menu', (tester) async {
+  testWidgets('a transfer card shows its title once, one send button, a "…" menu and a Shield button per coin', (
+    tester,
+  ) async {
     final picked = <String>[];
     await pumpTables(tester, 1, picked: picked);
 
-    expect(find.text('Transparent coins'), findsOneWidget);
+    expect(find.text('Transparent coins'), findsNothing);
+    expect(find.text('Private coins'), findsNothing);
     expect(find.text('Transparent UTXOs'), findsOneWidget);
-    expect(find.text('Private coins'), findsOneWidget);
-    expect(find.byType(SailButton), findsNWidgets(2));
+    expect(find.byType(SailButton), findsNWidgets(3));
+    expect(find.widgetWithText(SailButton, 'Shield'), findsOneWidget);
 
     await tester.tap(find.text('Send transparent coins'));
     await tester.pump();
@@ -120,5 +123,18 @@ void main() {
     await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -600));
     await tester.pumpAndSettle();
     expect(tester.getRect(find.byKey(const Key('private'))).bottom, lessThanOrEqualTo(700));
+  });
+
+  test('an outpoint shows its first and last 4 bytes and its vout', () {
+    expect(
+      shortOutpoint('18832ee6aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa59178dc3:1'),
+      '18832ee6...59178dc3:1',
+    );
+    expect(shortOutpoint('deposit7'), 'deposit7');
+  });
+
+  test('an amount loses its unit', () {
+    expect(amountWithoutUnit('0.5000,0000 ECX'), '0.5000,0000');
+    expect(amountWithoutUnit('12 345 sats'), '12 345');
   });
 }
