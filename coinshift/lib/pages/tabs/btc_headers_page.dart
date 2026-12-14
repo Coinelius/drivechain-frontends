@@ -54,7 +54,6 @@ class BtcHeadersPage extends StatelessWidget {
                     ];
                   },
                   rowCount: rows.length,
-                  drawGrid: true,
                   onDoubleTap: (hash) => Clipboard.setData(ClipboardData(text: hash)),
                   emptyPlaceholder: 'No BTC headers yet',
                 ),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sail_ui/sail_ui.dart';
 
-Widget _wrap(Widget child, {SailThemeStyle style = SailThemeStyle.sail}) {
+Widget _wrap(Widget child, {SailThemeStyle style = SailThemeStyle.bitwindowV2}) {
   return MaterialApp(
     home: SailTheme(
       data: SailThemeData.lightTheme(

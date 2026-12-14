@@ -170,7 +170,6 @@ class _OffersCard extends StatelessWidget {
                 ),
               ],
               rowCount: offers.length,
-              drawGrid: true,
               emptyPlaceholder: 'No offers',
             ),
           ),
@@ -214,7 +213,6 @@ class _MakerReservationsCard extends StatelessWidget {
           ];
         },
         rowCount: rows.length,
-        drawGrid: true,
         emptyPlaceholder: 'No reservations of your offers',
       ),
     );
@@ -268,7 +266,6 @@ class _BtcBalanceCard extends StatelessWidget {
           ];
         },
         rowCount: offers.length,
-        drawGrid: true,
         emptyPlaceholder: 'No BTC received yet',
       ),
     );

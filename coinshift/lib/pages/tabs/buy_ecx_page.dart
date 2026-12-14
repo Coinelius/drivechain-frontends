@@ -120,7 +120,6 @@ class _OffersCard extends StatelessWidget {
           ];
         },
         rowCount: offers.length,
-        drawGrid: true,
         emptyPlaceholder: 'No offers',
       ),
     );
@@ -160,7 +159,6 @@ class _TakerReservationsCard extends StatelessWidget {
           ];
         },
         rowCount: rows.length,
-        drawGrid: true,
         emptyPlaceholder: 'No reservations',
       ),
     );
