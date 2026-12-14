@@ -420,6 +420,7 @@ void main() {
       String chain = 'thunder',
       PageRouteInfo? tab,
       Size size = const Size(1440, 1024),
+      SailThemeStyle? style,
     }) async {
       addTearDown(() async {
         await tester.pumpWidget(const SizedBox());
@@ -431,6 +432,9 @@ void main() {
           arguments: {'chain': chain, if (tab != null) 'tab': encodeRoute(tab)},
           log: GetIt.I.get<Logger>(),
           router: router,
+          look: style == null
+              ? null
+              : SailAppLook(theme: SailThemeValues.light, font: SailFontValues.inter, fontScale: 1, style: style),
         ),
       );
       await settle(tester);
@@ -753,10 +757,17 @@ void main() {
       expect(find.text('page ${ParentChainRoute.name}'), findsOneWidget, reason: 'the keys skip the dimmed tabs');
     });
 
+    testWidgets('Classic shows no parent chain header', (tester) async {
+      await pumpWindow(tester, style: SailThemeStyle.classic);
+
+      expect(find.byKey(const ValueKey('parent_chain_header')), findsNothing);
+      expect(find.text('Your Thunder balance'), findsNothing);
+    });
+
     testWidgets('a running chain shows the parent chain header on its own tabs, and not on Parent Chain', (
       tester,
     ) async {
-      await pumpWindow(tester);
+      await pumpWindow(tester, style: SailThemeStyle.bitwindowV2);
 
       final header = find.byKey(const ValueKey('parent_chain_header'));
       expect(header, findsOneWidget);
@@ -770,14 +781,14 @@ void main() {
     });
 
     testWidgets('the header shows a dash for deposits before the slot list loads', (tester) async {
-      await pumpWindow(tester);
+      await pumpWindow(tester, style: SailThemeStyle.bitwindowV2);
 
       final header = find.byKey(const ValueKey('parent_chain_header'));
       expect(find.descendant(of: header, matching: find.text(unknownFigure)), findsWidgets);
     });
 
     testWidgets('the header wraps in a narrow window and does not overflow', (tester) async {
-      await pumpWindow(tester, size: const Size(700, 1024));
+      await pumpWindow(tester, size: const Size(700, 1024), style: SailThemeStyle.bitwindowV2);
 
       expect(find.byKey(const ValueKey('parent_chain_header')), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -791,7 +802,7 @@ void main() {
     testWidgets('Withdraw in the header opens Withdraw from Sidechain under Parent Chain', (tester) async {
       transferView.value = 1;
       addTearDown(() => transferView.value = 0);
-      await pumpWindow(tester);
+      await pumpWindow(tester, style: SailThemeStyle.bitwindowV2);
 
       await tester.tap(find.widgetWithText(SailButton, 'Withdraw'));
       await tester.pumpAndSettle();

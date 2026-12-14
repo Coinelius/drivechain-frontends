@@ -242,7 +242,7 @@ class _DesktopChainView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(height: nav.preferredSize.height, child: nav),
-            if (model.running && !onParentChain)
+            if (model.running && !onParentChain && !SailTheme.of(context).isClassic)
               Padding(
                 padding: EdgeInsets.fromLTRB(pad, pad, pad, 0),
                 child: ParentChainHeader(
