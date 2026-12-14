@@ -107,7 +107,7 @@ class ChecksTab extends StatelessWidget {
         );
         final selectedId = model.selectedCheckId;
         final card = SailCard(
-          title: model.checks.isEmpty ? 'Send ${activeTicker.name} Without an Internet Connection' : 'Your Checks',
+          title: model.checks.isEmpty ? 'Send coins without Internet' : 'Your Checks',
           subtitle: model.checks.isEmpty
               ? "Checks let you transfer ${activeTicker.name} to anyone. Create a check with a specific amount, and the recipient can cash it later when they're ready to claim the ${activeTicker.name}."
               : null,
@@ -165,19 +165,18 @@ class ChecksEmptyState extends StatelessWidget {
             SailText.primary15('How It Works'),
             const SailSpacing(SailStyleValues.padding08),
             SailText.secondary13(
-              '1. Create a check for a specific amount\n'
-              '2. Share the check data with anyone (QR code, text, print on paper)\n'
-              '3. The recipient cashes the check when convenient\n'
-              '4. Funds move directly to their wallet',
+              '1. Create a paper wallet (ie "check").\n'
+              '2. Fund it with coins.\n'
+              '3. Give to recipient.\n\n'
+              'They redeem the check at this screen, and funds are transferred to their personal wallet.',
             ),
             const SailSpacing(SailStyleValues.padding20),
-            SailText.primary15('Why Use Checks?'),
+            SailText.primary15('Benefits'),
             const SailSpacing(SailStyleValues.padding08),
             SailText.secondary13(
-              "• Gift ${activeTicker.name} without needing the recipient's address upfront\n"
-              "• Pay someone who's currently offline\n"
-              '• Pre-fund payments that can be claimed later\n'
-              '• Share value via any communication channel',
+              '1. Onboard new users!\n'
+              '2. Recipient does not need an ${activeTicker.symbol} wallet.\n'
+              '3. Tried-and-true gift card model.',
             ),
             const SailSpacing(SailStyleValues.padding20),
             SailRow(
