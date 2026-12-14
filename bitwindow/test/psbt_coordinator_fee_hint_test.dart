@@ -3,11 +3,14 @@ import 'package:bitwindow/widgets/psbt_coordinator_modal.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:sail_ui/sail_ui.dart';
 
 import 'test_utils.dart';
 
 void main() {
   setUpAll(loadBundledFonts);
+
+  setUp(() => GetIt.I.registerSingleton<BitcoinConfProvider>(_Conf()));
 
   tearDown(() => GetIt.I.reset());
 
@@ -33,4 +36,12 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+}
+
+class _Conf extends ChangeNotifier implements BitcoinConfProvider {
+  @override
+  BitcoinNetwork network = BitcoinNetwork.BITCOIN_NETWORK_REGTEST;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

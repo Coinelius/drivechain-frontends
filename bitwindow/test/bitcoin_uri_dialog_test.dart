@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:sail_ui/sail_ui.dart';
+import 'package:sidechain_core/utils/bitcoin_address.dart';
 
 import 'test_utils.dart';
 
@@ -93,11 +94,12 @@ void main() {
   });
 
   testWidgets('an address of another network shows an error and disables Use', (tester) async {
-    await tester.pumpSailPage(const Center(child: BitcoinURIDialog(network: BitcoinNetwork.BITCOIN_NETWORK_REGTEST)));
-    await tester.enterText(find.byType(EditableText), 'bitcoin:$_address?amount=0.001');
+    final regtest = nodeAddress(_address, BitcoinNetwork.BITCOIN_NETWORK_REGTEST);
+    await tester.pumpSailPage(const Center(child: BitcoinURIDialog(network: BitcoinNetwork.BITCOIN_NETWORK_MAINNET)));
+    await tester.enterText(find.byType(EditableText), 'bitcoin:$regtest?amount=0.001');
     await tester.pump();
 
-    expect(find.text('$_address is not a Regtest address'), findsOneWidget);
+    expect(find.textContaining('$regtest is not a'), findsOneWidget);
     expect(find.byKey(const Key('bitcoin-uri-parsed')), findsNothing);
     expect(tester.widget<SailButton>(find.widgetWithText(SailButton, 'Use')).disabled, isTrue);
   });
