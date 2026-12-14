@@ -44,6 +44,8 @@ List<int> billsForAmount(int sats) {
 }
 
 class PendingCastBill {
+  static final _rng = Random.secure();
+
   int powerOf;
 
   VoidCallback executeAction;
@@ -65,6 +67,8 @@ class PendingCastBill {
     while (executeTime.weekday != weekday) {
       executeTime = executeTime.add(const Duration(days: 1));
     }
+    // Uniformly random moment within that UTC day.
+    executeTime = executeTime.add(Duration(milliseconds: _rng.nextInt(Duration.millisecondsPerDay)));
 
     executeIn = now.durationUntil(executeTime);
 

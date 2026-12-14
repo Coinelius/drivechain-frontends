@@ -78,28 +78,32 @@ void main() {
     });
   }
 
-  testWidgets('a transfer card shows its title once, one send button, a "…" menu and a Shield button per coin', (
-    tester,
-  ) async {
-    final picked = <String>[];
-    await pumpTables(tester, 1, picked: picked);
+  testWidgets(
+    'a transfer card shows its title once, one send button, a "…" menu and a Shield or Deshield button per coin',
+    (
+      tester,
+    ) async {
+      final picked = <String>[];
+      await pumpTables(tester, 1, picked: picked);
 
-    expect(find.text('Transparent coins'), findsNothing);
-    expect(find.text('Private coins'), findsNothing);
-    expect(find.text('Transparent UTXOs'), findsOneWidget);
-    expect(find.byType(SailButton), findsNWidgets(3));
-    expect(find.widgetWithText(SailButton, 'Shield'), findsOneWidget);
+      expect(find.text('Transparent coins'), findsNothing);
+      expect(find.text('Private coins'), findsNothing);
+      expect(find.text('Transparent UTXOs'), findsOneWidget);
+      expect(find.byType(SailButton), findsNWidgets(4));
+      expect(find.widgetWithText(SailButton, 'Shield'), findsOneWidget);
+      expect(find.widgetWithText(SailButton, 'Deshield'), findsOneWidget);
 
-    await tester.tap(find.text('Send transparent coins'));
-    await tester.pump();
-    expect(picked, ['send transparent']);
+      await tester.tap(find.text('Send transparent coins'));
+      await tester.pump();
+      expect(picked, ['send transparent']);
 
-    await tester.tap(find.byType(SailRowMenuButton).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Copy address'));
-    await tester.pumpAndSettle();
-    expect(picked, ['send transparent', 'Copy address']);
-  });
+      await tester.tap(find.byType(SailRowMenuButton).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy address'));
+      await tester.pumpAndSettle();
+      expect(picked, ['send transparent', 'Copy address']);
+    },
+  );
 
   testWidgets('the phone Transfer page scrolls, so the private card is reachable', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 700));

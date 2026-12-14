@@ -736,6 +736,7 @@ class _PrivateUTXOTableState extends State<PrivateUTXOTable> {
                   child: SailTable(
                     getRowId: (index) => widget.entries[index].txid,
                     headerBuilder: (context) => [
+                      const SailTableHeaderCell(name: ''),
                       SailTableHeaderCell(
                         name: 'Conf',
                         onSort: () => onSort('confirmations'),
@@ -753,6 +754,20 @@ class _PrivateUTXOTableState extends State<PrivateUTXOTable> {
                       final entry = widget.entries[row];
                       return [
                         SailTableCell(
+                          value: 'Deshield',
+                          hugContent: true,
+                          child: SailButton(
+                            key: ValueKey('deshield_${entry.txid}'),
+                            label: 'Deshield',
+                            variant: ButtonVariant.secondary,
+                            insideTable: true,
+                            onPressed: () => showThemedDialog(
+                              context: context,
+                              builder: (context) => DeshieldUTXOAction(utxo: entry),
+                            ),
+                          ),
+                        ),
+                        SailTableCell(
                           value: entry.confirmations.toString(),
                         ),
                         SailTableCell(
@@ -761,20 +776,24 @@ class _PrivateUTXOTableState extends State<PrivateUTXOTable> {
                           textColor: getCastColor(entry.amount, SailTheme.of(context).colors),
                         ),
                         SailTableCell(
-                          value: entry.txid,
+                          value: shortOutpoint(entry.txid),
                           copyValue: entry.txid,
+                          monospace: true,
                         ),
                       ];
                     },
                     rowCount: widget.entries.length,
                     sortColumnIndex: [
+                      '',
                       'confirmations',
                       'amount',
                       'txid',
                     ].indexOf(sortColumn),
                     sortAscending: sortAscending,
                     onSort: (columnIndex, ascending) {
-                      onSort(['confirmations', 'amount', 'txid'][columnIndex]);
+                      if (columnIndex > 0) {
+                        onSort(['', 'confirmations', 'amount', 'txid'][columnIndex]);
+                      }
                     },
                     onDoubleTap: (rowId) {
                       final utxo = widget.entries.firstWhere(
