@@ -247,6 +247,7 @@ Future<void> _runMainWindow(SidechainModule module, Logger log, Directory applic
         );
       },
       accentColor: rpc.chain.color,
+      windowColor: rpc.chain.windowColor,
       log: log,
     ),
   );

@@ -1,0 +1,56 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sail_ui/sail_ui.dart';
+
+const _red = Color(0xffB0432F);
+
+SailThemeData _theme(SailThemeStyle style) =>
+    SailThemeData.lightTheme(SailColorScheme.orange, true, SailFontValues.inter, style).withWindowColor(_red);
+
+void main() {
+  test('Classic takes the window colour for its tab and selection', () {
+    final theme = _theme(SailThemeStyle.classic);
+
+    expect(theme.windowColor, _red);
+    expect(theme.chrome.navIndicator, _red);
+    expect(theme.chrome.tableSelection, isNot(classicChrome.tableSelection));
+  });
+
+  test('Modern ignores the window colour', () {
+    final theme = _theme(SailThemeStyle.bitwindowV2);
+
+    expect(theme.windowColor, isNull);
+    expect(theme.chrome, same(sailBundleFor(SailThemeStyle.bitwindowV2).chrome));
+  });
+
+  testWidgets('a Classic menu bar takes the window colour, and the L1 window blue', (tester) async {
+    Future<Color?> menuBar(SailThemeData theme) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SailTheme(
+            data: theme,
+            child: SailMenuBar(
+              menus: const [PlatformMenu(label: 'File', menus: [])],
+              child: const SizedBox(),
+            ),
+          ),
+        ),
+      );
+      final bar = tester.widget<Container>(
+        find.ancestor(of: find.text('File'), matching: find.byType(Container)).last,
+      );
+      return (bar.decoration! as BoxDecoration).color;
+    }
+
+    final l1 = SailThemeData.lightTheme(SailColorScheme.orange, true, SailFontValues.inter, SailThemeStyle.classic);
+    expect(await menuBar(l1), classicMenuBar(classicHighlight));
+    final modern = SailThemeData.lightTheme(
+      SailColorScheme.orange,
+      true,
+      SailFontValues.inter,
+      SailThemeStyle.bitwindowV2,
+    );
+    expect(await menuBar(modern), modern.colors.background);
+    expect(await menuBar(_theme(SailThemeStyle.classic)), classicMenuBar(_red));
+  });
+}

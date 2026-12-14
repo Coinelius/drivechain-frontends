@@ -11,7 +11,10 @@ const Color _grid = Color(0xffD8D8D8);
 const Color _text = Color(0xff000000);
 const Color _textSecondary = Color(0xff404040);
 const Color _textHint = Color(0xff808080);
-const Color _highlight = Color(0xff308CC6);
+const Color _highlight = classicHighlight;
+
+/// The L1 window's highlight blue.
+const Color classicHighlight = Color(0xff308CC6);
 const Color _highlightLight = Color(0xffCBE3EF);
 const Color _negative = Color(0xffCC0000);
 
@@ -94,3 +97,28 @@ const SailChrome classicChrome = SailChrome(
   tableSelection: _highlightLight,
   density: SailDensity.compact,
 );
+
+/// Classic chrome with [window] as the highlight, for a sidechain window.
+SailChrome classicChromeFor(Color window) => SailChrome(
+  radius: classicChrome.radius,
+  radiusSmall: classicChrome.radiusSmall,
+  radiusLarge: classicChrome.radiusLarge,
+  bevel: null,
+  fontFamily: classicChrome.fontFamily,
+  tableFontFeatures: classicChrome.tableFontFeatures,
+  buttonsRaised: false,
+  fieldsSunken: false,
+  panel: classicPanel,
+  titleBar: classicTitleBar,
+  tooltipBackground: classicChrome.tooltipBackground,
+  flatControls: true,
+  borderedButtons: true,
+  folderTabs: true,
+  navIndicator: window,
+  navTabOutline: classicChrome.navTabOutline,
+  tableSelection: Color.alphaBlend(window.withValues(alpha: 0.2), _base),
+  density: classicChrome.density,
+);
+
+/// The menu bar of a window: [window] as a faint tint over the window grey.
+Color classicMenuBar(Color window) => Color.alphaBlend(window.withValues(alpha: 0.1), _window);

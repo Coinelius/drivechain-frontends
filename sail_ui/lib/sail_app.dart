@@ -7,6 +7,9 @@ import 'package:logger/logger.dart';
 import 'package:sail_ui/sail_ui.dart';
 
 class SailApp extends StatefulWidget {
+  /// The style of the running app, for code that has no BuildContext. Null before the app builds.
+  static SailThemeStyle? activeStyle;
+
   final Future<void> Function(BuildContext context)? initMethod;
   final Color accentColor;
   final bool dense;
@@ -17,6 +20,9 @@ class SailApp extends StatefulWidget {
   /// The saved look, read before the first frame. When null, the app reads it after the first frame.
   final SailAppLook? look;
 
+  /// The colour that tells this window apart, see [SailThemeData.windowColor].
+  final Color? windowColor;
+
   const SailApp({
     super.key,
     required this.builder,
@@ -25,6 +31,7 @@ class SailApp extends StatefulWidget {
     required this.dense,
     this.initMethod,
     this.look,
+    this.windowColor,
   });
 
   @override
@@ -217,14 +224,13 @@ class SailAppState extends State<SailApp> with WidgetsBindingObserver {
     Color? accentColor,
   ]) {
     final color = accentColor ?? widget.accentColor;
-    switch (themeType) {
-      case SailThemeValues.light:
-        return SailThemeData.lightTheme(color, dense, font, style);
-      case SailThemeValues.dark:
-        return SailThemeData.darkTheme(color, dense, font, style);
-      default:
-        throw Exception('Could not get theme');
-    }
+    final data = switch (themeType) {
+      SailThemeValues.light => SailThemeData.lightTheme(color, dense, font, style),
+      SailThemeValues.dark => SailThemeData.darkTheme(color, dense, font, style),
+      _ => throw Exception('Could not get theme'),
+    };
+    SailApp.activeStyle = style;
+    return data.withWindowColor(widget.windowColor);
   }
 
   @override

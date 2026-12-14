@@ -331,6 +331,7 @@ class _SidechainWindowAppState extends State<SidechainWindowApp> {
       look: widget.look,
       dense: true,
       accentColor: module?.chain.color ?? SailColorScheme.orange,
+      windowColor: module?.chain.windowColor,
       builder: (context) {
         final theme = SailTheme.of(context);
         return MaterialApp.router(

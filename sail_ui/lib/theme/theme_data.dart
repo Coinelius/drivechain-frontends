@@ -10,6 +10,9 @@ class SailThemeData with Diagnosticable {
   final SailThemeStyle style;
   final SailChrome chrome;
 
+  /// The colour that tells this window apart from the other chains' windows. Null for the L1 window.
+  final Color? windowColor;
+
   const SailThemeData({
     required this.type,
     required this.colors,
@@ -17,9 +20,29 @@ class SailThemeData with Diagnosticable {
     required this.font,
     required this.style,
     required this.chrome,
+    this.windowColor,
   });
 
   bool isLightMode() => type == SailThemeValues.light;
+
+  /// True for Classic, whose layout choices Modern does not share.
+  bool get isClassic => style == SailThemeStyle.classic;
+
+  /// Classic takes [color] for its highlight and menu bar tint; other styles ignore it.
+  SailThemeData withWindowColor(Color? color) {
+    if (color == null || !isClassic) {
+      return this;
+    }
+    return SailThemeData(
+      type: type,
+      colors: colors,
+      dense: dense,
+      font: font,
+      style: style,
+      chrome: classicChromeFor(color),
+      windowColor: color,
+    );
+  }
 
   factory SailThemeData.lightTheme(
     Color primary,

@@ -21,6 +21,9 @@ abstract class Sidechain extends Binary {
 
   int get slot;
 
+  /// The Classic highlight of this chain's window, so its windows tell apart at a glance. Null keeps the L1 blue.
+  Color? get windowColor => null;
+
   /// The key the orchestrator files this chain under. It differs from the
   /// display name: `Big Block Covenant` files under `bbc`.
   String get registryKey {
@@ -509,6 +512,9 @@ class Thunder extends Sidechain {
 
   @override
   BinaryType get type => BinaryType.BINARY_TYPE_THUNDER;
+
+  @override
+  Color? get windowColor => const Color(0xff228B22);
 
   @override
   Color color = SailColorScheme.purple;
@@ -1004,6 +1010,9 @@ class CoinShift extends Sidechain {
 
   @override
   BinaryType get type => BinaryType.BINARY_TYPE_COINSHIFT;
+
+  @override
+  Color? get windowColor => const Color(0xffB0432F);
 
   @override
   Color color = SailColorScheme.orange;
