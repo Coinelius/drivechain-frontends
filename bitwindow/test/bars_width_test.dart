@@ -392,7 +392,7 @@ void main() {
     await pumpBars(tester, 1024, style: SailThemeStyle.bitwindowV2);
 
     expect(tester.takeException(), isNull);
-    expect(find.text(r'BTC $100 000'), findsOneWidget);
+    expect(find.text(r'ECX $100 000'), findsOneWidget);
     expect(tester.getTopRight(find.byType(ResetButton)).dx, lessThanOrEqualTo(1024));
   });
 

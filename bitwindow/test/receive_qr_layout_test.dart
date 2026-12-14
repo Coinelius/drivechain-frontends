@@ -178,7 +178,7 @@ Finder _stripQr() => find.descendant(of: _strip(), matching: find.byType(QrImage
 
 Finder _stripAddress() => find.descendant(of: _strip(), matching: find.text(_address));
 
-Finder _addressCard() => find.widgetWithText(SailCard, _cardTitle);
+Finder _addressCard([String title = _cardTitle]) => find.widgetWithText(SailCard, title);
 
 Finder _qr() => find.descendant(of: _addressCard(), matching: find.byType(QrImageView));
 
@@ -315,7 +315,10 @@ void main() {
     await tester.pump();
 
     expect(regtestWarning(), findsOneWidget);
-    expect(tester.getBottomLeft(regtestWarning()).dy, lessThanOrEqualTo(tester.getTopLeft(_addressCard()).dy));
+    expect(
+      tester.getBottomLeft(regtestWarning()).dy,
+      lessThanOrEqualTo(tester.getTopLeft(_addressCard('Receive Bitcoin on L1')).dy),
+    );
     expect(tester.takeException(), isNull);
   });
 

@@ -563,15 +563,16 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await chord(LogicalKeyboardKey.altLeft, LogicalKeyboardKey.digit5);
+      await chord(LogicalKeyboardKey.altLeft, LogicalKeyboardKey.digit6);
       expect(find.text('page ${ParentChainRoute.name}'), findsOneWidget);
       await tester.tap(find.text('BMM'));
       await tester.pumpAndSettle();
       await chord(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.arrowLeft);
+      await chord(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.arrowLeft);
       expect(
         find.text('page ${SidechainSettingsRoute.name}'),
         findsOneWidget,
-        reason: 'Settings comes before Parent Chain',
+        reason: 'Settings and Throughput come before Parent Chain',
       );
       await chord(LogicalKeyboardKey.altLeft, LogicalKeyboardKey.digit1);
       expect(find.text('page ${SidechainHomepageRoute.name}'), findsOneWidget);
@@ -579,8 +580,9 @@ void main() {
       expect(find.text('page ${ExplorerRoute.name}'), findsOneWidget);
       await chord(LogicalKeyboardKey.altLeft, LogicalKeyboardKey.digit3);
       expect(find.text('page ${ConsoleTabRoute.name}'), findsOneWidget);
-      await chord(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.arrowRight);
-      await chord(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.arrowRight);
+      for (var i = 0; i < 3; i++) {
+        await chord(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.arrowRight);
+      }
       expect(find.text('page ${ParentChainRoute.name}'), findsOneWidget, reason: 'Parent Chain lands on Transfer');
     });
 
