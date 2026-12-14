@@ -117,3 +117,6 @@ SailChrome classicChromeFor(Color window) => SailChrome(
 
 /// The menu bar of a window: [window] as a faint tint over the window grey.
 Color classicMenuBar(Color window) => Color.alphaBlend(window.withValues(alpha: 0.1), _window);
+
+/// The title bar of a window: a touch stronger than [classicMenuBar].
+Color classicTitleBar(Color window) => Color.alphaBlend(window.withValues(alpha: 0.2), _window);

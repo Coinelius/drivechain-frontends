@@ -56,7 +56,9 @@ void main() {
     expect(await menuBar(_theme(SailThemeStyle.classic)), classicMenuBar(_red));
   });
 
-  testWidgets('the title bar takes the Classic menu bar colour, and Modern the system colour', (tester) async {
+  testWidgets('the title bar takes a stronger tint than the Classic menu bar, and Modern the system colour', (
+    tester,
+  ) async {
     final sent = <Object?>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('bitwindow/titlebar'), (
       call,
@@ -71,6 +73,6 @@ void main() {
     await tintTitleBar(l1);
     await tintTitleBar(_theme(SailThemeStyle.bitwindowV2));
 
-    expect(sent, [classicMenuBar(_red).toARGB32(), classicMenuBar(classicHighlight).toARGB32(), null]);
+    expect(sent, [classicTitleBar(_red).toARGB32(), classicTitleBar(classicHighlight).toARGB32(), null]);
   });
 }
