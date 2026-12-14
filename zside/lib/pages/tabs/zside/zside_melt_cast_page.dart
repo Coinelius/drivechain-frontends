@@ -7,6 +7,7 @@ import 'package:sail_ui/sail_ui.dart';
 import 'package:zside/providers/cast_provider.dart';
 import 'package:zside/providers/zside_provider.dart';
 import 'package:zside/pages/tabs/zside/zside_bill_page.dart';
+import 'package:zside/pages/tabs/zside/zside_melt_cast_classic.dart';
 import 'package:zside/widgets/containers/tabs/zside_tab_widgets.dart';
 
 @RoutePage()
@@ -15,6 +16,9 @@ class ZSideMeltCastTabPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (SailTheme.of(context).isClassic && !SailStyleValues.phoneLayout(context)) {
+      return const ClassicMeltCastPage();
+    }
     return ViewModelBuilder.reactive(
       viewModelBuilder: () => ZSideMeltCastViewModel(),
       builder: ((context, model, child) {

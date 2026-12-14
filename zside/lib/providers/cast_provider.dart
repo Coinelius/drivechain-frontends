@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
@@ -9,6 +10,38 @@ import 'package:zside/providers/zside_provider.dart';
 
 const lowestCastValueSats = 1;
 const maxCastFactor = 42;
+
+/// The weekday a bill of 2^(powerOf-1) sats broadcasts on: 1 sat Saturday, 2 Friday, … 64 Sunday, then again.
+int billWeekday(int powerOf) => const [
+  DateTime.saturday,
+  DateTime.friday,
+  DateTime.thursday,
+  DateTime.wednesday,
+  DateTime.tuesday,
+  DateTime.monday,
+  DateTime.sunday,
+][(powerOf - 1) % 7];
+
+const billDayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+/// The name of the weekday a bill of [powerOf] broadcasts on.
+String billDayName(int powerOf) => billDayNames[billWeekday(powerOf) - 1];
+
+/// The fee each shield and deshield pays, in sats.
+const shieldFeeSats = 10000;
+
+/// Up to 4 bills that cast [sats], largest first, as powerOf values; each bill is above the fee.
+List<int> billsForAmount(int sats) {
+  final bills = <int>[];
+  var left = sats;
+  while (bills.length < 4 && left > shieldFeeSats) {
+    final powerOf = min(left.bitLength, maxCastFactor);
+    if (1 << (powerOf - 1) <= shieldFeeSats) break;
+    bills.add(powerOf);
+    left -= 1 << (powerOf - 1);
+  }
+  return bills;
+}
 
 class PendingCastBill {
   int powerOf;
@@ -27,33 +60,7 @@ class PendingCastBill {
     DateTime now = DateTime.now().toUtc();
     executeTime = DateTime.utc(now.year, now.month, now.day + 1);
 
-    int weekday;
-
-    switch (powerOf % 7) {
-      case 1:
-        weekday = DateTime.sunday;
-        break;
-      case 2:
-        weekday = DateTime.monday;
-        break;
-      case 3:
-        weekday = DateTime.tuesday;
-        break;
-      case 4:
-        weekday = DateTime.wednesday;
-        break;
-      case 5:
-        weekday = DateTime.thursday;
-        break;
-      case 6:
-        weekday = DateTime.friday;
-        break;
-      case 0:
-        weekday = DateTime.saturday;
-        break;
-      default:
-        throw Exception('Invalid powerOf value');
-    }
+    final weekday = billWeekday(powerOf);
 
     while (executeTime.weekday != weekday) {
       executeTime = executeTime.add(const Duration(days: 1));
@@ -167,6 +174,20 @@ class CastProvider extends ChangeNotifier {
     } catch (error) {
       log.e('could not cast ${error.toString()}');
     }
+  }
+
+  /// Every scheduled deshield, soonest first.
+  List<(PendingCastBill, PendingDeshield)> get scheduled => [
+    for (final bill in futureCasts.skip(1).toList()..sort((a, b) => a.executeTime.compareTo(b.executeTime)))
+      for (final pending in bill.pendingShields) (bill, pending),
+  ];
+
+  /// Drops every scheduled deshield.
+  void cancelAll() {
+    for (final bill in futureCasts) {
+      bill.pendingShields.clear();
+    }
+    notifyListeners();
   }
 
   void castWhenMeltCompleted(double meltAmount) {

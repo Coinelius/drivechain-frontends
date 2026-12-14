@@ -24,13 +24,73 @@ String _groupDigits(String digits) {
 
 /// Shows the Bill Amounts table in a dialog.
 Future<void> showBillAmounts(BuildContext context) async {
+  final classic = SailTheme.of(context).isClassic;
   await widgetDialog(
     context: context,
-    title: 'Bill Amounts',
-    maxWidth: 820,
-    child: const BillAmountsTable(),
+    title: classic ? 'Bill Table' : 'Bill Amounts',
+    maxWidth: classic ? 640 : 820,
+    child: classic ? const ClassicBillTable() : const BillAmountsTable(),
   );
 }
+
+/// A bill of 2^(powerOf-1) sats in BTC, without a unit.
+String billBTC(int powerOf) => formatBitcoin(satoshiToBTC(1 << (powerOf - 1)), symbol: '');
+
+/// The Qt bill table: the broadcast day, then the 42 bills in three columns of 14, smallest first.
+class ClassicBillTable extends StatelessWidget {
+  const ClassicBillTable({super.key});
+
+  static const rows = 14;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = SailTheme.of(context);
+    final hairline = BorderSide(color: theme.colors.divider);
+    Widget cell(Widget child) => Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), child: child);
+
+    return SailColumn(
+      spacing: SailStyleValues.padding08,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SailText.primary13('These bills are the fixed amounts that all Cast operations will choose from.'),
+        SailText.secondary13('Deshielding costs .0001 Z so Bill amounts beneath that value are not used in practice.'),
+        Table(
+          border: TableBorder(horizontalInside: hairline, bottom: hairline),
+          defaultColumnWidth: const IntrinsicColumnWidth(),
+          children: [
+            TableRow(
+              children: [
+                cell(SailText.secondary12('Bill Broadcast Day')),
+                cell(SailText.secondary12('Bill Amounts')),
+                cell(const SizedBox.shrink()),
+                cell(const SizedBox.shrink()),
+              ],
+            ),
+            for (var row = 0; row < rows; row++)
+              TableRow(
+                children: [
+                  cell(SailText.primary12(billDayName(row + 1))),
+                  for (var column = 0; column < 3; column++)
+                    cell(
+                      SailText.primary12(
+                        billBTC(column * rows + row + 1),
+                        textAlign: TextAlign.right,
+                        monospace: true,
+                        color: billGreen,
+                      ),
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The green of a bill amount.
+const billGreen = Color(0xFF40B134);
 
 @RoutePage()
 class ZSideBillPage extends StatelessWidget {
@@ -53,7 +113,7 @@ class ZSideBillPage extends StatelessWidget {
 class BillAmountsTable extends StatelessWidget {
   const BillAmountsTable({super.key});
 
-  static const _days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  static final _days = [for (var powerOf = 1; powerOf <= 7; powerOf++) billDayName(powerOf)];
 
   @override
   Widget build(BuildContext context) {
