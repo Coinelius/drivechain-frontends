@@ -13,10 +13,6 @@ void main() {
     expect(displayAddress(p2pkh), startsWith('1'));
     expect(displayAddress(p2sh), startsWith('3'));
     expect(Base58Check.decode(displayAddress(p2pkh))!.payload, Base58Check.decode(p2pkh)!.payload);
-    expect(
-      displayAddress('bcrt1qw508d6qejxtdg4y5r3zarvary0c5xw7kygt080'),
-      'bcrt1qw508d6qejxtdg4y5r3zarvary0c5xw7kygt080',
-    );
   });
 
   test('a shown address goes back to the test prefix for a test node, and stays on mainnet', () {
@@ -30,5 +26,20 @@ void main() {
     expect(addressError(displayAddress(p2pkh), regtest), isNull);
     expect(addressError(p2pkh, regtest), isNull);
     expect(addressError(p2pkh, mainnet), isNotNull);
+  });
+
+  test('segwit and taproot addresses show as bc1 and go back to the test prefix for a test node', () {
+    const segwit = 'bcrt1qw508d6qejxtdg4y5r3zarvary0c5xw7kygt080';
+    const taproot = 'tb1pqqqqp399et2xygdj5xreqhjjvcmzhxw4aywxecjdzew6hylgvsesf3hn0c';
+    final shownSegwit = displayAddress(segwit);
+    final shownTaproot = displayAddress(taproot);
+    expect(shownSegwit, startsWith('bc1q'));
+    expect(shownTaproot, startsWith('bc1p'));
+    expect(addressError(shownSegwit, mainnet), isNull);
+    expect(addressError(shownTaproot, mainnet), isNull);
+    expect(nodeAddress(shownSegwit, regtest), segwit);
+    expect(nodeAddress(shownTaproot, BitcoinNetwork.BITCOIN_NETWORK_TESTNET), taproot);
+    expect(addressError(shownSegwit, regtest), isNull);
+    expect(nodeAddress(shownSegwit, mainnet), shownSegwit);
   });
 }

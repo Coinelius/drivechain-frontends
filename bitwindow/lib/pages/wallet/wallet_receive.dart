@@ -835,8 +835,8 @@ class _ReceiveAddressesTableState extends State<ReceiveAddressesTable> {
               final used = entry.lastUsedAt.seconds == 0 ? null : entry.lastUsedAt.toDateTime().toLocal();
               return [
                 SailTableCell(
-                  value: entry.address,
-                  copyValue: entry.address,
+                  value: displayAddress(entry.address),
+                  copyValue: displayAddress(entry.address),
                   fill: true,
                   child: ReceiveAddressCellText(
                     address: entry.address,
@@ -910,7 +910,7 @@ class _ReceiveAddressesTableState extends State<ReceiveAddressesTable> {
                             ? 'Never'
                             : formatDate(utxo.lastUsedAt.toDateTime().toLocal()),
                       ),
-                      SailTableCell(value: utxo.address, copyValue: utxo.address),
+                      SailTableCell(value: displayAddress(utxo.address), copyValue: displayAddress(utxo.address)),
                       SailTableCell(
                         value: utxo.derivationPath.isEmpty ? '—' : utxo.derivationPath,
                         copyValue: utxo.derivationPath,

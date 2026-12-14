@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sidechain_core/sidechain_core.dart';
 
 const _address = 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq';
+const _testnet = 'tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx';
 
 void main() {
   group('BitcoinURI amount', () {
@@ -74,8 +75,8 @@ void main() {
 
     test('an address of another network is a format error', () {
       expect(
-        () => BitcoinURI.parseFor('bitcoin:$_address', BitcoinNetwork.BITCOIN_NETWORK_REGTEST),
-        throwsA(isA<FormatException>().having((e) => e.message, 'message', '$_address is not a Regtest address')),
+        () => BitcoinURI.parseFor('bitcoin:$_testnet', BitcoinNetwork.BITCOIN_NETWORK_REGTEST),
+        throwsA(isA<FormatException>().having((e) => e.message, 'message', '$_testnet is not a Regtest address')),
       );
     });
   });
@@ -110,7 +111,7 @@ void main() {
 
     for (final (text, error) in [
       ('bitcoin:$own?amount=1,5', 'Invalid amount format'),
-      ('bitcoin:$_address?amount=0.001', '$_address is not a Regtest address'),
+      ('bitcoin:$_testnet?amount=0.001', '$_testnet is not a Regtest address'),
       ('bitcoin:$own?req-pop=x', 'Required parameter not understood: req-pop'),
       ('bitcoin:$own?amount=1&req%2Dpop=x', 'Required parameter not understood: req-pop'),
     ]) {

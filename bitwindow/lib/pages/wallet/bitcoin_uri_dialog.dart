@@ -1,3 +1,4 @@
+import 'package:bitwindow/utils/bitcoin_address.dart';
 import 'package:bitwindow/utils/bitcoin_uri.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
@@ -89,7 +90,10 @@ class _BitcoinURIDialogState extends State<BitcoinURIDialog> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SailText.primary13('Address: ${_parsedURI!.address}', overflow: TextOverflow.visible),
+                    SailText.primary13(
+                      'Address: ${displayAddress(_parsedURI!.address)}',
+                      overflow: TextOverflow.visible,
+                    ),
                     if (_parsedURI!.amount != null)
                       SailText.primary13('Amount: ${formatter.formatBTC(_parsedURI!.amount!)}'),
                     if (_parsedURI!.label != null) SailText.primary13('Label: ${_parsedURI!.label}'),

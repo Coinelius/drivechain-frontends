@@ -1,3 +1,4 @@
+import 'package:bitwindow/utils/bitcoin_address.dart';
 import 'package:bitwindow/pages/explorer/block_explorer_dialog.dart';
 
 import 'dart:io';
@@ -162,7 +163,7 @@ void main() {
     expect(tester.getSize(find.byType(SailSidePanel)).width, 480);
     expect(find.text(_taprootAddress), findsNothing);
     expect(find.text(_publicKey), findsNothing);
-    for (final key in [_taprootAddress, _publicKey]) {
+    for (final key in [displayAddress(_taprootAddress), _publicKey]) {
       final cut = middleEllipsis(key, keep: 7);
       expect(cut, startsWith(key.substring(0, 7)));
       expect(cut, endsWith(key.substring(key.length - 7)));
@@ -172,7 +173,7 @@ void main() {
 
   testWidgets('a copy of a cut address or public key gives the full value', (tester) async {
     await showKeys(tester, 1024);
-    for (final key in [_taprootAddress, _publicKey]) {
+    for (final key in [displayAddress(_taprootAddress), _publicKey]) {
       final cell = tester.widget<SailTableCell>(
         find.ancestor(
           of: find.text(middleEllipsis(key, keep: 7)),
@@ -189,7 +190,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final card = tester.getRect(find.byType(SailCard).last);
-    expect(cutShort(tester, middleEllipsis(_taprootAddress, keep: 7)), isFalse);
+    expect(cutShort(tester, middleEllipsis(displayAddress(_taprootAddress), keep: 7)), isFalse);
     expect(tester.getRect(find.text(middleEllipsis(_publicKey, keep: 7))).right, lessThanOrEqualTo(card.right));
   });
 
@@ -200,7 +201,7 @@ void main() {
 
     final card = tester.getRect(find.byType(SailCard).last);
     final balance = GetIt.I.get<FormatterProvider>().formatSats(12345678);
-    expect(cutShort(tester, middleEllipsis(_taprootAddress, keep: 7)), isFalse);
+    expect(cutShort(tester, middleEllipsis(displayAddress(_taprootAddress), keep: 7)), isFalse);
     expect(find.text('…/0/0'), findsOneWidget);
     expect(
       tester.getRect(find.text(balance)).right,

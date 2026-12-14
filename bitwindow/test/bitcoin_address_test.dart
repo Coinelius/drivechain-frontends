@@ -26,7 +26,6 @@ void main() {
     });
 
     final otherNetwork = {
-      'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq': 'Regtest',
       'tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx': 'Regtest',
     };
     otherNetwork.forEach((address, name) {

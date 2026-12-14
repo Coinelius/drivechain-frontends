@@ -1,3 +1,5 @@
+import 'package:bitwindow/utils/bitcoin_address.dart';
+
 import 'dart:async';
 
 import 'package:bitwindow/providers/address_book_provider.dart';
@@ -539,7 +541,7 @@ class _DraftPanelState extends State<DraftPanel> {
   }
 
   String _inputLabel(walletpb.TransactionInput input) {
-    final address = _shortAddress(input.address);
+    final address = _shortAddress(displayAddress(input.address));
     final received = _receivedDate('${input.prevTxid}:${input.prevVout}');
     if (received == null) {
       return address;
@@ -1114,7 +1116,7 @@ class DraftDetailsGroup extends StatelessWidget {
       title: 'Details',
       children: [
         for (final payment in payments)
-          SailDetailLine(label: 'Pays', value: _shortAddress(payment.address), monospace: true),
+          SailDetailLine(label: 'Pays', value: _shortAddress(displayAddress(payment.address)), monospace: true),
         SailDetailLine(
           label: 'Amount',
           value: fmt(payments.fold<int>(0, (sum, o) => sum + o.valueSats.toInt())),

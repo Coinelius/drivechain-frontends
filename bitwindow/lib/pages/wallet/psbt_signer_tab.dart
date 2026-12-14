@@ -1,3 +1,5 @@
+import 'package:bitwindow/utils/bitcoin_address.dart';
+
 import 'dart:async';
 
 import 'package:bitwindow/utils/transaction_facts.dart';
@@ -207,9 +209,9 @@ class PsbtReview extends StatelessWidget {
           const SailSpacing(SailStyleValues.padding04),
         ],
         for (final o in details.outputs.where((o) => !decoded.changeOutputIndexes.contains(o.index)))
-          _ReviewRow(label: 'Pays', value: output(o.valueSats.toInt(), o.address)),
+          _ReviewRow(label: 'Pays', value: output(o.valueSats.toInt(), displayAddress(o.address))),
         for (final o in details.outputs.where((o) => decoded.changeOutputIndexes.contains(o.index)))
-          _ReviewRow(label: 'Change', value: output(o.valueSats.toInt(), o.address)),
+          _ReviewRow(label: 'Change', value: output(o.valueSats.toInt(), displayAddress(o.address))),
         _ReviewRow(
           label: 'Fee',
           value: decoded.hasFee ? formatter.formatSats(details.feeSats.toInt()) : 'Unknown',

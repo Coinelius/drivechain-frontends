@@ -1,3 +1,5 @@
+import 'package:bitwindow/utils/bitcoin_address.dart';
+
 import 'dart:math';
 
 import 'package:bitwindow/widgets/tx_flow_diagram.dart';
@@ -199,7 +201,7 @@ class _SpendLabel extends StatelessWidget {
       spacing: SailStyleValues.padding12,
       children: [
         SailText.primary13(amount, monospace: true),
-        Flexible(child: SailText.secondary13(shortGraphAddress(line.address), monospace: true)),
+        Flexible(child: SailText.secondary13(shortGraphAddress(displayAddress(line.address)), monospace: true)),
       ],
     );
   }

@@ -349,7 +349,7 @@ void main() {
     });
 
     testWidgets('a payment request of another network shows a field error and builds nothing', (tester) async {
-      const request = 'bitcoin:bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq?amount=0.001';
+      const request = 'bitcoin:tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx?amount=0.001';
       model.recipients.single.addressController.text = request;
       model.recipients.single.amountController.text = '0.001';
       await tester.pumpWidget(const SizedBox());
@@ -357,7 +357,7 @@ void main() {
       expect(model.recipients.single.addressController.text, request);
       expect(
         model.recipients.single.requestError,
-        'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq is not a Regtest address',
+        'tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx is not a Regtest address',
       );
       expect(model.hasSend, isFalse);
       expect(await model.buildUnsignedPsbtForAirgap(tester.element(find.byType(SizedBox))), isNull);

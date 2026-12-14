@@ -1,5 +1,6 @@
 import 'package:bitwindow/utils/base58.dart';
 import 'package:bitwindow/utils/bech32.dart';
+import 'package:get_it/get_it.dart';
 import 'package:sidechain_core/sidechain_core.dart';
 
 typedef _Encoding = ({String name, String hrp, Set<int> versions});
@@ -58,7 +59,7 @@ String? addressError(String address, BitcoinNetwork network) {
     return 'Invalid address';
   }
   final match = prefix != null
-      ? prefix == encoding.hrp
+      ? prefix == encoding.hrp || prefix == _mainnetHrp
       : encoding.versions.contains(version) || _testVersionOf.containsKey(version);
   return match ? null : '$address is not a ${encoding.name} address';
 }
@@ -76,9 +77,33 @@ String _reversion(String address, Map<int, int> from) {
   return to == null ? address : Base58Check.encode(to, decoded.payload) ?? address;
 }
 
-/// [address] as shown on every network: a legacy address takes the mainnet prefix '1' or '3'.
-String displayAddress(String address) => _reversion(address, {for (final e in _testVersionOf.entries) e.value: e.key});
+const _mainnetHrp = 'bc';
 
-/// [address] as the node of [network] reads it: on a test network a '1' or '3' address takes its test prefix.
-String nodeAddress(String address, BitcoinNetwork network) =>
-    _encodingOf(network)?.versions.contains(0x6f) ?? false ? _reversion(address, _testVersionOf) : address;
+/// [address] with the bech32 prefix [hrp] when it is a valid segwit or taproot address of another prefix.
+String _rehrp(String address, String hrp) {
+  final prefix = _segwitPrefix(address);
+  if (prefix == null || prefix == hrp) {
+    return address;
+  }
+  final decoded = decodeBech32(address)!;
+  return encodeBech32(hrp, decoded.words, decoded.variant);
+}
+
+/// [address] as shown on every network, in mainnet form: '1', '3' or 'bc1'.
+String displayAddress(String address) =>
+    _rehrp(_reversion(address, {for (final e in _testVersionOf.entries) e.value: e.key}), _mainnetHrp);
+
+/// [address] as the node of [network] reads it: a mainnet-form address takes the prefix of a test network.
+String nodeAddress(String address, BitcoinNetwork network) {
+  final encoding = _encodingOf(network);
+  if (encoding == null || encoding.hrp == _mainnetHrp) {
+    return address;
+  }
+  final legacy = _reversion(address, _testVersionOf);
+  return _segwitPrefix(legacy) == _mainnetHrp ? _rehrp(legacy, encoding.hrp) : legacy;
+}
+
+/// [address], trimmed, as the node BitWindow runs reads it.
+String nodeAddressOfNode(String address) => GetIt.I.isRegistered<BitcoinConfProvider>()
+    ? nodeAddress(address.trim(), GetIt.I.get<BitcoinConfProvider>().network)
+    : address.trim();

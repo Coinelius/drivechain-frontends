@@ -1025,9 +1025,7 @@ class RecipientModel extends ChangeNotifier {
     if (BitcoinURI.hasScheme(text)) {
       return '';
     }
-    return GetIt.I.isRegistered<BitcoinConfProvider>()
-        ? nodeAddress(text, GetIt.I.get<BitcoinConfProvider>().network)
-        : text;
+    return nodeAddressOfNode(text);
   }
 
   RecipientModel({

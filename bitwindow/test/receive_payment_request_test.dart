@@ -1,3 +1,5 @@
+import 'package:bitwindow/utils/bitcoin_address.dart';
+
 import 'dart:math';
 
 import 'package:bitwindow/pages/wallet/wallet_receive.dart';
@@ -306,7 +308,7 @@ void main() {
     await tester.pump();
 
     expect(_transactions.issues, 1);
-    expect(_qrData(tester), _second);
+    expect(_qrData(tester), displayAddress(_second));
   });
 
   testWidgets('the request label saves as the address label on submit', (tester) async {
@@ -340,7 +342,7 @@ void main() {
     _transactions.moveTo(_second);
     await tester.pump();
 
-    expect(_qrData(tester), 'bitcoin:$_second?label=Old%20invoice');
+    expect(_qrData(tester), 'bitcoin:${displayAddress(_second)}?label=Old%20invoice');
     TextField input(String label) =>
         tester.widget<TextField>(find.descendant(of: _field(label), matching: find.byType(TextField)));
     expect(input('Amount').controller!.text, '');
@@ -357,7 +359,7 @@ void main() {
     await tester.pump();
 
     expect(_book.saved.map((e) => '${e.address}=${e.label}'), ['$_first=Invoice 42']);
-    expect(_qrData(tester), _second);
+    expect(_qrData(tester), displayAddress(_second));
   });
 
   testWidgets('a failed save of the label of the paid address shows the error', (tester) async {

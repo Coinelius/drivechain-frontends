@@ -1,3 +1,5 @@
+import 'package:bitwindow/pages/explorer/block_explorer_dialog.dart' show middleEllipsis;
+import 'package:bitwindow/utils/bitcoin_address.dart';
 import 'package:bitwindow/pages/wallet/wallet_overview.dart';
 import 'package:bitwindow/providers/address_book_provider.dart';
 import 'package:fixnum/fixnum.dart';
@@ -145,8 +147,11 @@ void main() {
   test('the address cell keeps 10 characters at each end, and the label', () {
     const address = 'bcrt1qhd4cfqjafyun28mpktu3te85pf9njwpu4v5jr5';
 
-    expect(historyAddressText(_tx(address)), 'bcrt1qhd4c…jwpu4v5jr5');
-    expect(historyAddressText(_tx(address, label: 'salary')), 'bcrt1qhd4c…jwpu4v5jr5 (salary)');
+    expect(historyAddressText(_tx(address)), middleEllipsis(displayAddress(address), keep: 10));
+    expect(
+      historyAddressText(_tx(address, label: 'salary')),
+      '${middleEllipsis(displayAddress(address), keep: 10)} (salary)',
+    );
     expect(historyAddressText(_tx('short')), 'short');
   });
 

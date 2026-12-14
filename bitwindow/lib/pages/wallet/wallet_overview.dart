@@ -1,3 +1,5 @@
+import 'package:bitwindow/utils/bitcoin_address.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -694,7 +696,7 @@ String historyEmptyText({required bool filtered}) => filtered ? 'No transactions
 /// The address cell of a history row: a short address, the label where it has
 /// one, and the count of the other addresses.
 String historyAddressText(WalletTransaction tx) {
-  final address = middleEllipsis(tx.address, keep: 10);
+  final address = middleEllipsis(displayAddress(tx.address), keep: 10);
   final labelled = tx.addressLabel.isEmpty ? address : '$address (${tx.addressLabel})';
   final others = tx.payments.map((payment) => payment.address).toSet().length - 1;
   return others > 0 ? '$labelled +$others' : labelled;

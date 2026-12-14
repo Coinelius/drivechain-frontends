@@ -179,7 +179,7 @@ class CreateTransactionViewModel extends BaseViewModel {
     amountController.addListener(notifyListeners);
   }
 
-  String get destination => destinationController.text.trim();
+  String get destination => bitcoin_address.nodeAddress(destinationController.text.trim(), network);
 
   /// Why the destination is not an address of [network], or null.
   String? get addressError => destination.isEmpty ? null : bitcoin_address.addressError(destination, network);

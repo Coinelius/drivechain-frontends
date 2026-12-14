@@ -1,3 +1,5 @@
+import 'package:bitwindow/utils/bitcoin_address.dart';
+
 import 'dart:math' as math;
 
 import 'package:bitwindow/pages/explorer/widgets/output_owner.dart';
@@ -367,7 +369,7 @@ class _TooltipContent extends StatelessWidget {
             SailText.secondary12('Value: ${inputValueText(input)}'),
             const SizedBox(height: 2),
             SailText.secondary12(
-              'Address: ${_truncateAddress(input.address)}',
+              'Address: ${_truncateAddress(displayAddress(input.address))}',
               monospace: true,
             ),
             const SizedBox(height: 2),
@@ -401,7 +403,7 @@ class _TooltipContent extends StatelessWidget {
             SailText.secondary12('Value: ${formatter.formatSats(output.valueSats.toInt())}'),
             const SizedBox(height: 2),
             SailText.secondary12(
-              'Address: ${_truncateAddress(output.address)}',
+              'Address: ${_truncateAddress(displayAddress(output.address))}',
               monospace: true,
             ),
             if (outputOwnerLabel(output) case final owner?) ...[

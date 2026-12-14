@@ -829,7 +829,7 @@ class TxInputsTable extends StatelessWidget {
           SailTableCell(
             value: input.isCoinbase ? 'Coinbase' : (input.address.isEmpty ? 'Unknown' : displayAddress(input.address)),
             monospace: true,
-            copyValue: input.address,
+            copyValue: displayAddress(input.address),
           ),
           SailTableCell(
             value: prevOutput,
@@ -878,9 +878,11 @@ class TxOutputsTable extends StatelessWidget {
             monospace: true,
           ),
           SailTableCell(
-            value: output.address.isEmpty ? (isOpReturn ? 'OP_RETURN: $decodedData' : 'Unknown') : output.address,
+            value: output.address.isEmpty
+                ? (isOpReturn ? 'OP_RETURN: $decodedData' : 'Unknown')
+                : displayAddress(output.address),
             monospace: true,
-            copyValue: isOpReturn ? decodedData : (output.address.isNotEmpty ? output.address : null),
+            copyValue: isOpReturn ? decodedData : (output.address.isNotEmpty ? displayAddress(output.address) : null),
           ),
           SailTableCell(value: outputOwnerLabel(output) ?? '', width: phone ? 112 : null),
           SailTableCell(value: output.scriptType),

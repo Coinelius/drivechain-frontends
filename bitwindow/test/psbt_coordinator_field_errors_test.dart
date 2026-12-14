@@ -9,7 +9,7 @@ import 'package:sidechain_core/sidechain_core.dart';
 import 'test_utils.dart';
 
 const _regtestAddress = 'bcrt1qct8a8wlqkn3d5dq969h9pnsp6a4995pr4pevaz';
-const _mainnetAddress = 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq';
+const _testnetAddress = 'tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx';
 
 MultisigGroup _group() => MultisigGroup(
   id: 'group',
@@ -51,8 +51,8 @@ void main() {
     });
 
     test('refuses an address of another network', () {
-      final viewModel = _viewModel(_mainnetAddress, '0.1');
-      expect(viewModel.addressError, '$_mainnetAddress is not a Regtest address');
+      final viewModel = _viewModel(_testnetAddress, '0.1');
+      expect(viewModel.addressError, '$_testnetAddress is not a Regtest address');
       expect(viewModel.canCreateTransaction, isFalse);
     });
 
@@ -85,11 +85,11 @@ void main() {
     await tester.pump();
 
     final fields = find.byType(TextField);
-    await tester.enterText(fields.at(0), _mainnetAddress);
+    await tester.enterText(fields.at(0), _testnetAddress);
     await tester.enterText(fields.at(1), '1.5');
     await tester.pump();
 
-    expect(find.text('$_mainnetAddress is not a Regtest address').hitTestable(), findsOneWidget);
+    expect(find.text('$_testnetAddress is not a Regtest address').hitTestable(), findsOneWidget);
     expect(find.text('The amount is more than the available balance.').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

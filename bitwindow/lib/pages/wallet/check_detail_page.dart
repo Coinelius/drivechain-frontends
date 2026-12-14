@@ -1,3 +1,4 @@
+import 'package:bitwindow/utils/bitcoin_address.dart';
 import 'package:auto_route/auto_route.dart' hide AutoRouterX;
 import 'package:bitwindow/pages/wallet/wallet_checks.dart';
 import 'package:bitwindow/providers/check_provider.dart';
@@ -336,9 +337,9 @@ class CheckDetailPage extends StatelessWidget {
                             if (awaitingFunding && phone)
                               Row(
                                 children: [
-                                  Expanded(child: SailText.primary13(check.address)),
+                                  Expanded(child: SailText.primary13(displayAddress(check.address))),
                                   const SizedBox(width: SailStyleValues.padding08),
-                                  CopyButton(text: check.address),
+                                  CopyButton(text: displayAddress(check.address)),
                                 ],
                               ),
                             if (awaitingFunding && !phone)
@@ -346,8 +347,13 @@ class CheckDetailPage extends StatelessWidget {
                                 spacing: SailStyleValues.padding08,
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Flexible(child: SailText.primary13(check.address, textAlign: TextAlign.center)),
-                                  CopyButton(text: check.address),
+                                  Flexible(
+                                    child: SailText.primary13(
+                                      displayAddress(check.address),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                  CopyButton(text: displayAddress(check.address)),
                                 ],
                               ),
                             if (!swept &&
@@ -651,9 +657,9 @@ class _CheckPanelBody extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: SailText.primary13(check.address, overflow: null)),
+                  Expanded(child: SailText.primary13(displayAddress(check.address), overflow: null)),
                   const SizedBox(width: SailStyleValues.padding08),
-                  CopyButton(text: check.address),
+                  CopyButton(text: displayAddress(check.address)),
                 ],
               ),
             ],
@@ -693,7 +699,7 @@ class _CheckPanelBody extends StatelessWidget {
           fill: SailDetailFill.canvas,
           children: [
             SailDetailLine(wrap: true, label: 'Created', value: formatCheckDate(check)),
-            SailDetailLine(wrap: true, label: 'Address', value: shortHash(check.address)),
+            SailDetailLine(wrap: true, label: 'Address', value: shortHash(displayAddress(check.address))),
             SailDetailLine(
               wrap: true,
               label: 'Expected Amount',

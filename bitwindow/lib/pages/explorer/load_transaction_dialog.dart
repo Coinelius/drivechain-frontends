@@ -396,7 +396,7 @@ class _InputsTable extends StatelessWidget {
           SailTableCell(
             value: input.isCoinbase ? 'Coinbase' : (input.address.isEmpty ? 'Unknown' : displayAddress(input.address)),
             monospace: true,
-            copyValue: input.address.isNotEmpty ? input.address : null,
+            copyValue: input.address.isNotEmpty ? displayAddress(input.address) : null,
           ),
           SailTableCell(
             value: prevOutput,
@@ -436,9 +436,9 @@ class _OutputsTable extends StatelessWidget {
           SailTableCell(value: '${output.index}'),
           SailTableCell(value: formatter.formatSats(output.valueSats.toInt()), monospace: true),
           SailTableCell(
-            value: output.address.isEmpty ? 'Unknown' : output.address,
+            value: output.address.isEmpty ? 'Unknown' : displayAddress(output.address),
             monospace: true,
-            copyValue: output.address.isNotEmpty ? output.address : null,
+            copyValue: output.address.isNotEmpty ? displayAddress(output.address) : null,
           ),
           SailTableCell(value: output.scriptType),
         ];

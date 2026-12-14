@@ -1,3 +1,4 @@
+import 'package:bitwindow/utils/bitcoin_address.dart';
 import 'package:bitwindow/widgets/send_panel_parts.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
@@ -83,7 +84,7 @@ class _CoinList extends StatelessWidget {
                       .map(
                         (c) => _Row(
                           left: formatter.formatSats(c.valueSats.toInt()),
-                          right: _shortAddress(c.address),
+                          right: _shortAddress(displayAddress(c.address)),
                         ),
                       )
                       .toList(),

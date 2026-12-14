@@ -1,3 +1,5 @@
+import 'package:bitwindow/utils/bitcoin_address.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -56,7 +58,7 @@ class AddressBookViewModel extends BaseViewModel {
 
       await _provider.createEntry(
         labelController.text,
-        addressController.text,
+        nodeAddressOfNode(addressController.text),
         direction,
       );
       labelController.clear();
@@ -341,8 +343,8 @@ class _AddressBookContentState extends State<AddressBookContent> {
                     italic: entry.label == '',
                   ),
                   SailTableCell(
-                    value: entry.address,
-                    copyValue: entry.address,
+                    value: displayAddress(entry.address),
+                    copyValue: displayAddress(entry.address),
                     monospace: true,
                   ),
                 ];
