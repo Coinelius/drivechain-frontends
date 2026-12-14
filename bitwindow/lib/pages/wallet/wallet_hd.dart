@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bitwindow/utils/bitcoin_address.dart';
 import 'package:bitwindow/pages/explorer/block_explorer_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -631,7 +632,7 @@ class AddressTable extends StatelessWidget {
             monospace: true,
             hugContent: true,
           ),
-          _middleCutCell(entry.address, fill: !showWalletUse),
+          _middleCutCell(displayAddress(entry.address), fill: !showWalletUse),
           if (showWalletUse) ...[
             SailTableCell(
               value: switch (entry.used) {

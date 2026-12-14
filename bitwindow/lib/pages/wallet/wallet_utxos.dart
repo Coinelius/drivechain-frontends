@@ -1,3 +1,4 @@
+import 'package:bitwindow/utils/bitcoin_address.dart';
 import 'package:bitwindow/pages/explorer/block_explorer_dialog.dart';
 import 'package:bitwindow/pages/wallet/coin_hold.dart';
 import 'package:bitwindow/pages/wallet/denability_page.dart';
@@ -366,7 +367,12 @@ class UtxoSidePanel extends StatelessWidget {
                 wrap: true,
                 gap: 16,
               ),
-              SailDetailLine(label: 'Address', value: middleEllipsis(utxo.address, keep: 10), wrap: true, gap: 16),
+              SailDetailLine(
+                label: 'Address',
+                value: middleEllipsis(displayAddress(utxo.address), keep: 10),
+                wrap: true,
+                gap: 16,
+              ),
               if (utxo.derivationPath.isNotEmpty)
                 SailDetailLine(label: 'Path', value: utxo.derivationPath, wrap: true, gap: 16),
               SailDetailLine(
@@ -759,7 +765,7 @@ class _UTXOTableState extends State<UTXOTable> {
                   ),
                 ),
                 SailTableCell(
-                  value: shortenId(utxo.address),
+                  value: shortenId(displayAddress(utxo.address)),
                   secondaryValue: utxo.derivationPath.isEmpty ? null : utxo.derivationPath,
                   copyValue: utxo.address,
                 ),
@@ -881,7 +887,7 @@ class _UTXOTableState extends State<UTXOTable> {
                   child: _OutputCell(utxo.output),
                 ),
                 SailTableCell(
-                  value: shortenId(utxo.address),
+                  value: shortenId(displayAddress(utxo.address)),
                   copyValue: utxo.address,
                   monospace: true,
                 ),

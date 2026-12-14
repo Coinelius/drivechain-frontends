@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bitwindow/utils/bitcoin_address.dart';
 import 'package:bitwindow/utils/transaction_facts.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
@@ -393,7 +394,7 @@ class _InputsTable extends StatelessWidget {
             monospace: true,
           ),
           SailTableCell(
-            value: input.isCoinbase ? 'Coinbase' : (input.address.isEmpty ? 'Unknown' : input.address),
+            value: input.isCoinbase ? 'Coinbase' : (input.address.isEmpty ? 'Unknown' : displayAddress(input.address)),
             monospace: true,
             copyValue: input.address.isNotEmpty ? input.address : null,
           ),

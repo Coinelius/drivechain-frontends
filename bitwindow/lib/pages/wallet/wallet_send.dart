@@ -17,6 +17,7 @@ import 'package:bitwindow/utils/bitcoin_uri.dart';
 import 'package:bitwindow/signing/psbt_signer.dart';
 import 'package:bitwindow/signing/sign_and_broadcast.dart';
 import 'package:bitwindow/utils/base58.dart';
+import 'package:bitwindow/utils/bitcoin_address.dart';
 import 'package:bitwindow/pages/sidechains/make_deposit_tab.dart';
 import 'package:bitwindow/utils/deposit_address.dart';
 import 'package:bitwindow/utils/deposit_fee.dart';
@@ -635,7 +636,11 @@ class AddressBookButton extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         SailText.primary13(entry.label, bold: true),
-                        SailText.primary12(entry.address, color: theme.colors.textSecondary, monospace: true),
+                        SailText.primary12(
+                          displayAddress(entry.address),
+                          color: theme.colors.textSecondary,
+                          monospace: true,
+                        ),
                       ],
                     ),
                   ),
@@ -1015,7 +1020,15 @@ class RecipientModel extends ChangeNotifier {
   String _lastAddressText;
 
   /// The address to pay. Empty while the field holds a payment request.
-  String get address => BitcoinURI.hasScheme(addressController.text) ? '' : addressController.text.trim();
+  String get address {
+    final text = addressController.text.trim();
+    if (BitcoinURI.hasScheme(text)) {
+      return '';
+    }
+    return GetIt.I.isRegistered<BitcoinConfProvider>()
+        ? nodeAddress(text, GetIt.I.get<BitcoinConfProvider>().network)
+        : text;
+  }
 
   RecipientModel({
     String address = '',

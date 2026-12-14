@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bitwindow/utils/bitcoin_address.dart';
 import 'package:bitwindow/dialogs/merkle_tree_dialog.dart';
 import 'package:bitwindow/pages/explorer/load_transaction_dialog.dart';
 import 'package:bitwindow/pages/explorer/widgets/output_owner.dart';
@@ -826,7 +827,7 @@ class TxInputsTable extends StatelessWidget {
             monospace: true,
           ),
           SailTableCell(
-            value: input.isCoinbase ? 'Coinbase' : (input.address.isEmpty ? 'Unknown' : input.address),
+            value: input.isCoinbase ? 'Coinbase' : (input.address.isEmpty ? 'Unknown' : displayAddress(input.address)),
             monospace: true,
             copyValue: input.address,
           ),

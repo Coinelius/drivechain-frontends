@@ -57,6 +57,28 @@ String? addressError(String address, BitcoinNetwork network) {
   if (prefix == null && version == null) {
     return 'Invalid address';
   }
-  final match = prefix != null ? prefix == encoding.hrp : encoding.versions.contains(version);
+  final match = prefix != null
+      ? prefix == encoding.hrp
+      : encoding.versions.contains(version) || _testVersionOf.containsKey(version);
   return match ? null : '$address is not a ${encoding.name} address';
 }
+
+/// Mainnet base58 version bytes ('1' P2PKH, '3' P2SH) and their test-network counterparts.
+const _testVersionOf = {0x00: 0x6f, 0x05: 0xc4};
+
+/// [address] re-encoded with [version] when it is a base58 address of a version in [from].
+String _reversion(String address, Map<int, int> from) {
+  final decoded = Base58Check.decode(address);
+  if (decoded == null || !decoded.checksumValid || decoded.payload.length != 20) {
+    return address;
+  }
+  final to = from[decoded.versionByte];
+  return to == null ? address : Base58Check.encode(to, decoded.payload) ?? address;
+}
+
+/// [address] as shown on every network: a legacy address takes the mainnet prefix '1' or '3'.
+String displayAddress(String address) => _reversion(address, {for (final e in _testVersionOf.entries) e.value: e.key});
+
+/// [address] as the node of [network] reads it: on a test network a '1' or '3' address takes its test prefix.
+String nodeAddress(String address, BitcoinNetwork network) =>
+    _encodingOf(network)?.versions.contains(0x6f) ?? false ? _reversion(address, _testVersionOf) : address;

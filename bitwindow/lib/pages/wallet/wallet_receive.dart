@@ -4,6 +4,7 @@ import 'package:bitwindow/models/burn_ecx_amount.dart';
 import 'package:bitwindow/providers/address_book_provider.dart';
 import 'package:bitwindow/providers/hd_wallet_provider.dart';
 import 'package:bitwindow/providers/transactions_provider.dart';
+import 'package:bitwindow/utils/bitcoin_address.dart';
 import 'package:bitwindow/utils/bitcoin_uri.dart';
 import 'package:bitwindow/utils/error_text.dart';
 import 'package:bitwindow/utils/explorer_url.dart';
@@ -126,12 +127,12 @@ class ReceiveTab extends StatelessWidget {
                                         enabled: model.address.isEmpty && model.addressError == null,
                                         description: 'Waiting for enforcer to start and wallet to sync..',
                                       ),
-                                      controller: TextEditingController(text: model.address),
+                                      controller: TextEditingController(text: model.shownAddress),
                                       hintText: 'A Drivechain address',
                                       readOnly: true,
                                       minLines: SailStyleValues.phoneLayout(context) ? 1 : null,
                                       maxLines: SailStyleValues.phoneLayout(context) ? null : 1,
-                                      suffixWidget: CopyButton(text: model.address),
+                                      suffixWidget: CopyButton(text: model.shownAddress),
                                     ),
                                     if (model.addressDerivationPath.isNotEmpty)
                                       SailText.secondary12(model.addressDerivationPath, monospace: true),
@@ -375,7 +376,7 @@ class ReceiveAddressStrip extends StatelessWidget {
                   if (model.address.isNotEmpty || waiting)
                     SelectionArea(
                       child: Text(
-                        waiting ? 'Waiting for enforcer to start and wallet to sync..' : model.address,
+                        waiting ? 'Waiting for enforcer to start and wallet to sync..' : model.shownAddress,
                         style: walletTextStyle(
                           context,
                           SailStyleValues.eighteen,
@@ -427,7 +428,9 @@ class ReceiveAddressStrip extends StatelessWidget {
                   if (context.mounted) {
                     showSailToast(
                       context,
-                      request == model.address ? 'Address copied to clipboard' : 'Payment request copied to clipboard',
+                      request == model.shownAddress
+                          ? 'Address copied to clipboard'
+                          : 'Payment request copied to clipboard',
                     );
                   }
                 },
@@ -495,7 +498,7 @@ class PaymentRequestFields extends StatelessWidget {
         if (model.amountError case final error?) SailInlineError(error),
         if (model.requestError case final error?) SailInlineError(error),
         if (model.labelError case final error?) SailInlineError(error),
-        if (request != model.address)
+        if (request != model.shownAddress)
           SailTextField(
             label: 'Payment request',
             controller: TextEditingController(text: request),
@@ -644,7 +647,7 @@ class ReceiveAddressCellText extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            fitMiddleEllipsis(address, style, constraints.maxWidth, scaler),
+            fitMiddleEllipsis(displayAddress(address), style, constraints.maxWidth, scaler),
             style: style,
             textScaler: scaler,
             maxLines: 1,
@@ -693,7 +696,12 @@ class _ReceiveAddressesTableState extends State<ReceiveAddressesTable> {
     final query = _search.text.trim().toLowerCase();
     final entries = widget.model.receiveAddresses
         .where((a) => _kind.matches(a))
-        .where((a) => query.isEmpty || a.address.toLowerCase().contains(query) || a.label.toLowerCase().contains(query))
+        .where(
+          (a) =>
+              query.isEmpty ||
+              displayAddress(a.address).toLowerCase().contains(query) ||
+              a.label.toLowerCase().contains(query),
+        )
         .toList();
     entries.sort((a, b) {
       dynamic aValue, bValue;
@@ -1031,8 +1039,11 @@ class ReceivePageViewModel extends BaseViewModel {
     _ => null,
   };
 
+  /// The receive address as shown, with a mainnet legacy prefix on every network.
+  String get shownAddress => displayAddress(address);
+
   String get _request => BitcoinURI(
-    address: address,
+    address: shownAddress,
     amountSats: _amountSats,
     label: labelController.text.trim(),
     message: messageController.text.trim(),
@@ -1044,7 +1055,7 @@ class ReceivePageViewModel extends BaseViewModel {
       : null;
 
   /// The BIP-0021 request for the shown address. With a bad field, the plain address.
-  String get paymentRequest => address.isEmpty || amountError != null || requestError != null ? address : _request;
+  String get paymentRequest => address.isEmpty || amountError != null || requestError != null ? shownAddress : _request;
 
   /// Load a new request when the shown address changes, and the saved label when it loads.
   void _syncRequest() {

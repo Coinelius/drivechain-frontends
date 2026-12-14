@@ -1,3 +1,4 @@
+import 'package:bitwindow/utils/bitcoin_address.dart';
 import 'package:bitwindow/pages/explorer/block_explorer_dialog.dart';
 import 'package:bitwindow/pages/wallet/coin_hold.dart';
 import 'package:bitwindow/pages/wallet/wallet_utxos.dart';
@@ -407,7 +408,11 @@ class _ConsolidateTabState extends State<ConsolidateTab> {
             value: '${coin.output.substring(0, 6)}..:${coin.output.split(':').last}',
             copyValue: coin.output,
           ),
-          SailTableCell(value: shortenId(coin.address), copyValue: coin.address, monospace: true),
+          SailTableCell(
+            value: shortenId(displayAddress(coin.address)),
+            copyValue: displayAddress(coin.address),
+            monospace: true,
+          ),
         ];
       },
     );
