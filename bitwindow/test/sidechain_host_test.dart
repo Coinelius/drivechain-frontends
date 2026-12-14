@@ -555,30 +555,14 @@ void main() {
       expect(find.byType(ChainStoppedCard), findsNothing);
     });
 
-    testWidgets('CoinShift shows its BTC tip first in the status bar, and a tap opens BTC Headers', (tester) async {
+    testWidgets('a running CoinShift keeps its BTC tip on the Headers tab, not in the status bar', (tester) async {
       (GetIt.I.get<CoinShiftRPC>() as MockCoinShiftRPC).setConnected(true);
       await pumpWindow(tester, chain: 'coinshift');
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump();
 
-      const tip = 'BTC: 12 (7b6e41ce…)';
-      expect(find.text(tip), findsOneWidget);
-      final bar = find.byKey(const ValueKey('chain_status_bar'));
-      final segments = [
-        for (final e in find.descendant(of: bar, matching: find.byType(Text)).evaluate())
-          ((e.widget as Text).data, tester.getTopLeft(find.byWidget(e.widget)).dx),
-      ]..sort((a, b) => a.$2.compareTo(b.$2));
-      expect(segments.first.$1, tip);
-
-      await tester.tap(find.text(tip));
-      await tester.pumpAndSettle();
-      expect(find.text('page BtcHeadersRoute'), findsOneWidget);
-    });
-
-    testWidgets('a stopped CoinShift node hides the BTC tip', (tester) async {
-      await pumpWindow(tester, chain: 'coinshift');
       expect(find.textContaining('BTC: '), findsNothing);
-      expect(find.textContaining('Node '), findsOneWidget);
+      expect(find.text('Headers'), findsOneWidget);
     });
 
     testWidgets('Thunder shows no BTC tip', (tester) async {

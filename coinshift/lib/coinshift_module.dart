@@ -5,10 +5,8 @@ import 'package:coinshift/gen/version.dart';
 import 'package:coinshift/pages/tabs/buy_ecx_page.dart';
 import 'package:coinshift/pages/tabs/sell_ecx_page.dart';
 import 'package:coinshift/routing/router.dart';
-import 'package:coinshift/widgets/btc_tip_segment.dart';
 import 'package:coinshift/widgets/homepage_widget_catalog.dart';
 import 'package:coinshift/widgets/swap/swap_nav.dart';
-import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:logger/logger.dart';
 import 'package:sail_ui/sail_ui.dart';
@@ -89,7 +87,7 @@ class CoinShiftModule extends SidechainModule {
 
   @override
   List<ShellTab> get tabs => const [
-    ShellTab(label: 'BTC Headers', route: BtcHeadersRoute()),
+    ShellTab(label: 'Headers', route: BtcHeadersRoute()),
     ShellTab(label: 'Sell ECX', route: SellEcxRoute()),
     ShellTab(label: 'Buy ECX', route: BuyEcxRoute()),
   ];
@@ -100,10 +98,6 @@ class CoinShiftModule extends SidechainModule {
     AutoRoute(page: SellEcxRoute.page),
     AutoRoute(page: BuyEcxRoute.page),
   ];
-
-  @override
-  Widget? statusBarSegment(BuildContext context, {required void Function(int chainTab) openChainTab}) =>
-      BtcTipSegment(onTap: () => openChainTab(0));
 }
 
 /// Registers the swap view models and [CoinShiftSwapNav].

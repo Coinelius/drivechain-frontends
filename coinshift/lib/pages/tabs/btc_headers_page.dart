@@ -7,7 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:sail_ui/sail_ui.dart';
 
-/// The BTC header chain of CoinShift: the newest 100 best-chain headers.
+/// The guest-chain headers CoinShift holds; for now the newest 100 BTC best-chain headers.
 @RoutePage()
 class BtcHeadersPage extends StatelessWidget {
   const BtcHeadersPage({super.key});
@@ -20,45 +20,47 @@ class BtcHeadersPage extends StatelessWidget {
         builder: (context, model, _) {
           final tip = model.tip;
           final rows = model.headers;
-          return SailColumn(
-            spacing: SailStyleValues.padding12,
-            children: [
-              // a failed refresh shows even over cached headers, which may be stale
-              if (model.failure != null) SailText.secondary13(model.failure!),
-              if (tip != null)
-                SailText.secondary13(
-                  'Tip ${tip.height}  ${tip.hash}  chainwork ${tip.chainworkDisplay}  (${rows.length} headers shown)',
-                )
-              else if (model.failure == null)
-                SailText.secondary13('Loading the BTC headers'),
-              Expanded(
-                child: SailTable(
-                  getRowId: (index) => rows[index].hash,
-                  headerBuilder: (context) => const [
-                    SailTableHeaderCell(name: 'Height'),
-                    SailTableHeaderCell(name: 'Hash'),
-                    SailTableHeaderCell(name: 'Time'),
-                    SailTableHeaderCell(name: 'Bits'),
-                    SailTableHeaderCell(name: 'Work'),
-                    SailTableHeaderCell(name: 'L2 Block'),
-                  ],
-                  rowBuilder: (context, index, selected) {
-                    final h = rows[index];
-                    return [
-                      SailTableCell(value: '${h.height}', monospace: true),
-                      SailTableCell(value: h.shortHash, copyValue: h.hash, monospace: true),
-                      SailTableCell(value: formatHeaderTime(h.time)),
-                      SailTableCell(value: h.bitsDisplay, monospace: true),
-                      SailTableCell(value: h.chainworkDisplay, monospace: true),
-                      SailTableCell(value: h.arrivedDisplay),
-                    ];
-                  },
-                  rowCount: rows.length,
-                  onDoubleTap: (hash) => Clipboard.setData(ClipboardData(text: hash)),
-                  emptyPlaceholder: 'No BTC headers yet',
+          return SailCard(
+            title: 'BTC',
+            subtitle: tip != null
+                ? 'Tip ${tip.height}  ${tip.hash}  chainwork ${tip.chainworkDisplay}  (${rows.length} headers shown)'
+                : model.failure == null
+                ? 'Loading the BTC headers'
+                : null,
+            child: SailColumn(
+              spacing: SailStyleValues.padding12,
+              children: [
+                // a failed refresh shows even over cached headers, which may be stale
+                if (model.failure != null) SailText.secondary13(model.failure!),
+                Expanded(
+                  child: SailTable(
+                    getRowId: (index) => rows[index].hash,
+                    headerBuilder: (context) => const [
+                      SailTableHeaderCell(name: 'Height'),
+                      SailTableHeaderCell(name: 'Hash'),
+                      SailTableHeaderCell(name: 'Time'),
+                      SailTableHeaderCell(name: 'Bits'),
+                      SailTableHeaderCell(name: 'Work'),
+                      SailTableHeaderCell(name: 'L2 Block'),
+                    ],
+                    rowBuilder: (context, index, selected) {
+                      final h = rows[index];
+                      return [
+                        SailTableCell(value: '${h.height}', monospace: true),
+                        SailTableCell(value: h.shortHash, copyValue: h.hash, monospace: true),
+                        SailTableCell(value: formatHeaderTime(h.time)),
+                        SailTableCell(value: h.bitsDisplay, monospace: true),
+                        SailTableCell(value: h.chainworkDisplay, monospace: true),
+                        SailTableCell(value: h.arrivedDisplay),
+                      ];
+                    },
+                    rowCount: rows.length,
+                    onDoubleTap: (hash) => Clipboard.setData(ClipboardData(text: hash)),
+                    emptyPlaceholder: 'No BTC headers yet',
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           );
         },
       ),
