@@ -1,7 +1,15 @@
 import 'dart:convert';
 
 import 'package:auto_route/auto_route.dart';
+import 'package:bitwindow/main.dart';
+import 'package:bitwindow/pages/wallet/bitdrive_page.dart';
+import 'package:bitwindow/pages/explorer/block_explorer_dialog.dart';
+import 'package:bitwindow/pages/explorer/load_transaction_dialog.dart';
+import 'package:bitwindow/pages/wallet/denability_page.dart';
+import 'package:bitwindow/pages/wallet/wallet_hd.dart';
 import 'package:bitwindow/pages/wallet/psbt_signer_tab.dart';
+import 'package:bitwindow/pages/wallet/wallet_consolidate.dart';
+import 'package:bitwindow/pages/wallet/wallet_multisig_lounge.dart';
 import 'package:bitwindow/providers/address_book_provider.dart';
 import 'package:bitwindow/providers/hd_wallet_provider.dart';
 import 'package:bitwindow/pages/wallet/wallet_checks.dart';
@@ -120,6 +128,8 @@ class WalletPage extends StatelessWidget {
     _sendViewModel?.selectDraftById(draftId);
   }
 
+  static const String consolidateSubtabLabel = 'Consolidate';
+
   static void setSubtab(int index) {
     tabKey.currentState?.setIndex(index, null);
   }
@@ -131,19 +141,19 @@ class WalletPage extends StatelessWidget {
   @visibleForTesting
   static String? get pendingSubtab => _pendingSubtab;
 
-  /// Opens a tab by label. A page that is not on screen yet opens the tab as
-  /// it arrives.
+  /// Opens a tab by label, including an item inside a multi-select tab. A page
+  /// that is not on screen yet opens the tab as it arrives.
   static void openSubtab(String label) {
     final state = tabKey.currentState;
     if (state == null) {
       _pendingSubtab = label;
       return;
     }
-    final index = state.widget.tabs.indexWhere((tab) => tab.label == label);
-    if (index < 0) {
+    final found = walletTabIndexForLabel(state.widget.tabs, label);
+    if (found == null) {
       return;
     }
-    state.setIndex(index, null);
+    state.setIndex(found.index, found.subLabel);
   }
 
   @override
@@ -171,37 +181,7 @@ class WalletPage extends StatelessWidget {
             },
             onDispose: (model) => _sendViewModel = null,
             builder: (context, model, child) {
-              // Create the list of regular tabs
-              final List<TabItem> allTabs = [
-                const SingleTabItem(
-                  label: 'Overview',
-                  child: NoWalletGate(child: OverviewTab()),
-                ),
-                const SingleTabItem(
-                  label: 'Send',
-                  child: NoWalletGate(child: SendTab()),
-                ),
-                const SingleTabItem(
-                  label: 'Receive',
-                  child: NoWalletGate(child: ReceiveTab()),
-                ),
-                const SingleTabItem(
-                  label: 'UTXOs',
-                  child: NoWalletGate(child: UTXOsTab()),
-                ),
-                const SingleTabItem(
-                  label: 'Checks',
-                  child: NoWalletGate(child: ChecksTab()),
-                ),
-                const SingleTabItem(
-                  label: 'Timestamps',
-                  child: NoWalletGate(child: TimestampsTab()),
-                ),
-                const SingleTabItem(
-                  label: 'PSBT Signer',
-                  child: NoWalletGate(child: PsbtSignerTab()),
-                ),
-              ];
+              final allTabs = walletTabs(classic: context.sailTheme.isClassic);
 
               return LayoutBuilder(
                 builder: (context, constraints) {
@@ -300,7 +280,7 @@ class _GetCoinsButtonState extends State<GetCoinsButton> {
         final network = GetIt.I.get<BitcoinConfProvider>().network;
         final notificationProvider = GetIt.I.get<NotificationProvider>();
         notificationProvider.add(
-          title: '2.1 BTC is on the way to your wallet',
+          title: '2.1 ${activeTicker.symbol} is on the way to your wallet',
           content: txid,
           dialogType: DialogType.info,
           onPressed: () => openUrl(Uri.parse(mempoolTxUrl(txid, network))),
@@ -364,6 +344,73 @@ class _GetCoinsButtonState extends State<GetCoinsButton> {
       ],
     );
   }
+}
+
+/// The subtabs of Send/Receive, in order. Classic shows the tools as tabs, Modern in a Tools menu.
+List<TabItem> walletTabs({required bool classic}) {
+  void fetchTransactions() => GetIt.I.get<TransactionProvider>().fetch();
+  final deniability = (
+    label: 'Deniability',
+    child: NoWalletGate(child: DeniabilityTab(newWindowButton: SubWindowTypes.deniability)),
+  );
+  const consolidate = (label: WalletPage.consolidateSubtabLabel, child: NoWalletGate(child: ConsolidateTab()));
+  final multisig = (label: 'Multisig Lounge', child: NoWalletGate(child: MultisigLoungeTab()));
+  final bitDrive = (label: 'BitDrive', child: NoWalletGate(child: BitDriveTab()));
+  const psbtSigner = (label: 'PSBT Signer', child: NoWalletGate(child: PsbtSignerTab()));
+  return [
+    const SingleTabItem(label: 'Overview', child: NoWalletGate(child: OverviewTab())),
+    const SingleTabItem(label: 'Send', child: NoWalletGate(child: SendTab())),
+    const SingleTabItem(label: 'Receive', child: NoWalletGate(child: ReceiveTab())),
+    const SingleTabItem(label: 'UTXOs', child: NoWalletGate(child: UTXOsTab())),
+    const SingleTabItem(label: 'Checks', child: NoWalletGate(child: ChecksTab())),
+    const SingleTabItem(label: 'Timestamps', child: NoWalletGate(child: TimestampsTab())),
+    if (classic) ...[
+      SingleTabItem(label: psbtSigner.label, child: psbtSigner.child),
+      SingleTabItem(label: deniability.label, child: deniability.child, onTap: fetchTransactions),
+      SingleTabItem(label: consolidate.label, child: consolidate.child, onTap: fetchTransactions),
+      SingleTabItem(label: multisig.label, child: multisig.child),
+      SingleTabItem(label: bitDrive.label, child: bitDrive.child),
+    ] else
+      MultiSelectTabItem(
+        title: 'Tools',
+        items: [
+          TabItem(label: deniability.label, child: deniability.child, onTap: fetchTransactions),
+          TabItem(label: consolidate.label, child: consolidate.child, onTap: fetchTransactions),
+          TabItem(label: 'HD Wallet Explorer', child: NoWalletGate(child: HDWalletTab())),
+          TabItem(label: bitDrive.label, child: bitDrive.child),
+          TabItem(label: multisig.label, child: multisig.child),
+          const TabItem(label: 'Decode Transaction', child: NoWalletGate(child: LoadTransactionDialog())),
+          TabItem(label: psbtSigner.label, child: psbtSigner.child),
+          const TabItem(label: 'Block Explorer', child: NoWalletGate(child: BlockExplorerDialog())),
+        ],
+      ),
+  ];
+}
+
+/// Where a label sits in the wallet tab bar. [subLabel] is set when the label
+/// names an item inside a multi-select tab.
+class WalletTabLocation {
+  final int index;
+  final String? subLabel;
+
+  const WalletTabLocation(this.index, this.subLabel);
+}
+
+/// Finds [label] among [tabs], and inside every multi-select tab.
+WalletTabLocation? walletTabIndexForLabel(List<TabItem> tabs, String label) {
+  for (var i = 0; i < tabs.length; i++) {
+    final tab = tabs[i];
+    if (tab is MultiSelectTabItem) {
+      if (tab.items.any((item) => item.label == label)) {
+        return WalletTabLocation(i, label);
+      }
+      continue;
+    }
+    if (tab.label == label) {
+      return WalletTabLocation(i, null);
+    }
+  }
+  return null;
 }
 
 class DetailRow extends StatelessWidget {

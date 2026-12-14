@@ -303,14 +303,14 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('the top nav shows each tab in order, with Advanced after Send/Receive', (tester) async {
+  testWidgets('the top nav shows each tab in order', (tester) async {
     await pumpBars(tester, 1416);
 
     expect(tester.takeException(), isNull);
     final labels = [for (final nav in _navs) nav.label!];
     final xs = [for (final label in labels) tester.getTopLeft(find.text(label)).dx];
     expect(xs, orderedEquals([...xs]..sort()));
-    expect(labels, ['Overview', 'Send/Receive', 'Advanced', 'Sidechains', 'Network', 'Tools', 'Console', 'Settings']);
+    expect(labels, ['Overview', 'Send/Receive', 'Sidechains', 'Network', 'Tools', 'Console', 'Settings']);
     if (Platform.environment['ACCOUNTS_SHOT_DIR'] case final dir?) {
       await expectLater(find.byType(TopNav), matchesGoldenFile('$dir/built-nav.png'));
     }

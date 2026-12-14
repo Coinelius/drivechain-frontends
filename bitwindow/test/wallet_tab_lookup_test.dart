@@ -1,29 +1,8 @@
-import 'package:bitwindow/pages/wallet/advanced_page.dart';
-import 'package:bitwindow/pages/wallet/wallet_consolidate.dart';
 import 'package:bitwindow/pages/wallet/wallet_page.dart';
 import 'package:bitwindow/utils/bitcoin_uri.dart';
-import 'package:bitwindow/widgets/no_wallet_card.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
 import 'package:sail_ui/sail_ui.dart';
-
-import 'test_utils.dart';
-
-class _NoWallet extends ChangeNotifier implements WalletReaderProvider {
-  @override
-  bool get hasNoWallet => true;
-
-  @override
-  String? get activeWalletId => null;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-List<String> _subtabs(WidgetTester tester) => [
-  for (final tab in tester.widget<InlineTabBar>(find.byType(InlineTabBar).first).tabs) tab.label,
-];
+import 'package:get_it/get_it.dart';
 
 void main() {
   tearDown(() async => GetIt.I.reset());
@@ -46,27 +25,52 @@ void main() {
     expect(WalletPage.pendingBitcoinURI, same(uri));
   });
 
-  group('Advanced tab', () {
-    setUp(() => GetIt.I.registerSingleton<WalletReaderProvider>(_NoWallet()));
+  test('Classic lists the wallet tabs, then PSBT Signer, Deniability, Consolidate, Multisig Lounge and BitDrive', () {
+    expect(
+      [for (final tab in walletTabs(classic: true)) tab.label],
+      [
+        'Overview',
+        'Send',
+        'Receive',
+        'UTXOs',
+        'Checks',
+        'Timestamps',
+        'PSBT Signer',
+        'Deniability',
+        WalletPage.consolidateSubtabLabel,
+        'Multisig Lounge',
+        'BitDrive',
+      ],
+    );
+  });
 
-    testWidgets('Deniability, Consolidate, Multisig Lounge, then BitDrive', (tester) async {
-      await tester.pumpSailPage(const AdvancedPage());
-      await tester.pump();
+  test('Modern keeps the tools in a Tools menu', () {
+    final tabs = walletTabs(classic: false);
+    final tools = tabs.last as MultiSelectTabItem;
 
-      expect(_subtabs(tester), ['Deniability', 'Consolidate', 'Multisig Lounge', 'BitDrive']);
-      expect(find.byType(NoWalletCard), findsOneWidget);
-    });
+    expect(tabs.length, 7);
+    expect(tools.title, 'Tools');
+    expect(
+      [for (final item in tools.items) item.label],
+      [
+        'Deniability',
+        WalletPage.consolidateSubtabLabel,
+        'HD Wallet Explorer',
+        'BitDrive',
+        'Multisig Lounge',
+        'Decode Transaction',
+        'PSBT Signer',
+        'Block Explorer',
+      ],
+    );
+    final found = walletTabIndexForLabel(tabs, WalletPage.consolidateSubtabLabel)!;
+    expect((found.index, found.subLabel), (6, WalletPage.consolidateSubtabLabel));
+  });
 
-    testWidgets('a tab asked for before the page mounts opens as it arrives', (tester) async {
-      expect(AdvancedPage.tabKey.currentState, isNull);
-      AdvancedPage.openSubtab(AdvancedPage.consolidateSubtabLabel);
-      expect(AdvancedPage.pendingSubtab, AdvancedPage.consolidateSubtabLabel);
+  test('a top level tab has no item label, and a label no tab carries is not found', () {
+    final found = walletTabIndexForLabel(walletTabs(classic: true), WalletPage.consolidateSubtabLabel)!;
 
-      await tester.pumpSailPage(const AdvancedPage());
-      await tester.pump();
-
-      expect(AdvancedPage.pendingSubtab, isNull);
-      expect(find.byWidgetPredicate((w) => w is NoWalletGate && w.child is ConsolidateTab), findsOneWidget);
-    });
+    expect((found.index, found.subLabel), (8, null));
+    expect(walletTabIndexForLabel(walletTabs(classic: true), 'Nothing'), isNull);
   });
 }

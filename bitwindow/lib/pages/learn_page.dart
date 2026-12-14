@@ -19,15 +19,16 @@ class LearnPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const QtPage(
+    return QtPage(
       child: InlineTabBar(
         tabs: [
-          SingleTabItem(label: 'Hash Calculator', child: HashCalculator()),
-          SingleTabItem(label: 'Merkle Tree', child: MerkleTreeDialog(embedded: true)),
-          SingleTabItem(label: 'Converter', child: ConverterWindow()),
-          SingleTabItem(label: 'HD Wallet Explorer', child: HDWalletTab()),
-          SingleTabItem(label: 'Decode Transaction', child: LoadTransactionDialog()),
-          SingleTabItem(label: learnSubtabLabel, child: LearnArticles()),
+          const SingleTabItem(label: 'Hash Calculator', child: HashCalculator()),
+          const SingleTabItem(label: 'Merkle Tree', child: MerkleTreeDialog(embedded: true)),
+          const SingleTabItem(label: 'Converter', child: ConverterWindow()),
+          const SingleTabItem(label: 'HD Wallet Explorer', child: HDWalletTab()),
+          if (context.sailTheme.isClassic)
+            const SingleTabItem(label: 'Decode Transaction', child: LoadTransactionDialog()),
+          const SingleTabItem(label: learnSubtabLabel, child: LearnArticles()),
         ],
       ),
     );

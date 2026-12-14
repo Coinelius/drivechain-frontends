@@ -1,5 +1,4 @@
 import 'package:bitwindow/pages/explorer/block_explorer_dialog.dart';
-import 'package:bitwindow/pages/wallet/advanced_page.dart';
 import 'package:bitwindow/pages/wallet/coin_hold.dart';
 import 'package:bitwindow/pages/wallet/denability_page.dart';
 import 'package:bitwindow/pages/wallet/wallet_page.dart';
@@ -254,7 +253,7 @@ class UtxoDistributionStrip extends StatelessWidget {
           SailButton(
             label: 'Consolidate Small UTXOs',
             variant: ButtonVariant.secondary,
-            onPressed: () async => AdvancedPage.open(AdvancedPage.consolidateSubtabLabel),
+            onPressed: () async => WalletPage.openSubtab(WalletPage.consolidateSubtabLabel),
           ),
       ],
     );

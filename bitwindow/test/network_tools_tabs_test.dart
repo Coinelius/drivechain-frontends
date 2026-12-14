@@ -60,7 +60,6 @@ void main() {
       [
         ('Overview', SailSVGAsset.house),
         ('Send/Receive', SailSVGAsset.wallet),
-        ('Advanced', SailSVGAsset.shield),
         ('Sidechains', SailSVGAsset.arrowRightLeft),
         ('Network', SailSVGAsset.iconGlobe),
         ('Tools', SailSVGAsset.iconTools),
@@ -74,7 +73,6 @@ void main() {
       [
         TabIndices.overview,
         TabIndices.wallet,
-        TabIndices.advanced,
         TabIndices.sidechains,
         TabIndices.network,
         TabIndices.tools,

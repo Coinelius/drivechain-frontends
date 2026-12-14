@@ -431,6 +431,10 @@ class _RootPageState extends State<RootPage> with WidgetsBindingObserver, Window
         WalletPage.setSubtab(target.subtabIndex!);
       });
     }
+
+    if (target.subtabLabel case final label?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => WalletPage.openSubtab(label));
+    }
   }
 
   @override
@@ -1229,11 +1233,6 @@ List<({int id, PageRouteInfo route, TopNavRoute nav})> bitwindowNavTabs({
     id: TabIndices.wallet,
     route: WalletRoute(),
     nav: const TopNavRoute(label: 'Send/Receive', icon: SailSVGAsset.wallet),
-  ),
-  (
-    id: TabIndices.advanced,
-    route: const AdvancedRoute(),
-    nav: const TopNavRoute(label: 'Advanced', icon: SailSVGAsset.shield),
   ),
   if (drivechain)
     (
