@@ -451,8 +451,8 @@ class FeeCoinNewsTopicsViewModel extends BaseViewModel {
   final NewsProvider _newsProvider = GetIt.I.get<NewsProvider>();
   final ClientSettings _settings = GetIt.I.get<ClientSettings>();
 
-  /// Null selects each topic.
-  List<String>? _savedTopics;
+  /// The topics that the card does not show. A new topic shows.
+  List<String> _hiddenTopics = [];
 
   FeeCoinNewsTopicsViewModel() {
     _newsProvider.addListener(notifyListeners);
@@ -464,7 +464,7 @@ class FeeCoinNewsTopicsViewModel extends BaseViewModel {
   List<Topic> get topics => _newsProvider.topics;
   bool get noTopics => _newsProvider.noTopics;
 
-  List<String> get selectedTopics => _newsProvider.topicsOnChain(_savedTopics);
+  List<String> get selectedTopics => _newsProvider.shownTopics(_hiddenTopics);
 
   /// The topic for a new story: the one selected topic, or null when more topics are selected.
   String? get broadcastTopic => selectedTopics.length == 1 ? selectedTopics.single : null;
@@ -486,18 +486,14 @@ class FeeCoinNewsTopicsViewModel extends BaseViewModel {
       return;
     }
     final saved = (await _settings.getValue(FeeTopicSetting(_topicsKey))).value;
-    _savedTopics = decodeFeeTopics(saved);
+    _hiddenTopics = decodeFeeTopics(saved);
     notifyListeners();
   }
 
   Future<void> toggleTopic(String topic) async {
-    final next = List<String>.of(selectedTopics);
-    if (!next.remove(topic)) {
-      next.add(topic);
-    }
-    _savedTopics = next;
+    _hiddenTopics = toggleHidden(_hiddenTopics, topic);
     notifyListeners();
-    await _settings.setValue(FeeTopicSetting(_topicsKey, newValue: jsonEncode(next)));
+    await _settings.setValue(FeeTopicSetting(_topicsKey, newValue: jsonEncode(_hiddenTopics)));
   }
 
   @override
@@ -507,13 +503,13 @@ class FeeCoinNewsTopicsViewModel extends BaseViewModel {
   }
 }
 
-/// The saved topic list of the modern Coin News widget. Null, for no saved list or a list that does not read, selects each topic.
-List<String>? decodeFeeTopics(String saved) {
+/// The hidden topics of the modern Coin News widget. No saved list, or a list that does not read, hides no topic.
+List<String> decodeFeeTopics(String saved) {
   if (saved.isEmpty) {
-    return null;
+    return [];
   }
   final decoded = jsonDecode(saved);
-  return decoded is List ? decoded.whereType<String>().toList() : null;
+  return decoded is List ? decoded.whereType<String>().toList() : [];
 }
 
 class FeeCoinNewsTable extends StatelessWidget {
@@ -727,7 +723,7 @@ class _FeeStoryRow extends StatelessWidget {
 const _topicKey = 'fee_coin_news_topic';
 const _leftKey = 'fee_coin_news_left_topic';
 const _rightKey = 'fee_coin_news_right_topic';
-const _topicsKey = 'fee_coin_news_topics';
+const _topicsKey = 'fee_coin_news_hidden_topics';
 
 class FeeTopicSetting extends SettingValue<String> {
   final String _key;
