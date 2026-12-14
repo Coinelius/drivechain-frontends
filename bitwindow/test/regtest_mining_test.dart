@@ -253,4 +253,32 @@ void main() {
     expect(compactMaturing(0.5, BitcoinUnit.btc), formatBitcoinWithUnit(0.5, BitcoinUnit.btc));
     expect(compactMaturing(250, BitcoinUnit.sats), formatBitcoinWithUnit(250, BitcoinUnit.sats));
   });
+
+  testWidgets('a point at auto-mine fills in its interval and flashes the box once', (tester) async {
+    _register();
+    final miner = _miner(_Mines());
+    GetIt.I.registerSingleton<RegtestMiningProvider>(miner);
+    await tester.pumpSailPage(const RegtestMiningTab());
+    // The flash box is the bordered box around the checkbox row.
+    Color? flash() => tester
+        .widgetList<DecoratedBox>(find.ancestor(of: find.byType(SailCheckbox), matching: find.byType(DecoratedBox)))
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .firstWhere((d) => d.border != null && d.color != null)
+        .color;
+    expect(flash()!.a, 0);
+
+    miner.pointAtAutoMine(20);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('20'), findsOneWidget);
+    expect(flash()!.a, greaterThan(0));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(flash()!.a, 0, reason: 'the flash ends');
+    expect(miner.autoMine, isFalse);
+  });
 }

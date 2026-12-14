@@ -176,6 +176,16 @@ class RegtestMiningProvider extends ChangeNotifier implements NetworkScoped {
     notifyListeners();
   }
 
+  /// Counts the requests to point the user at the auto-mine box.
+  int autoMinePointed = 0;
+
+  /// Sets the interval to [seconds] and has the Mining tab flash its auto-mine box.
+  void pointAtAutoMine(int seconds) {
+    setInterval(seconds);
+    autoMinePointed++;
+    notifyListeners();
+  }
+
   void setInterval(int seconds) {
     final next = max(1, seconds);
     if (next == intervalSeconds) {

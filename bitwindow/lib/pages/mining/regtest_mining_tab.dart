@@ -67,40 +67,121 @@ class _RegtestMiningTabState extends State<RegtestMiningTab> {
                 ),
               ],
             ),
-            SailRow(
-              spacing: SailStyleValues.padding08,
-              children: [
-                SailCheckbox(
-                  value: miner.autoMine,
-                  onChanged: (on) {
-                    _applyInterval(_interval.text);
-                    miner.setAutoMine(on);
-                  },
-                  label: 'Automatically find a new block every',
-                ),
-                SizedBox(
-                  width: 64,
-                  child: SailTextField(
-                    controller: _interval,
-                    hintText: '60',
-                    dense: true,
-                    textFieldType: TextFieldType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    onChanged: _onIntervalChanged,
-                    onSubmitted: (text) {
-                      _applyInterval(text);
-                      _interval.text = '${miner.intervalSeconds}';
+            _Flash(
+              pointed: miner.autoMinePointed,
+              onPointed: () => _interval.text = '${miner.intervalSeconds}',
+              child: SailRow(
+                spacing: SailStyleValues.padding08,
+                children: [
+                  SailCheckbox(
+                    value: miner.autoMine,
+                    onChanged: (on) {
+                      _applyInterval(_interval.text);
+                      miner.setAutoMine(on);
                     },
+                    label: 'Automatically find a new block every',
                   ),
-                ),
-                SailText.primary13('seconds'),
-              ],
+                  SizedBox(
+                    width: 64,
+                    child: SailTextField(
+                      controller: _interval,
+                      hintText: '60',
+                      dense: true,
+                      textFieldType: TextFieldType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      onChanged: _onIntervalChanged,
+                      onSubmitted: (text) {
+                        _applyInterval(text);
+                        _interval.text = '${miner.intervalSeconds}';
+                      },
+                    ),
+                  ),
+                  SailText.primary13('seconds'),
+                ],
+              ),
             ),
             if (!miner.ready) SailText.secondary12('Waiting for the enforcer'),
             if (miner.error case final error?) SailInlineError(error),
           ],
         );
       },
+    );
+  }
+}
+
+/// Blinks [child] a few times each time [pointed] grows.
+class _Flash extends StatefulWidget {
+  final int pointed;
+  final VoidCallback onPointed;
+  final Widget child;
+
+  const _Flash({required this.pointed, required this.onPointed, required this.child});
+
+  @override
+  State<_Flash> createState() => _FlashState();
+}
+
+class _FlashState extends State<_Flash> with SingleTickerProviderStateMixin {
+  // Survives the tab being built anew, so a request flashes once.
+  static int _shown = 0;
+  late final AnimationController _blink = AnimationController(vsync: this, duration: const Duration(milliseconds: 400));
+  int _blinks = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _blink.addStatusListener(_next);
+    _check();
+  }
+
+  @override
+  void didUpdateWidget(_Flash old) {
+    super.didUpdateWidget(old);
+    _check();
+  }
+
+  void _check() {
+    if (widget.pointed <= _shown) {
+      return;
+    }
+    _shown = widget.pointed;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      widget.onPointed();
+      _blinks = 0;
+      _blink.forward(from: 0);
+    });
+  }
+
+  void _next(AnimationStatus status) {
+    if (status == AnimationStatus.completed) {
+      _blink.reverse();
+    } else if (status == AnimationStatus.dismissed && ++_blinks < 4) {
+      _blink.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _blink.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final highlight = context.sailTheme.chrome.navIndicator ?? context.sailTheme.colors.primary;
+    return AnimatedBuilder(
+      animation: _blink,
+      builder: (context, child) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: highlight.withValues(alpha: 0.35 * _blink.value),
+          border: Border.all(color: highlight.withValues(alpha: _blink.value)),
+        ),
+        child: Padding(padding: const EdgeInsets.all(4), child: child),
+      ),
+      child: widget.child,
     );
   }
 }

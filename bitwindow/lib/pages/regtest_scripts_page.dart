@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:auto_route/auto_route.dart';
+import 'package:bitwindow/pages/mining/mining_page.dart';
 import 'package:bitwindow/providers/regtest_scripts_provider.dart';
+import 'package:bitwindow/routing/router.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:sail_ui/sail_ui.dart';
@@ -14,9 +16,28 @@ class RegtestScriptsPage extends StatelessWidget {
   Widget build(BuildContext context) => const QtPage(child: RegtestScriptsView());
 }
 
-/// The regtest scripts, each with a Run button, above their shared log.
+/// The regtest scripts in a tab per chain, each with a Run button, above their shared log.
 class RegtestScriptsView extends StatelessWidget {
   const RegtestScriptsView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return InlineTabBar(
+      tabs: [
+        for (final tab in RegtestTab.values)
+          SingleTabItem(
+            label: tab.title,
+            child: _ScriptTab(tab: tab),
+          ),
+      ],
+    );
+  }
+}
+
+class _ScriptTab extends StatelessWidget {
+  final RegtestTab tab;
+
+  const _ScriptTab({required this.tab});
 
   @override
   Widget build(BuildContext context) {
@@ -28,13 +49,13 @@ class RegtestScriptsView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SailCard(
-            title: 'Regtest Scripts',
+            title: '${tab.title} Scripts',
             subtitle: 'Each script mines its own blocks. Mining pauses for anything else while one runs.',
             child: SailColumn(
               spacing: SailStyleValues.padding08,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final script in RegtestScript.values) _ScriptRow(scripts: scripts, script: script),
+                for (final script in RegtestScript.inTab(tab)) _ScriptRow(scripts: scripts, script: script),
               ],
             ),
           ),
@@ -77,6 +98,9 @@ class _ScriptRow extends StatelessWidget {
                   onPressed: () async {
                     if (script == RegtestScript.resetEnvironment && !await _confirmReset(context)) {
                       return;
+                    }
+                    if (script == RegtestScript.continuousBlocks) {
+                      openMining();
                     }
                     unawaited(scripts.run(script));
                   },
@@ -158,4 +182,10 @@ class _Log extends StatelessWidget {
             ),
     );
   }
+}
+
+/// Opens Network > Mining.
+void openMining() {
+  GetIt.I.get<AppRouter>().navigate(const MiningRoute());
+  MiningPage.openSubtab(MiningPage.miningSubtabLabel);
 }

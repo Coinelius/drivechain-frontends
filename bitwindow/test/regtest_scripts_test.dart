@@ -571,6 +571,63 @@ void main() {
     expect(RegtestScript.resetEnvironment.title, 'Reset Environment');
   });
 
+  test('every tab starts with Reset Environment, and a chain tab then with its Activate script', () {
+    for (final tab in RegtestTab.values) {
+      expect(RegtestScript.inTab(tab).first, RegtestScript.resetEnvironment, reason: tab.title);
+    }
+    expect(
+      {for (final tab in RegtestTab.values.skip(1)) tab: RegtestScript.inTab(tab)[1].title},
+      {
+        RegtestTab.thunder: 'Activate Thunder',
+        RegtestTab.zside: 'Activate zSide',
+        RegtestTab.bitnames: 'Activate BitNames',
+        RegtestTab.truthcoin: 'Activate Truthcoin',
+        RegtestTab.coinshift: 'Activate CoinShift',
+      },
+    );
+    expect(
+      {for (final tab in RegtestTab.values) ...RegtestScript.inTab(tab)},
+      RegtestScript.values.toSet(),
+      reason: 'every script has a tab',
+    );
+  });
+
+  test('Continuous Blocks sets the miner to 20 seconds and points at its auto-mine box', () async {
+    final chain = _Chain();
+    final (scripts, miner) = _setup(chain);
+
+    await scripts.run(RegtestScript.continuousBlocks);
+
+    expect(scripts.status[RegtestScript.continuousBlocks], ScriptStatus.done);
+    expect(miner.intervalSeconds, 20);
+    expect(miner.autoMinePointed, 1);
+    expect(miner.autoMine, isFalse, reason: 'the user starts it');
+    expect(chain.calls, isEmpty);
+  });
+
+  test('Activate zSide, BitNames and Truthcoin each deposit and withdraw on their slot', () async {
+    for (final (script, slot) in [
+      (RegtestScript.activateZSide, 98),
+      (RegtestScript.activateBitNames, 2),
+      (RegtestScript.activateTruthcoin, 13),
+    ]) {
+      final chain = _Chain();
+      final (scripts, _) = _setup(chain);
+
+      await scripts.run(script);
+
+      expect(scripts.status[script], ScriptStatus.done, reason: _log(scripts).join('\n'));
+      expect(
+        chain.calls,
+        containsAllInOrder([
+          'propose $slot',
+          'deposit $slot side 21000000 1000000',
+          'withdraw $slot bcrt1qmain 18000000',
+        ]),
+      );
+    }
+  });
+
   test('Reset Environment resets, waits for block 0, then mines 101 blocks to the wallet', () async {
     final chain = _Chain()..startingAnswers = 2;
     final (scripts, miner) = _setup(chain);
@@ -1188,7 +1245,8 @@ void main() {
     GetIt.I.registerSingleton<RegtestScriptsProvider>(scripts);
     await tester.pumpSailPage(const RegtestScriptsView());
 
-    for (final script in RegtestScript.values) {
+    final basic = RegtestScript.inTab(RegtestTab.basic);
+    for (final script in basic) {
       expect(find.text(script.title), findsOneWidget);
       expect(find.text(script.description), findsOneWidget);
     }
@@ -1196,18 +1254,18 @@ void main() {
         tester.widgetList<SailButton>(find.byType(SailButton)).firstWhere((b) => b.label == label);
     expect(
       tester.widgetList<SailButton>(find.byType(SailButton)).where((b) => b.label == 'Run'),
-      hasLength(RegtestScript.values.length),
+      hasLength(basic.length),
     );
 
     await tester.tap(
-      find.byWidgetPredicate((w) => w is SailButton && w.label == 'Run').at(RegtestScript.mine5000.index),
+      find.byWidgetPredicate((w) => w is SailButton && w.label == 'Run').at(basic.indexOf(RegtestScript.mine5000)),
     );
     await tester.pump();
 
     expect(button('Cancel').disabled, isFalse);
     expect(
       tester.widgetList<SailButton>(find.byType(SailButton)).where((b) => b.label == 'Run' && b.disabled),
-      hasLength(RegtestScript.values.length - 1),
+      hasLength(basic.length - 1),
     );
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(find.textContaining('Mine 5000 Blocks: started'), findsOneWidget);
@@ -1220,7 +1278,7 @@ void main() {
     expect(find.textContaining('Mine 5000 Blocks: cancelled'), findsOneWidget);
     expect(
       tester.widgetList<SailButton>(find.byType(SailButton)).where((b) => b.label == 'Run' && !b.disabled),
-      hasLength(RegtestScript.values.length),
+      hasLength(basic.length),
     );
   });
 
@@ -1230,7 +1288,9 @@ void main() {
     GetIt.I.registerSingleton<RegtestScriptsProvider>(scripts);
     await tester.pumpSailPage(const RegtestScriptsView());
 
-    final titles = RegtestScript.values.map((s) => tester.getTopLeft(find.text(s.title)).dy).toList();
+    final titles = RegtestScript.inTab(
+      RegtestTab.basic,
+    ).map((s) => tester.getTopLeft(find.text(s.title)).dy).toList();
     expect(titles.first, lessThan(titles.skip(1).reduce((a, b) => a < b ? a : b)));
 
     final reset = find.byWidgetPredicate((w) => w is SailButton && w.label == 'Run').first;

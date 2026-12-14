@@ -11,48 +11,99 @@ import 'package:logger/logger.dart';
 import 'package:sail_ui/sail_ui.dart';
 import 'package:sidechain_core/gen/cusf/mainchain/v1/block_producer.pb.dart';
 
+/// A tab of the Regtest Scripts page.
+enum RegtestTab {
+  basic('Basic'),
+  thunder('Thunder'),
+  zside('zSide'),
+  bitnames('BitNames'),
+  truthcoin('Truthcoin'),
+  coinshift('CoinShift');
+
+  const RegtestTab(this.title);
+
+  final String title;
+}
+
 enum RegtestScript {
   resetEnvironment(
     'Reset Environment',
     'Delete all regtest data and start again at block 0, then mine 101 blocks.',
+    null,
   ),
-  mine5000('Mine 5000 Blocks', 'Generate 5000 blocks to your wallet.'),
+  mine5000('Mine 5000 Blocks', 'Generate 5000 blocks to your wallet.', RegtestTab.basic),
+  continuousBlocks(
+    'Continuous Blocks',
+    'Open Network > Mining, set to find a block every 20 seconds. Tick the flashing box to start.',
+    RegtestTab.basic,
+  ),
   activateThunder(
     'Activate Thunder',
     'Propose and activate Thunder (slot 9), deposit 0.21 ECX, then withdraw 0.18 ECX back.',
+    RegtestTab.thunder,
+  ),
+  activateZSide(
+    'Activate zSide',
+    'Propose and activate zSide (slot 98), deposit 0.21 ECX, then withdraw 0.18 ECX back.',
+    RegtestTab.zside,
+  ),
+  zSideRoundTrip(
+    'zSide: Deposit, Shield, Deshield',
+    'Deposit 0.21 ECX to zSide, shield 0.10, send 0.01 to a new shielded address, deshield 0.02, '
+        'then withdraw 0.05 ECX back.',
+    RegtestTab.zside,
+  ),
+  activateBitNames(
+    'Activate BitNames',
+    'Propose and activate BitNames (slot 2), deposit 0.21 ECX, then withdraw 0.18 ECX back.',
+    RegtestTab.bitnames,
+  ),
+  activateTruthcoin(
+    'Activate Truthcoin',
+    'Propose and activate Truthcoin (slot 13), deposit 0.21 ECX, then withdraw 0.18 ECX back.',
+    RegtestTab.truthcoin,
+  ),
+  truthcoinActivity(
+    'Truthcoin Activity',
+    'Activate Truthcoin (slot 13) and deposit 0.21 ECX, then create markets, trade and vote until you press Cancel.',
+    RegtestTab.truthcoin,
   ),
   activateCoinShift(
     'Activate CoinShift',
     'Propose and activate CoinShift (slot 15), deposit 0.21 ECX, withdraw 0.18 ECX back, '
         'then start the BTC guest chain and relay its headers to CoinShift.',
+    RegtestTab.coinshift,
   ),
   btcGuestMine(
     'BTC Guest: Mine & Relay',
     'Mine 6 blocks on the BTC guest chain, relay the new headers to CoinShift and BMM them in.',
+    RegtestTab.coinshift,
   ),
   btcGuestReorg(
     'BTC Guest: Reorg',
     'Replace the last 2 BTC guest blocks with 3 new ones, relay the heavier branch to CoinShift and BMM it in.',
+    RegtestTab.coinshift,
   ),
   coinShiftSwapRoundTrip(
     'CoinShift: Swap Round Trip',
     'Offer, reserve, pay from the BTC guest, prove, wait until the swap is final, '
         'then sweep the BTC with the exported descriptor.',
-  ),
-  zSideRoundTrip(
-    'zSide: Deposit, Shield, Deshield',
-    'Activate zSide (slot 98), deposit 0.21 ECX, shield 0.10, send 0.01 to a new shielded address, '
-        'deshield 0.02, then withdraw 0.05 ECX back.',
-  ),
-  truthcoinActivity(
-    'Truthcoin Activity',
-    'Activate Truthcoin (slot 13) and deposit 0.21 ECX, then create markets, trade and vote until you press Cancel.',
+    RegtestTab.coinshift,
   );
 
-  const RegtestScript(this.title, this.description);
+  const RegtestScript(this.title, this.description, this.tab);
 
   final String title;
   final String description;
+
+  /// The tab that lists the script; null lists it in every tab.
+  final RegtestTab? tab;
+
+  /// The scripts of [tab], in order.
+  static List<RegtestScript> inTab(RegtestTab tab) => [
+    for (final script in values)
+      if (script.tab == null || script.tab == tab) script,
+  ];
 }
 
 enum ScriptStatus { idle, running, done, failed }
@@ -91,6 +142,12 @@ class RegtestChain {
     title: 'zSide',
     slot: 98,
     binary: BinaryType.BINARY_TYPE_ZSIDE,
+  );
+  static const bitnames = RegtestChain(
+    name: 'bitnames',
+    title: 'BitNames',
+    slot: 2,
+    binary: BinaryType.BINARY_TYPE_BITNAMES,
   );
   static const truthcoin = RegtestChain(
     name: 'truthcoin',
@@ -212,6 +269,7 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
   static const swapBtcSats = 50000;
   static const swapMinConfs = 3;
   static const swapBurials = 3;
+  static const continuousBlockSeconds = 20;
   static const zsideShieldSats = 10000000;
   static const zsideMoveSats = 1000000;
   static const zsideDeshieldSats = 2000000;
@@ -268,8 +326,17 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
           await _resetEnvironment();
         case RegtestScript.mine5000:
           await _mine5000();
+        case RegtestScript.continuousBlocks:
+          _miner.pointAtAutoMine(continuousBlockSeconds);
+          _log('Network > Mining is set to find a block every $continuousBlockSeconds seconds; tick the box to start');
         case RegtestScript.activateThunder:
           await _activate(RegtestChain.thunder);
+        case RegtestScript.activateZSide:
+          await _activate(RegtestChain.zside);
+        case RegtestScript.activateBitNames:
+          await _activate(RegtestChain.bitnames);
+        case RegtestScript.activateTruthcoin:
+          await _activate(RegtestChain.truthcoin);
         case RegtestScript.activateCoinShift:
           await _activate(RegtestChain.coinshift);
         case RegtestScript.btcGuestMine:
@@ -946,6 +1013,7 @@ class LiveRegtestScriptsBackend implements RegtestScriptsBackend {
     BinaryType.BINARY_TYPE_THUNDER => GetIt.I.get<ThunderRPC>(),
     BinaryType.BINARY_TYPE_TRUTHCOIN => GetIt.I.get<TruthcoinRPC>(),
     BinaryType.BINARY_TYPE_ZSIDE => GetIt.I.get<ZSideRPC>(),
+    BinaryType.BINARY_TYPE_BITNAMES => GetIt.I.get<BitnamesRPC>(),
     _ => GetIt.I.get<CoinShiftRPC>(),
   };
 
