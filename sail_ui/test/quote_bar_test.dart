@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sail_ui/sail_ui.dart';
 
-Widget _wrap(Widget child) {
+Widget _wrap(Widget child, {SailThemeStyle style = SailThemeStyle.sail}) {
   return MaterialApp(
     home: SailTheme(
       data: SailThemeData.lightTheme(
         SailColorScheme.orange,
         true,
         SailFontValues.inter,
+        style,
       ),
       child: Scaffold(
         body: Padding(
@@ -37,6 +38,21 @@ void main() {
 
     // Author line is always prefixed with "— ".
     expect(find.textContaining('—'), findsWidgets);
+  });
+
+  testWidgets('Classic keeps its quote however long it shows', (tester) async {
+    await tester.pumpWidget(_wrap(const QuoteBar(quotes: _testQuotes), style: SailThemeStyle.classic));
+    await tester.pump(const Duration(hours: 1));
+
+    expect(find.text('— Alice'), findsOneWidget);
+  });
+
+  testWidgets('Modern moves to the next quote after 5 minutes', (tester) async {
+    await tester.pumpWidget(_wrap(const QuoteBar(quotes: _testQuotes), style: SailThemeStyle.bitwindowV2));
+    await tester.pump();
+    await tester.pump(const Duration(minutes: 5));
+
+    expect(find.text('— Bob'), findsOneWidget);
   });
 
   testWidgets('QuoteBar changes quote after tapping the next arrow', (tester) async {

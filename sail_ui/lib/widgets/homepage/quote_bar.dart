@@ -7,8 +7,8 @@ import 'package:sail_ui/sail_ui.dart';
 
 /// Full-width slim strip showing a rotating Bitcoin / liberty quote.
 ///
-/// Quotes auto-advance every 5 minutes; user can navigate manually with the
-/// prev/next arrows (which resets the rotation timer).
+/// Outside Classic, quotes auto-advance every 5 minutes; the prev/next arrows
+/// change the quote (and reset that timer).
 ///
 /// Quotes are loaded from `packages/sail_ui/assets/quotes.json` by default.
 /// Tests can inject a custom list via [quotes] to bypass asset loading.
@@ -38,7 +38,7 @@ class _QuoteBarState extends State<QuoteBar> {
       final list = widget.quotes!.map(_Quote.fromMap).toList();
       if (list.isNotEmpty) {
         _quotes = list;
-        _startTimer();
+        WidgetsBinding.instance.addPostFrameCallback((_) => _startTimer());
       }
     } else {
       _loadQuotes();
@@ -79,6 +79,9 @@ class _QuoteBarState extends State<QuoteBar> {
 
   void _startTimer() {
     _timer?.cancel();
+    if (!mounted || context.sailTheme.isClassic) {
+      return;
+    }
     _timer = Timer.periodic(_rotationInterval, (_) {
       if (!mounted || _quotes.isEmpty) {
         return;
