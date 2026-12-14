@@ -415,6 +415,9 @@ class ZSide extends Sidechain {
   BinaryType get type => BinaryType.BINARY_TYPE_ZSIDE;
 
   @override
+  Color? get windowColor => const Color(0xff5B3A7A);
+
+  @override
   Color color = SailColorScheme.blue;
 
   @override
