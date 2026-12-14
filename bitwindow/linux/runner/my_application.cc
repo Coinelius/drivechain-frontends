@@ -32,6 +32,9 @@ struct _MyApplication {
   gchar* chain;
   GtkWindow* window;
   FlMethodChannel* launch_channel;
+  FlMethodChannel* titlebar_channel;
+  // The tint of the header bar, or null for the system colour.
+  GtkCssProvider* titlebar_css;
   // Command lines of later launches, held until Dart listens.
   GPtrArray* pending;
   gboolean listening;
@@ -161,6 +164,34 @@ static void launch_method_cb(FlMethodChannel* channel, FlMethodCall* call,
   fl_method_call_respond_success(call, nullptr, nullptr);
 }
 
+// setColor(argb) tints the header bar; setColor(null) restores the system colour.
+static void titlebar_method_cb(FlMethodChannel* channel, FlMethodCall* call, gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  if (g_strcmp0(fl_method_call_get_name(call), "setColor") != 0) {
+    fl_method_call_respond_not_implemented(call, nullptr);
+    return;
+  }
+  GtkWidget* bar = self->window != nullptr ? gtk_window_get_titlebar(self->window) : nullptr;
+  if (bar != nullptr) {
+    GtkStyleContext* context = gtk_widget_get_style_context(bar);
+    if (self->titlebar_css != nullptr) {
+      gtk_style_context_remove_provider(context, GTK_STYLE_PROVIDER(self->titlebar_css));
+      g_clear_object(&self->titlebar_css);
+    }
+    FlValue* args = fl_method_call_get_args(call);
+    if (args != nullptr && fl_value_get_type(args) == FL_VALUE_TYPE_INT) {
+      const guint32 rgb = static_cast<guint32>(fl_value_get_int(args)) & 0xffffff;
+      g_autofree gchar* css = g_strdup_printf(
+          "headerbar, headerbar:backdrop { background-image: none; background-color: #%06x; }", rgb);
+      self->titlebar_css = gtk_css_provider_new();
+      gtk_css_provider_load_from_data(self->titlebar_css, css, -1, nullptr);
+      gtk_style_context_add_provider(context, GTK_STYLE_PROVIDER(self->titlebar_css),
+                                     GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+    }
+  }
+  fl_method_call_respond_success(call, nullptr, nullptr);
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
@@ -241,6 +272,11 @@ static void my_application_activate(GApplication* application) {
       FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(self->launch_channel,
                                             launch_method_cb, self, nullptr);
+  self->titlebar_channel = fl_method_channel_new(
+      fl_plugin_registrar_get_messenger(registrar), "bitwindow/titlebar",
+      FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(self->titlebar_channel,
+                                            titlebar_method_cb, self, nullptr);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 
@@ -309,6 +345,8 @@ static void my_application_dispose(GObject* object) {
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
   g_clear_pointer(&self->chain, g_free);
   g_clear_object(&self->launch_channel);
+  g_clear_object(&self->titlebar_channel);
+  g_clear_object(&self->titlebar_css);
   g_clear_pointer(&self->pending, g_ptr_array_unref);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }

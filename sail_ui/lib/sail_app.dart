@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:logger/logger.dart';
 import 'package:sail_ui/sail_ui.dart';
+import 'package:sail_ui/shell/title_bar_tint.dart';
 
 class SailApp extends StatefulWidget {
   /// The style of the running app, for code that has no BuildContext. Null before the app builds.
@@ -230,7 +231,9 @@ class SailAppState extends State<SailApp> with WidgetsBindingObserver {
       _ => throw Exception('Could not get theme'),
     };
     SailApp.activeStyle = style;
-    return data.withWindowColor(widget.windowColor);
+    final themed = data.withWindowColor(widget.windowColor);
+    unawaited(tintTitleBar(themed));
+    return themed;
   }
 
   @override

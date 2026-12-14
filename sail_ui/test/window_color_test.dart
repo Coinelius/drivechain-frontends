@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sail_ui/sail_ui.dart';
+import 'package:sail_ui/shell/title_bar_tint.dart';
 
 const _red = Color(0xffB0432F);
 
@@ -52,5 +54,23 @@ void main() {
     );
     expect(await menuBar(modern), modern.colors.background);
     expect(await menuBar(_theme(SailThemeStyle.classic)), classicMenuBar(_red));
+  });
+
+  testWidgets('the title bar takes the Classic menu bar colour, and Modern the system colour', (tester) async {
+    final sent = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('bitwindow/titlebar'), (
+      call,
+    ) async {
+      sent.add(call.arguments);
+      return null;
+    });
+    final l1 = SailThemeData.lightTheme(SailColorScheme.orange, true, SailFontValues.inter, SailThemeStyle.classic);
+
+    await tintTitleBar(_theme(SailThemeStyle.classic));
+    await tintTitleBar(_theme(SailThemeStyle.classic));
+    await tintTitleBar(l1);
+    await tintTitleBar(_theme(SailThemeStyle.bitwindowV2));
+
+    expect(sent, [classicMenuBar(_red).toARGB32(), classicMenuBar(classicHighlight).toARGB32(), null]);
   });
 }
