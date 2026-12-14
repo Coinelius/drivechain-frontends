@@ -254,8 +254,20 @@ class TransactionProvider extends ChangeNotifier implements NetworkScoped {
     return _walletReader.activeWallet?.defaultAddressType ?? wmpb.AddressType.ADDRESS_TYPE_UNSPECIFIED;
   }
 
-  /// The kinds the Receive tab offers. One entry means no choice to make.
-  List<wmpb.AddressType> get addressTypes => _walletReader.activeWallet?.receiveAddressTypes ?? const [];
+  /// The kinds the Receive tab offers, in Classic as Legacy, SegWit, Taproot. One entry means no choice to make.
+  List<wmpb.AddressType> get addressTypes {
+    final types = _walletReader.activeWallet?.receiveAddressTypes ?? const <wmpb.AddressType>[];
+    if (SailApp.activeStyle != SailThemeStyle.classic) {
+      return types;
+    }
+    return types.sortedBy<num>((t) => _classicTypeOrder.contains(t) ? _classicTypeOrder.indexOf(t) : 99);
+  }
+
+  static const _classicTypeOrder = [
+    wmpb.AddressType.ADDRESS_TYPE_LEGACY,
+    wmpb.AddressType.ADDRESS_TYPE_SEGWIT,
+    wmpb.AddressType.ADDRESS_TYPE_TAPROOT,
+  ];
   List<WalletTransaction> walletTransactions = [];
 
   /// The transaction that took the place of each replaced wallet txid.

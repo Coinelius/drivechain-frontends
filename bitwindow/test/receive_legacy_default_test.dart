@@ -69,6 +69,14 @@ void main() {
     expect(provider.addressType, _taproot);
   });
 
+  testWidgets('Classic lists Legacy, SegWit, Taproot; Modern keeps the wallet order', (tester) async {
+    var provider = await setUp(tester, SailThemeStyle.classic, const [_taproot, _segwit, _legacy]);
+    expect(provider.addressTypes, [_legacy, _segwit, _taproot]);
+
+    provider = await setUp(tester, SailThemeStyle.bitwindowV2, const [_taproot, _segwit, _legacy]);
+    expect(provider.addressTypes, [_taproot, _segwit, _legacy]);
+  });
+
   test('the dropdown names a legacy address', () {
     expect(addressTypeLabel(_legacy), 'Legacy (1…)');
   });
