@@ -4,7 +4,7 @@ import 'package:bitwindow/models/burn_ecx_amount.dart';
 import 'package:bitwindow/providers/address_book_provider.dart';
 import 'package:bitwindow/providers/hd_wallet_provider.dart';
 import 'package:bitwindow/providers/transactions_provider.dart';
-import 'package:bitwindow/utils/bitcoin_address.dart';
+import 'package:sidechain_core/utils/bitcoin_address.dart';
 import 'package:bitwindow/utils/bitcoin_uri.dart';
 import 'package:bitwindow/utils/error_text.dart';
 import 'package:bitwindow/utils/explorer_url.dart';

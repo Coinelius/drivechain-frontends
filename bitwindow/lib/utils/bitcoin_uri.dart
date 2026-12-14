@@ -1,4 +1,4 @@
-import 'package:bitwindow/utils/bitcoin_address.dart';
+import 'package:sidechain_core/utils/bitcoin_address.dart';
 import 'package:sidechain_core/sidechain_core.dart';
 
 final _bip21AmountPattern = RegExp(r'^\d+(\.\d{0,8})?$|^\.\d{1,8}$');

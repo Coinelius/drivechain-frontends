@@ -8,7 +8,7 @@ import 'package:bitwindow/pages/chat_page.dart';
 import 'package:bitwindow/providers/chat_provider.dart';
 import 'package:bitwindow/services/bitnames_message.dart';
 import 'package:bitwindow/services/bitnames_secure_store.dart';
-import 'package:bitwindow/utils/bech32.dart';
+import 'package:sidechain_core/utils/bech32.dart';
 import 'package:bitwindow/utils/ed25519_point.dart';
 import 'package:flutter/foundation.dart';
 import 'package:crypto/crypto.dart';

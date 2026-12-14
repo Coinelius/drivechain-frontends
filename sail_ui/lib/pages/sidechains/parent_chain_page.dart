@@ -8,6 +8,7 @@ import 'package:get_it/get_it.dart';
 import 'package:logger/logger.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:sail_ui/sail_ui.dart';
+import 'package:sidechain_core/utils/bitcoin_address.dart';
 
 @RoutePage()
 class ParentChainPage extends StatelessWidget {
@@ -299,7 +300,7 @@ class ParentChainTabViewModel extends BaseViewModel with ChangeTrackingMixin {
   Future<void> _initFees() => estimateSidechainFee();
 
   void _onAddressChanged() {
-    final address = bitcoinAddressController.text.trim();
+    final address = nodeAddressOfNode(bitcoinAddressController.text);
     if (address == _checkedAddress) {
       return;
     }
@@ -373,7 +374,7 @@ class ParentChainTabViewModel extends BaseViewModel with ChangeTrackingMixin {
     }
     final sideFee = sidechainFee!;
 
-    final address = bitcoinAddressController.text.trim();
+    final address = nodeAddressOfNode(bitcoinAddressController.text);
     if (address.isEmpty) {
       withdrawError = 'Bitcoin address is required';
       notifyListeners();
@@ -389,7 +390,7 @@ class ParentChainTabViewModel extends BaseViewModel with ChangeTrackingMixin {
     final confirmed = await showThemedDialog<bool>(
       context: context,
       builder: (context) => ConfirmWithdrawalDialog(
-        address: address,
+        address: displayAddress(address),
         amount: amount,
         sidechainFee: sideFee,
         sidechainFeeRate: sidechainFeeRate,

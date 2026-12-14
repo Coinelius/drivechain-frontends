@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:bitwindow/utils/bitcoin_address.dart';
+import 'package:sidechain_core/utils/bitcoin_address.dart';
 import 'package:bitwindow/pages/explorer/block_explorer_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';

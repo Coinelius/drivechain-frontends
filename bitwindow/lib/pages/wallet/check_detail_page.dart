@@ -1,4 +1,4 @@
-import 'package:bitwindow/utils/bitcoin_address.dart';
+import 'package:sidechain_core/utils/bitcoin_address.dart';
 import 'package:auto_route/auto_route.dart' hide AutoRouterX;
 import 'package:bitwindow/pages/wallet/wallet_checks.dart';
 import 'package:bitwindow/providers/check_provider.dart';

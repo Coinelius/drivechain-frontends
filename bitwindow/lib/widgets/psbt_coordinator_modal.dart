@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:bitwindow/models/multisig_group.dart';
 import 'package:bitwindow/models/multisig_transaction.dart';
 import 'package:bitwindow/providers/multisig_provider.dart';
-import 'package:bitwindow/utils/bitcoin_address.dart' as bitcoin_address;
+import 'package:sidechain_core/utils/bitcoin_address.dart' as bitcoin_address;
 import 'package:crypto/crypto.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/widgets.dart';

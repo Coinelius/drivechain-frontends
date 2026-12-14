@@ -1,7 +1,8 @@
-import 'package:bitwindow/utils/base58.dart';
-import 'package:bitwindow/utils/bech32.dart';
 import 'package:get_it/get_it.dart';
-import 'package:sidechain_core/sidechain_core.dart';
+import 'package:sidechain_core/gen/bitwindowd/v1/bitwindowd.pbenum.dart';
+import 'package:sidechain_core/providers/bitcoin_conf_provider.dart';
+import 'package:sidechain_core/utils/base58.dart';
+import 'package:sidechain_core/utils/bech32.dart';
 
 typedef _Encoding = ({String name, String hrp, Set<int> versions});
 

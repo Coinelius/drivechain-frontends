@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:bitwindow/utils/bech32.dart';
+import 'package:sidechain_core/utils/bech32.dart';
 import 'package:bitwindow/utils/ed25519_point.dart';
-import 'package:bitwindow/utils/base58.dart';
+import 'package:sidechain_core/utils/base58.dart';
 import 'package:connectrpc/connect.dart';
 import 'package:sidechain_core/rpcs/bitnames_rpc.dart';
 import 'package:sidechain_core/utils/uuid.dart';

@@ -1,4 +1,4 @@
-import 'package:bitwindow/utils/bech32.dart';
+import 'package:sidechain_core/utils/bech32.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

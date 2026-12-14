@@ -1,4 +1,4 @@
-import 'package:bitwindow/utils/base58.dart';
+import 'package:sidechain_core/utils/base58.dart';
 import 'package:sidechain_core/utils/hex.dart';
 import 'package:flutter_test/flutter_test.dart';
 

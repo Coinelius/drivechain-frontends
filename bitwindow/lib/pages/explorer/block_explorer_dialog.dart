@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:bitwindow/utils/bitcoin_address.dart';
+import 'package:sidechain_core/utils/bitcoin_address.dart';
 import 'package:bitwindow/dialogs/merkle_tree_dialog.dart';
 import 'package:bitwindow/pages/explorer/load_transaction_dialog.dart';
 import 'package:bitwindow/pages/explorer/widgets/output_owner.dart';

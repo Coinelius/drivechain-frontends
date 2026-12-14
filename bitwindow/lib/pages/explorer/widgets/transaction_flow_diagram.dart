@@ -1,4 +1,4 @@
-import 'package:bitwindow/utils/bitcoin_address.dart';
+import 'package:sidechain_core/utils/bitcoin_address.dart';
 
 import 'dart:math' as math;
 

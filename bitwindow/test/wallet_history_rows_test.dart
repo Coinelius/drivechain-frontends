@@ -1,5 +1,5 @@
 import 'package:bitwindow/pages/explorer/block_explorer_dialog.dart' show middleEllipsis;
-import 'package:bitwindow/utils/bitcoin_address.dart';
+import 'package:sidechain_core/utils/bitcoin_address.dart';
 import 'package:bitwindow/pages/wallet/wallet_overview.dart';
 import 'package:bitwindow/providers/address_book_provider.dart';
 import 'package:fixnum/fixnum.dart';
