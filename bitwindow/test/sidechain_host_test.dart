@@ -217,6 +217,8 @@ void main() {
     test(
       'the big tabs are the fixed sidechain tabs, the chain tabs, then Parent Chain, each fixed tab with an icon',
       () {
+        SailApp.activeStyle = SailThemeStyle.bitwindowV2;
+        addTearDown(() => SailApp.activeStyle = null);
         final thunderTabs = hostedTabs(ThunderModule());
         expect(
           [for (final t in thunderTabs) t.label],
@@ -260,6 +262,7 @@ void main() {
       var selected = -1;
       await tester.pumpSailPage(
         ChainTabs(module: thunder, activeIndex: index.homepage, onSelect: (tab) => selected = tab),
+        style: SailThemeStyle.bitwindowV2,
       );
 
       expect(_textsInOrder(tester, ['Parent Chain', 'Home', 'Explorer', 'Console', 'Settings']), [
@@ -276,6 +279,32 @@ void main() {
       expect(selected, index.parentChain);
       await tester.tap(find.text('Console'));
       expect(selected, index.console);
+    });
+
+    testWidgets('Classic puts Parent Chain first', (tester) async {
+      await tester.pumpSailPage(
+        ChainTabs(module: thunder, activeIndex: index.homepage, onSelect: (_) {}),
+        style: SailThemeStyle.classic,
+      );
+
+      expect(_textsInOrder(tester, ['Parent Chain', 'Home', 'Explorer', 'Console', 'Settings']), [
+        'Parent Chain',
+        'Home',
+        'Explorer',
+        'Console',
+        'Settings',
+      ]);
+      expect(
+        [for (final t in hostedTabs(thunder)) t.label],
+        [
+          'Parent Chain',
+          'Home',
+          'Explorer',
+          'Console',
+          'Settings',
+          'Throughput',
+        ],
+      );
     });
 
     testWidgets('the sub-tabs hold Transfer, Withdrawal Explorer and BMM, and Parent Chain keeps the open one', (
@@ -563,25 +592,20 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await chord(LogicalKeyboardKey.altLeft, LogicalKeyboardKey.digit6);
-      expect(find.text('page ${ParentChainRoute.name}'), findsOneWidget);
+      await chord(LogicalKeyboardKey.altLeft, LogicalKeyboardKey.digit1);
+      expect(find.text('page ${ParentChainRoute.name}'), findsOneWidget, reason: 'Classic puts Parent Chain first');
       await tester.tap(find.text('BMM'));
       await tester.pumpAndSettle();
-      await chord(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.arrowLeft);
-      await chord(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.arrowLeft);
-      expect(
-        find.text('page ${SidechainSettingsRoute.name}'),
-        findsOneWidget,
-        reason: 'Settings and Throughput come before Parent Chain',
-      );
-      await chord(LogicalKeyboardKey.altLeft, LogicalKeyboardKey.digit1);
-      expect(find.text('page ${SidechainHomepageRoute.name}'), findsOneWidget);
+      await chord(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.arrowRight);
+      expect(find.text('page ${SidechainHomepageRoute.name}'), findsOneWidget, reason: 'Home follows Parent Chain');
       await chord(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.arrowRight);
       expect(find.text('page ${ExplorerRoute.name}'), findsOneWidget);
-      await chord(LogicalKeyboardKey.altLeft, LogicalKeyboardKey.digit3);
+      await chord(LogicalKeyboardKey.altLeft, LogicalKeyboardKey.digit4);
       expect(find.text('page ${ConsoleTabRoute.name}'), findsOneWidget);
-      for (var i = 0; i < 3; i++) {
-        await chord(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.arrowRight);
+      await chord(LogicalKeyboardKey.altLeft, LogicalKeyboardKey.digit5);
+      expect(find.text('page ${SidechainSettingsRoute.name}'), findsOneWidget);
+      for (var i = 0; i < 4; i++) {
+        await chord(LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.arrowLeft);
       }
       expect(find.text('page ${ParentChainRoute.name}'), findsOneWidget, reason: 'Parent Chain lands on Transfer');
     });

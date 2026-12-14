@@ -226,7 +226,8 @@ class _DesktopChainView extends StatelessWidget {
                 optionalKey: tab.group.first,
                 alsoActiveFor: tab.group,
                 enabled: enabled[n],
-                separatorBefore: n > 0 && (tab.parentChain || (tab.chainTab && !tabs[n - 1].chainTab)),
+                separatorBefore:
+                    n > 0 && (tab.parentChain || tabs[n - 1].parentChain || (tab.chainTab && !tabs[n - 1].chainTab)),
                 onTap: () {
                   final active = tabsRouter.activeIndex;
                   tabsRouter.setActiveIndex(tab.group.contains(active) ? active : tab.group.first);
@@ -321,6 +322,9 @@ class HostedTab {
   bool get parentChain => group.length > 1;
 }
 
+/// Whether Parent Chain is the first chain window tab, as in Classic; otherwise it is last.
+bool get parentChainFirst => SailApp.activeStyle == SailThemeStyle.classic;
+
 /// The big tabs of a chain window in on-screen order: the fixed sidechain tabs, the chain tabs, then Parent Chain.
 /// A chain tab that shares a label with another tab takes its command label, or the chain name in front.
 List<HostedTab> hostedTabs(SidechainModule module) {
@@ -337,7 +341,13 @@ List<HostedTab> hostedTabs(SidechainModule module) {
     ...ParentChainSubTabs.labels,
     for (final tab in fixedChainTabs(index)) labels[tab],
   };
+  final parent = HostedTab(
+    label: labels[index.parentChain],
+    icon: SailSVGAsset.arrowRightLeft,
+    group: index.parentChainTabs,
+  );
   return [
+    if (parentChainFirst) parent,
     for (final tab in fixedChainTabs(index)) HostedTab(label: labels[tab], icon: icons[tab], group: [tab]),
     for (final (n, tab) in module.tabs.indexed)
       HostedTab(
@@ -346,7 +356,7 @@ List<HostedTab> hostedTabs(SidechainModule module) {
         group: [index.chainTab(n)],
         chainTab: true,
       ),
-    HostedTab(label: labels[index.parentChain], icon: SailSVGAsset.arrowRightLeft, group: index.parentChainTabs),
+    if (!parentChainFirst) parent,
   ];
 }
 
@@ -405,6 +415,17 @@ class ChainTabs extends StatelessWidget {
       ),
     );
 
+    final parent = Padding(
+      padding: const EdgeInsets.only(right: SailStyleValues.padding20),
+      child: ChainTab(
+        key: const ValueKey('chain_tab_parent_chain'),
+        label: labels[index.parentChain],
+        icon: SailSVGAsset.arrowRightLeft,
+        active: onParentChain,
+        onTap: () => onSelect(onParentChain ? activeIndex : index.parentChain),
+      ),
+    );
+
     return Row(
       children: [
         Expanded(
@@ -412,20 +433,11 @@ class ChainTabs extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
+                if (parentChainFirst) ...[parent, divider()],
                 for (final t in fixedChainTabs(index)) tab(t),
                 if (index.chainTabCount > 0) divider(),
                 for (var n = 0; n < index.chainTabCount; n++) tab(index.chainTab(n)),
-                divider(),
-                Padding(
-                  padding: const EdgeInsets.only(right: SailStyleValues.padding20),
-                  child: ChainTab(
-                    key: const ValueKey('chain_tab_parent_chain'),
-                    label: labels[index.parentChain],
-                    icon: SailSVGAsset.arrowRightLeft,
-                    active: onParentChain,
-                    onTap: () => onSelect(onParentChain ? activeIndex : index.parentChain),
-                  ),
-                ),
+                if (!parentChainFirst) ...[divider(), parent],
               ],
             ),
           ),
