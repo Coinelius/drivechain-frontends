@@ -339,6 +339,10 @@ class _Chain implements RegtestScriptsBackend {
     if (matured) {
       _available = _total;
     }
+    for (final tx in _zsideMempool) {
+      tx();
+    }
+    _zsideMempool.clear();
     if (_withdrawnAtBmm != null && _bmms - _withdrawnAtBmm! >= 2) {
       _pendingBundle = true;
     }
@@ -392,6 +396,57 @@ class _Chain implements RegtestScriptsBackend {
 
   @override
   Future<dynamic> truthcoin(String method, [List<dynamic>? params]) => node.call(method, params);
+
+  int _shielded = 0;
+  int? _noteAt;
+  final List<void Function()> _zsideMempool = [];
+
+  /// A note too new to spend, as thunder-orchard refuses it.
+  void _spendNote() {
+    if (_noteAt != null && _bmms - _noteAt! < RegtestScriptsProvider.zsideAnchorDepth) {
+      throw Exception('the note is not anchored yet');
+    }
+  }
+
+  void _zsideTx(String call, int shielded, int fee) {
+    calls.add(call);
+    _zsideMempool.add(() {
+      _shielded += shielded;
+      _total -= fee;
+      _available -= fee;
+      _noteAt = _bmms;
+    });
+  }
+
+  @override
+  Future<ZSidePools> zsidePools() async =>
+      (shieldedSats: _shielded, transparentSats: _total - _shielded, availableTransparentSats: _available - _shielded);
+
+  @override
+  Future<String> zsideShield(int sats, int feeSats) async {
+    if (_available - _shielded < sats + feeSats) {
+      throw Exception('not enough funds');
+    }
+    _zsideTx('zside shield $sats $feeSats', sats, feeSats);
+    return 'ztx';
+  }
+
+  @override
+  Future<String> zsideShieldedAddress() async => 'zs1new';
+
+  @override
+  Future<String> zsideShieldedTransfer(String address, int sats, int feeSats) async {
+    _spendNote();
+    _zsideTx('zside send $address $sats $feeSats', -feeSats, feeSats);
+    return 'ztx';
+  }
+
+  @override
+  Future<String> zsideDeshield(int sats, int feeSats) async {
+    _spendNote();
+    _zsideTx('zside deshield $sats $feeSats', -sats - feeSats, feeSats);
+    return 'ztx';
+  }
 }
 
 /// A Truthcoin node that prices every outcome as its markets were given.
@@ -1195,4 +1250,41 @@ void main() {
     expect(chain.calls.first, 'reset');
     expect(scripts.status[RegtestScript.resetEnvironment], ScriptStatus.done, reason: _log(scripts).join('\n'));
   });
+
+  test(
+    'zSide: Deposit, Shield, Deshield deposits, shields, pays a shielded address, deshields and withdraws',
+    () async {
+      final chain = _Chain();
+      final (scripts, miner) = _setup(chain);
+
+      await scripts.run(RegtestScript.zSideRoundTrip);
+
+      expect(scripts.status[RegtestScript.zSideRoundTrip], ScriptStatus.done, reason: _log(scripts).join('\n'));
+      expect(
+        chain.calls,
+        containsAllInOrder([
+          'start zside',
+          'propose 98',
+          'deposit 98 side 21000000 1000000',
+          'mine 50',
+          'zside shield 10000000 1000',
+          'zside send zs1new 1000000 1000',
+          'zside deshield 2000000 1000',
+          'withdraw 98 bcrt1qmain 5000000',
+        ]),
+      );
+      expect(
+        _log(scripts),
+        containsAllInOrder([
+          'Shielded 0.1 ECX (ztx)',
+          'BMMed 3 blocks so the new note can be spent',
+          'Sent 0.01 ECX to the new shielded address zs1new (ztx)',
+          'Deshielded 0.02 ECX (ztx)',
+          'Withdrawal paid: 0.05 ECX to bcrt1qmain',
+          'zSide holds 0.07998 ECX shielded and 0.12999 ECX transparent',
+        ]),
+      );
+      expect(miner.held, isFalse);
+    },
+  );
 }

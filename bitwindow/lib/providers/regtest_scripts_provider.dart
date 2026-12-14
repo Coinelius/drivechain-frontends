@@ -39,6 +39,11 @@ enum RegtestScript {
     'Offer, reserve, pay from the BTC guest, prove, wait until the swap is final, '
         'then sweep the BTC with the exported descriptor.',
   ),
+  zSideRoundTrip(
+    'zSide: Deposit, Shield, Deshield',
+    'Activate zSide (slot 98), deposit 0.21 ECX, shield 0.10, send 0.01 to a new shielded address, '
+        'deshield 0.02, then withdraw 0.05 ECX back.',
+  ),
   truthcoinActivity(
     'Truthcoin Activity',
     'Activate Truthcoin (slot 13) and deposit 0.21 ECX, then create markets, trade and vote until you press Cancel.',
@@ -81,6 +86,12 @@ class RegtestChain {
     slot: 15,
     binary: BinaryType.BINARY_TYPE_COINSHIFT,
   );
+  static const zside = RegtestChain(
+    name: 'zside',
+    title: 'zSide',
+    slot: 98,
+    binary: BinaryType.BINARY_TYPE_ZSIDE,
+  );
   static const truthcoin = RegtestChain(
     name: 'truthcoin',
     title: 'Truthcoin',
@@ -94,6 +105,9 @@ typedef RegtestBid = ({String criticalHash, String blockJson});
 /// ConnectBid's answer; [held]: the chain already holds the block, as when the BMM engine connected it first.
 typedef BidConnect = ({bool connected, bool held});
 typedef SidechainBalance = ({int totalSats, int availableSats});
+
+/// The coins of zSide by pool.
+typedef ZSidePools = ({int shieldedSats, int transparentSats, int availableTransparentSats});
 
 /// One step of a regtest reset; [error] is empty on success.
 typedef RegtestResetStep = ({String message, String error});
@@ -156,6 +170,12 @@ abstract class RegtestScriptsBackend {
 
   /// Calls one RPC method of the Truthcoin node.
   Future<dynamic> truthcoin(String method, [List<dynamic>? params]);
+
+  Future<ZSidePools> zsidePools();
+  Future<String> zsideShield(int sats, int feeSats);
+  Future<String> zsideShieldedAddress();
+  Future<String> zsideShieldedTransfer(String address, int sats, int feeSats);
+  Future<String> zsideDeshield(int sats, int feeSats);
 }
 
 class _Cancelled implements Exception {}
@@ -192,6 +212,14 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
   static const swapBtcSats = 50000;
   static const swapMinConfs = 3;
   static const swapBurials = 3;
+  static const zsideShieldSats = 10000000;
+  static const zsideMoveSats = 1000000;
+  static const zsideDeshieldSats = 2000000;
+  static const zsideWithdrawSats = 5000000;
+  static const zsideFeeSats = 1000;
+
+  /// zSide spends a note only once it is this many blocks old.
+  static const zsideAnchorDepth = 3;
 
   RegtestScriptsProvider({
     RegtestScriptsBackend? backend,
@@ -250,6 +278,8 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
           await _btcGuestReorg();
         case RegtestScript.coinShiftSwapRoundTrip:
           await _coinShiftSwapRoundTrip();
+        case RegtestScript.zSideRoundTrip:
+          await _zSideRoundTrip();
         case RegtestScript.truthcoinActivity:
           await _truthcoinActivity();
       }
@@ -382,7 +412,6 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
   }
 
   Future<void> _activate(RegtestChain chain) async {
-    final title = chain.title;
     final follow = chain == RegtestChain.coinshift && await _startGuest();
     _check();
     await _startChain(chain);
@@ -397,22 +426,91 @@ class RegtestScriptsProvider extends ChangeNotifier implements NetworkScoped {
     await _bmmUntil(chain, (b) => b.availableSats >= need, 'make ${_btc(need)} ECX spendable');
 
     _check();
-    final walletId = await _api.walletId();
-    final main = await _api.mainAddress(walletId);
-    final known = await _api.bundles(chain.slot);
-    await _api.withdraw(chain, main, withdrawSats);
-    _log('Requested a withdrawal of ${_btc(withdrawSats)} ECX to $main');
-    await _waitForBundle(chain);
-    _log('$title built a withdrawal bundle');
-
-    await _payout(chain, known);
-    _log('Withdrawal paid: ${_btc(withdrawSats)} ECX to $main');
-    await _bmm(chain);
+    await _withdraw(chain, withdrawSats);
 
     if (follow) {
       _check();
       await _followGuest(chain);
     }
+  }
+
+  /// Withdraws [sats] to the mainchain wallet and mines until the bundle pays.
+  Future<void> _withdraw(RegtestChain chain, int sats) async {
+    final walletId = await _api.walletId();
+    final main = await _api.mainAddress(walletId);
+    final known = await _api.bundles(chain.slot);
+    await _api.withdraw(chain, main, sats);
+    _log('Requested a withdrawal of ${_btc(sats)} ECX to $main');
+    await _waitForBundle(chain);
+    _log('${chain.title} built a withdrawal bundle');
+
+    await _payout(chain, known);
+    _log('Withdrawal paid: ${_btc(sats)} ECX to $main');
+    await _bmm(chain);
+  }
+
+  /// Deposits to zSide, shields, pays a new shielded address, deshields, then withdraws.
+  Future<void> _zSideRoundTrip() async {
+    const chain = RegtestChain.zside;
+    const fee = zsideFeeSats;
+    await _startChain(chain);
+
+    _check();
+    await _deposit(chain);
+    _check();
+    await _mine(maturityBlocks);
+    _log('Mined $maturityBlocks blocks so the deposit matures');
+    await _zsideUntil((p) => p.availableTransparentSats >= zsideShieldSats + fee, 'make the deposit spendable');
+
+    _check();
+    var before = await _api.zsidePools();
+    final shield = await _api.zsideShield(zsideShieldSats, fee);
+    _log('Shielded ${_btc(zsideShieldSats)} ECX ($shield)');
+    await _zsideUntil((p) => p.shieldedSats >= before.shieldedSats + zsideShieldSats, 'confirm the shield');
+    await _anchor();
+
+    _check();
+    before = await _api.zsidePools();
+    final dest = await _api.zsideShieldedAddress();
+    final send = await _api.zsideShieldedTransfer(dest, zsideMoveSats, fee);
+    _log('Sent ${_btc(zsideMoveSats)} ECX to the new shielded address $dest ($send)');
+    await _zsideUntil((p) => p.shieldedSats <= before.shieldedSats - fee, 'confirm the shielded transfer');
+    await _anchor();
+
+    _check();
+    before = await _api.zsidePools();
+    final deshield = await _api.zsideDeshield(zsideDeshieldSats, fee);
+    _log('Deshielded ${_btc(zsideDeshieldSats)} ECX ($deshield)');
+    await _zsideUntil(
+      (p) => p.shieldedSats <= before.shieldedSats - zsideDeshieldSats - fee,
+      'confirm the deshield',
+    );
+
+    _check();
+    const need = zsideWithdrawSats + withdrawMainFeeSats + withdrawSideFeeSats;
+    await _zsideUntil((p) => p.availableTransparentSats >= need, 'make ${_btc(need)} ECX spendable');
+    await _withdraw(chain, zsideWithdrawSats);
+
+    final end = await _api.zsidePools();
+    _log('zSide holds ${_btc(end.shieldedSats)} ECX shielded and ${_btc(end.transparentSats)} ECX transparent');
+  }
+
+  /// BMMs one block at a time, at most 3, until [done] holds for the zSide pools.
+  Future<void> _zsideUntil(bool Function(ZSidePools) done, String what) async {
+    for (var i = 0; i < 3; i++) {
+      _check();
+      await _bmm(RegtestChain.zside);
+      if (done(await _api.zsidePools())) {
+        return;
+      }
+    }
+    throw Exception('zSide did not $what');
+  }
+
+  /// BMMs until the newest zSide note can be spent.
+  Future<void> _anchor() async {
+    await _bmmTimes(RegtestChain.zside, zsideAnchorDepth);
+    _log('BMMed $zsideAnchorDepth blocks so the new note can be spent');
   }
 
   /// Funds Truthcoin once, then mines a block and acts in it, until cancelled.
@@ -847,6 +945,7 @@ class LiveRegtestScriptsBackend implements RegtestScriptsBackend {
   SidechainRPC _rpc(RegtestChain chain) => switch (chain.binary) {
     BinaryType.BINARY_TYPE_THUNDER => GetIt.I.get<ThunderRPC>(),
     BinaryType.BINARY_TYPE_TRUTHCOIN => GetIt.I.get<TruthcoinRPC>(),
+    BinaryType.BINARY_TYPE_ZSIDE => GetIt.I.get<ZSideRPC>(),
     _ => GetIt.I.get<CoinShiftRPC>(),
   };
 
@@ -956,7 +1055,15 @@ class LiveRegtestScriptsBackend implements RegtestScriptsBackend {
   @override
   Future<SidechainBalance> balance(RegtestChain chain) async {
     final raw = await _rpc(chain).callRAW('balance') as Map<String, dynamic>;
-    return (totalSats: (raw['total_sats'] as num).toInt(), availableSats: (raw['available_sats'] as num).toInt());
+    int sats(String key) => (raw[key] as num? ?? 0).toInt();
+    // zSide splits its balance into a shielded and a transparent pool.
+    if (raw.containsKey('total_shielded_sats')) {
+      return (
+        totalSats: sats('total_shielded_sats') + sats('total_transparent_sats'),
+        availableSats: sats('available_shielded_sats') + sats('available_transparent_sats'),
+      );
+    }
+    return (totalSats: sats('total_sats'), availableSats: sats('available_sats'));
   }
 
   @override
@@ -1029,6 +1136,34 @@ class LiveRegtestScriptsBackend implements RegtestScriptsBackend {
 
   @override
   Future<SwapGuestTxResult> sweepToBtcGuest(String offerId) => _coinShift.sweepToBtcGuest(offerId);
+
+  ZSideRPC get _zside => GetIt.I.get<ZSideRPC>();
+
+  @override
+  Future<ZSidePools> zsidePools() async {
+    final raw = await _zside.callRAW('balance') as Map<String, dynamic>;
+    int sats(String key) => (raw[key] as num? ?? 0).toInt();
+    return (
+      shieldedSats: sats('total_shielded_sats'),
+      transparentSats: sats('total_transparent_sats'),
+      availableTransparentSats: sats('available_transparent_sats'),
+    );
+  }
+
+  @override
+  Future<String> zsideShield(int sats, int feeSats) async =>
+      await _zside.callRAW('create_shield', [sats, feeSats]) as String;
+
+  @override
+  Future<String> zsideShieldedAddress() => _zside.getNewShieldedAddress();
+
+  @override
+  Future<String> zsideShieldedTransfer(String address, int sats, int feeSats) async =>
+      await _zside.callRAW('create_shielded_transfer', [address, sats, feeSats]) as String;
+
+  @override
+  Future<String> zsideDeshield(int sats, int feeSats) async =>
+      await _zside.callRAW('create_unshield', [sats, feeSats]) as String;
 
   @override
   Future<dynamic> truthcoin(String method, [List<dynamic>? params]) =>
