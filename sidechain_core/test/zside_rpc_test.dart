@@ -267,7 +267,8 @@ void main() {
     expect(pending.single, isNot(confirmed.single));
   });
 
-  test('a shielded address is the one with the t-shld prefix', () {
+  test('a shielded address is the one with the shld or t-shld prefix', () {
+    expect(isZSideShieldedAddress('shld1xasc5pa3u5z7azpy4ypmk786aa3sfket407slyasurfqsrkmr2m2hckls'), isTrue);
     expect(isZSideShieldedAddress('t-shld1xasc5pa3u5z7azpy4ypmk786aa3sfket407slyasurfqsrkmr2m2hckls'), isTrue);
     expect(isZSideShieldedAddress('yG8idPmC9WdSBYbTBQA95ao97y6'), isFalse);
     expect(isZSideShieldedAddress('tG8idPmC9WdSBYbTBQA95ao97y6'), isFalse);

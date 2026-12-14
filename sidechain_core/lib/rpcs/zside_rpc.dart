@@ -509,8 +509,11 @@ class ZSideLive extends ZSideRPC {
 const zsideFee = 0.0001;
 
 /// Reports whether [address] is a zSide shielded address: bech32m with the
-/// HRP "t-shld". A transparent address is plain base58.
-bool isZSideShieldedAddress(String address) => address.trim().toLowerCase().startsWith('t-shld1');
+/// HRP "shld" (formerly "t-shld"). A transparent address is plain base58.
+bool isZSideShieldedAddress(String address) {
+  final a = address.trim().toLowerCase();
+  return a.startsWith('shld1') || a.startsWith('t-shld1');
+}
 
 class ShieldedUTXO {
   final String txid;
