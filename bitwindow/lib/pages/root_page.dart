@@ -108,6 +108,7 @@ class _RootPageState extends State<RootPage> with WidgetsBindingObserver, Window
   List<({int id, PageRouteInfo route, TopNavRoute nav})> get _navTabs => bitwindowNavTabs(
     drivechain: _confProvider.drivechainFeaturesAvailable,
     regtest: _confProvider.network == BitcoinNetwork.BITCOIN_NETWORK_REGTEST,
+    classic: SailApp.activeStyle == SailThemeStyle.classic,
   );
 
   int _tabIndex(int id) {
@@ -1082,7 +1083,9 @@ class _RootPageState extends State<RootPage> with WidgetsBindingObserver, Window
                     appBar: TopNav(
                       height: SailTheme.of(context).chrome.density.topNavHeight,
                       locked: _homepageProvider.editing,
-                      routes: [for (final t in _navTabs) t.nav],
+                      routes: withGroupSeparators([
+                        for (final t in _navTabs) (id: t.id, nav: t.nav),
+                      ], classic: theme.isClassic),
                       showBell: !controlsInQuote,
                       leadingWidget: controlsInQuote ? null : walletControl,
                       endWidget: controlsInQuote
@@ -1152,16 +1155,19 @@ class _RootPageState extends State<RootPage> with WidgetsBindingObserver, Window
             height: SailTheme.of(context).chrome.density.topNavHeight,
             locked: _homepageProvider.editing,
             showBell: false,
-            routes: [
+            routes: withGroupSeparators([
               for (final (i, t) in _navTabs.indexed)
                 if (t.id != TabIndices.sidechains)
-                  TopNavRoute(
-                    label: t.nav.label,
-                    icon: t.nav.icon,
-                    optionalKey: i,
-                    onTap: () => controller.setActiveIndex(i),
+                  (
+                    id: t.id,
+                    nav: TopNavRoute(
+                      label: t.nav.label,
+                      icon: t.nav.icon,
+                      optionalKey: i,
+                      onTap: () => controller.setActiveIndex(i),
+                    ),
                   ),
-            ],
+            ], classic: SailTheme.of(context).isClassic),
             endWidget: navEnd(),
           ),
         ),
@@ -1223,6 +1229,49 @@ class _RootPageState extends State<RootPage> with WidgetsBindingObserver, Window
 List<({int id, PageRouteInfo route, TopNavRoute nav})> bitwindowNavTabs({
   required bool drivechain,
   bool regtest = false,
+  bool classic = false,
+}) {
+  final tabs = _navTabsInModernOrder(drivechain: drivechain, regtest: regtest);
+  return classic ? tabs.sortedBy<num>((t) => _classicNavOrder.indexOf(t.id)) : tabs;
+}
+
+/// Classic tab order, in groups split by a line.
+const _classicNavGroups = [
+  [TabIndices.overview],
+  [TabIndices.wallet, TabIndices.network, TabIndices.tools],
+  [TabIndices.sidechains, TabIndices.regtestScripts],
+  [TabIndices.console, TabIndices.settings],
+];
+final _classicNavOrder = _classicNavGroups.expand((g) => g).toList();
+
+/// The nav routes of [tabs]; Classic draws a line before the first tab of each group.
+List<TopNavRoute> withGroupSeparators(Iterable<({int id, TopNavRoute nav})> tabs, {required bool classic}) {
+  if (!classic) {
+    return [for (final t in tabs) t.nav];
+  }
+  int group(int id) => _classicNavGroups.indexWhere((g) => g.contains(id));
+  final list = tabs.toList();
+  return [
+    for (final (i, t) in list.indexed)
+      i > 0 && group(t.id) != group(list[i - 1].id)
+          ? TopNavRoute(
+              label: t.nav.label,
+              icon: t.nav.icon,
+              onTap: t.nav.onTap,
+              optionalKey: t.nav.optionalKey,
+              drawerLabel: t.nav.drawerLabel,
+              drawerFooter: t.nav.drawerFooter,
+              alsoActiveFor: t.nav.alsoActiveFor,
+              enabled: t.nav.enabled,
+              separatorBefore: true,
+            )
+          : t.nav,
+  ];
+}
+
+List<({int id, PageRouteInfo route, TopNavRoute nav})> _navTabsInModernOrder({
+  required bool drivechain,
+  required bool regtest,
 }) => [
   (
     id: TabIndices.overview,

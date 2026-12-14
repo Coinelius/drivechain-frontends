@@ -90,6 +90,42 @@ void main() {
     expect(labels(regtest: true).sublist(labels(regtest: true).length - 2), ['Regtest Scripts', 'Settings']);
   });
 
+  test('Classic orders the tabs in groups split by a line', () {
+    final tabs = bitwindowNavTabs(drivechain: true, regtest: true, classic: true);
+    final navs = withGroupSeparators([for (final t in tabs) (id: t.id, nav: t.nav)], classic: true);
+    expect(
+      [for (final n in navs) n.separatorBefore ? '| ${n.label}' : n.label],
+      [
+        'Overview',
+        '| Send/Receive',
+        'Network',
+        'Tools',
+        '| Sidechains',
+        'Regtest Scripts',
+        '| Console',
+        'Settings',
+      ],
+    );
+    final noSidechains = withGroupSeparators([
+      for (final t in tabs)
+        if (t.id != TabIndices.sidechains) (id: t.id, nav: t.nav),
+    ], classic: true);
+    expect(
+      [
+        for (final n in noSidechains)
+          if (n.separatorBefore) n.label,
+      ],
+      ['Send/Receive', 'Regtest Scripts', 'Console'],
+    );
+    expect(
+      withGroupSeparators([
+        for (final t in bitwindowNavTabs(drivechain: true)) (id: t.id, nav: t.nav),
+      ], classic: false).any((n) => n.separatorBefore),
+      isFalse,
+      reason: 'Modern keeps its tabs as they are',
+    );
+  });
+
   group('Network tab', () {
     Future<void> pumpNetwork(WidgetTester tester, BitcoinNetwork network) async {
       await GetIt.I.reset();
