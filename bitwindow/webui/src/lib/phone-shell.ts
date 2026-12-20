@@ -1,7 +1,7 @@
 import type { BinaryStatusMsg } from '@/gen/orchestrator/v1/orchestrator_pb';
 import { walletPath } from '@/lib/l1';
 import { chainPath, type DownloadProgress, nodeStatus, progressPercent } from '@/lib/sidechains';
-import { parseTruthcoinTab, type TruthcoinTab, truthcoinPath, truthcoinTabs } from '@/lib/truthcoin';
+import { parseTruthcoinTab, type TruthcoinTab, truthcoinNavTab, truthcoinPath, truthcoinTabs } from '@/lib/truthcoin';
 
 export type PhoneTab = 'wallet' | 'sidechains' | 'more' | TruthcoinTab;
 
@@ -47,7 +47,7 @@ const walletTabPaths = [
 /** The phone tab of a tab page, or null for a page that is not a tab. chainTab is the tab query of a chain page. */
 export function phoneTab(path: string, chainTab: string | null = null): PhoneTab | null {
   if (path === '/chain') {
-    return parseTruthcoinTab(chainTab);
+    return truthcoinNavTab(parseTruthcoinTab(chainTab));
   }
   if (path === '/') {
     return 'overview';
