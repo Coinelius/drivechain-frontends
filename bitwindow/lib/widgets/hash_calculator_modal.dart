@@ -19,6 +19,7 @@ class _HashCalculatorState extends State<HashCalculator> {
   final TextEditingController _hmacKeyController = TextEditingController();
   bool _isHexMode = false;
   bool _useHmac = false;
+  bool _reverse = false;
   String _output = '';
   String _hexValidationError = '';
 
@@ -83,6 +84,11 @@ class _HashCalculatorState extends State<HashCalculator> {
     );
     final results = _useHmac ? _hmacResults() : _hashResults();
     final tables = theme.isClassic && !SailStyleValues.phoneLayout(context);
+    final reverseBox = SailCheckbox(
+      value: _reverse,
+      onChanged: (value) => setState(() => _reverse = value),
+      label: 'Reverse Endianness',
+    );
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(SailStyleValues.padding12),
@@ -92,16 +98,29 @@ class _HashCalculatorState extends State<HashCalculator> {
         mainAxisSize: MainAxisSize.min,
         children: [
           SailCard(
-            title: 'Input',
-            widgetHeaderEnd: SailRow(
-              spacing: SailStyleValues.padding12,
-              children: [hexBox, hmacBox, menu, help],
-            ),
+            title: tables ? null : 'Input',
+            widgetHeaderEnd: tables
+                ? null
+                : SailRow(spacing: SailStyleValues.padding12, children: [hexBox, hmacBox, menu, help]),
             child: SailColumn(
               spacing: SailStyleValues.padding12,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
+                // Classic: the boxes right after the title, the "…" and help at the right.
+                if (tables)
+                  SailRow(
+                    spacing: SailStyleValues.padding12,
+                    children: [
+                      SailText.primary13('Input', bold: true),
+                      hexBox,
+                      hmacBox,
+                      reverseBox,
+                      const Spacer(),
+                      menu,
+                      help,
+                    ],
+                  ),
                 SailTextField(
                   controller: _inputController,
                   hintText: _isHexMode ? 'Enter hex without spaces or 0x prefix' : 'Enter text to hash',
@@ -166,12 +185,12 @@ class _HashCalculatorState extends State<HashCalculator> {
               hex: input,
               bin: _hexToBin(input),
             ),
-      hashes: [
-        for (final (name, value) in hashes)
-          (name: name, hex: _hexLines(value), bin: [for (final line in _hexLines(value)) _hexToBin(line)]),
-      ],
+      hashes: [for (final (name, hash) in hashes) _classicHash(name, _reverse ? reverseBytes(hash) : hash)],
     );
   }
+
+  _ClassicHash _classicHash(String name, String hex) =>
+      (name: name, hex: _hexLines(hex), bin: [for (final line in _hexLines(hex)) _hexToBin(line)]);
 
   void _calculateHash() {
     if (_inputController.text.isEmpty) {
@@ -495,6 +514,9 @@ class _HashCalculatorState extends State<HashCalculator> {
   }
 }
 
+/// [hex] with its bytes in reverse order.
+String reverseBytes(String hex) => [for (var i = hex.length - 2; i >= 0; i -= 2) hex.substring(i, i + 2)].join();
+
 /// [hex] in lines of 64 characters.
 List<String> _hexLines(String hex) => [
   for (var i = 0; i < hex.length || i == 0; i += 64) hex.substring(i, (i + 64).clamp(0, hex.length)),
@@ -542,14 +564,14 @@ class _ClassicTables extends StatelessWidget {
     Widget cell(Widget child) => Padding(padding: padding, child: child);
     Widget label(String text) => cell(Text(text, style: labelStyle));
 
-    return SelectionArea(
-      child: SailColumn(
-        spacing: SailStyleValues.padding12,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (input case final input?)
-            Table(
+    return SailColumn(
+      spacing: SailStyleValues.padding12,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (input case final input?)
+          SelectionArea(
+            child: Table(
               border: border,
               defaultVerticalAlignment: TableCellVerticalAlignment.middle,
               columnWidths: {0: labelColumn, 1: const FlexColumnWidth()},
@@ -574,30 +596,77 @@ class _ClassicTables extends StatelessWidget {
                 ),
               ],
             ),
-          Table(
-            border: border,
-            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-            columnWidths: {
-              0: labelColumn,
-              1: MaxColumnWidth(
-                const IntrinsicColumnWidth(),
-                FixedColumnWidth(width('f' * 64, style) + padding.horizontal),
-              ),
-              2: const FlexColumnWidth(),
-            },
-            children: [
-              for (final hash in hashes)
-                TableRow(
-                  children: [
-                    label(hash.name),
-                    cell(Text(hash.hex.join('\n'), style: style)),
-                    cell(_ScrollBox(lines: hash.bin, style: style)),
-                  ],
-                ),
-            ],
           ),
-        ],
-      ),
+        Table(
+          border: border,
+          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+          columnWidths: {
+            0: labelColumn,
+            1: MaxColumnWidth(
+              const IntrinsicColumnWidth(),
+              FixedColumnWidth(width('f' * 64, style) + padding.horizontal),
+            ),
+            2: const IntrinsicColumnWidth(),
+            3: const FlexColumnWidth(),
+          },
+          children: [
+            for (final hash in hashes)
+              TableRow(
+                children: [
+                  label(hash.name),
+                  _CopyMenu(
+                    text: hash.hex.join(),
+                    child: cell(Text(hash.hex.join('\n'), style: style)),
+                  ),
+                  cell(
+                    hash.hex.join().isEmpty
+                        ? const SizedBox.shrink()
+                        : CopyButton(
+                            key: ValueKey('copy ${hash.name}'),
+                            text: hash.hex.join(),
+                            padding: const EdgeInsets.all(2),
+                          ),
+                  ),
+                  cell(
+                    SelectionArea(
+                      child: _ScrollBox(lines: hash.bin, style: style),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// [child] with a right-click menu that copies [text].
+class _CopyMenu extends StatelessWidget {
+  final String text;
+  final Widget child;
+
+  const _CopyMenu({required this.text, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onSecondaryTapDown: text.isEmpty
+          ? null
+          : (details) => showSailMenu(
+              context: context,
+              preferredAnchorPoint: details.globalPosition,
+              menu: SailMenu(
+                items: [
+                  SailMenuItem(
+                    onSelected: () => Clipboard.setData(ClipboardData(text: text)),
+                    child: SailText.primary12('Copy'),
+                  ),
+                ],
+              ),
+            ),
+      child: child,
     );
   }
 }
