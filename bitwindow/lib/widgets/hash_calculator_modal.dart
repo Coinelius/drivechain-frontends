@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:bitwindow/utils/ripemd160.dart';
 import 'package:crypto/crypto.dart';
@@ -81,6 +82,7 @@ class _HashCalculatorState extends State<HashCalculator> {
       onPressed: () async => _showHelpDialog(context),
     );
     final results = _useHmac ? _hmacResults() : _hashResults();
+    final tables = theme.isClassic && !SailStyleValues.phoneLayout(context);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(SailStyleValues.padding12),
@@ -118,22 +120,56 @@ class _HashCalculatorState extends State<HashCalculator> {
               ],
             ),
           ),
-          SailCard(
-            padding: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: SailStyleValues.padding16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final (index, result) in results.indexed)
-                    _ResultRow(result: result, last: index == results.length - 1),
-                ],
+          if (tables)
+            SailCard(child: _classicTables())
+          else
+            SailCard(
+              padding: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: SailStyleValues.padding16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final (index, result) in results.indexed)
+                      _ResultRow(result: result, last: index == results.length - 1),
+                  ],
+                ),
               ),
             ),
-          ),
         ],
       ),
+    );
+  }
+
+  /// Classic: Decode, Hex and Bin in one table, then each hash with its binary in another.
+  Widget _classicTables() {
+    final bytes = _output.isEmpty ? null : _getInputBytes();
+    String hex(List<int> data) => data.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    final input = bytes == null ? '' : (_isHexMode ? _inputController.text : hex(bytes));
+    final hashes = _useHmac
+        ? [
+            for (final result in _hmacResults()) (result.label.replaceAll('SHA', 'Sha'), result.value ?? ''),
+          ]
+        : [
+            ('Ripemd-160', bytes == null ? '' : hex(ripemd160(bytes))),
+            ('Hash160', bytes == null ? '' : hex(ripemd160(sha256.convert(bytes).bytes))),
+            ('Sha256', bytes == null ? '' : sha256.convert(bytes).toString()),
+            ('Sha256d', bytes == null ? '' : sha256.convert(sha256.convert(bytes).bytes).toString()),
+            ('Sha512', bytes == null ? '' : sha512.convert(bytes).toString()),
+          ];
+    return _ClassicTables(
+      input: _useHmac
+          ? null
+          : (
+              decode: bytes == null ? '' : (_isHexMode ? String.fromCharCodes(bytes) : _inputController.text),
+              hex: input,
+              bin: _hexToBin(input),
+            ),
+      hashes: [
+        for (final (name, value) in hashes)
+          (name: name, hex: _hexLines(value), bin: [for (final line in _hexLines(value)) _hexToBin(line)]),
+      ],
     );
   }
 
@@ -456,6 +492,153 @@ class _HashCalculatorState extends State<HashCalculator> {
     _inputController.dispose();
     _hmacKeyController.dispose();
     super.dispose();
+  }
+}
+
+/// [hex] in lines of 64 characters.
+List<String> _hexLines(String hex) => [
+  for (var i = 0; i < hex.length || i == 0; i += 64) hex.substring(i, (i + 64).clamp(0, hex.length)),
+];
+
+typedef _ClassicHash = ({String name, List<String> hex, List<String> bin});
+
+/// Two tight tables: [input] as Decode, Hex and Bin, then [hashes], each with its binary.
+class _ClassicTables extends StatelessWidget {
+  /// Null leaves out the first table.
+  final ({String decode, String hex, String bin})? input;
+  final List<_ClassicHash> hashes;
+
+  const _ClassicTables({required this.input, required this.hashes});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = SailTheme.of(context);
+    final style = DefaultTextStyle.of(context).style.merge(
+      SailStyleValues.thirteen.copyWith(color: theme.colors.text, fontFamily: theme.chrome.textFamily(monospace: true)),
+    );
+    final labelStyle = style.copyWith(color: theme.colors.textSecondary);
+    double width(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final width = painter.width.ceilToDouble();
+      painter.dispose();
+      return width;
+    }
+
+    const padding = EdgeInsets.symmetric(horizontal: 6, vertical: 3);
+    final labels = [
+      if (input != null) ...['Decode', 'Hex', 'Bin'],
+      for (final hash in hashes) hash.name,
+    ];
+    // The widest label, or more when the text draws wider than measured.
+    final labelColumn = MaxColumnWidth(
+      const IntrinsicColumnWidth(),
+      FixedColumnWidth(labels.map((label) => width(label, labelStyle)).reduce(max) + padding.horizontal),
+    );
+    final border = TableBorder.all(color: theme.colors.border);
+    Widget cell(Widget child) => Padding(padding: padding, child: child);
+    Widget label(String text) => cell(Text(text, style: labelStyle));
+
+    return SelectionArea(
+      child: SailColumn(
+        spacing: SailStyleValues.padding12,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (input case final input?)
+            Table(
+              border: border,
+              defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+              columnWidths: {0: labelColumn, 1: const FlexColumnWidth()},
+              children: [
+                TableRow(
+                  children: [
+                    label('Decode'),
+                    cell(Text(input.decode, style: style)),
+                  ],
+                ),
+                TableRow(
+                  children: [
+                    label('Hex'),
+                    cell(Text(input.hex, style: style)),
+                  ],
+                ),
+                TableRow(
+                  children: [
+                    label('Bin'),
+                    cell(_ScrollBox(lines: [input.bin], style: style)),
+                  ],
+                ),
+              ],
+            ),
+          Table(
+            border: border,
+            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+            columnWidths: {
+              0: labelColumn,
+              1: MaxColumnWidth(
+                const IntrinsicColumnWidth(),
+                FixedColumnWidth(width('f' * 64, style) + padding.horizontal),
+              ),
+              2: const FlexColumnWidth(),
+            },
+            children: [
+              for (final hash in hashes)
+                TableRow(
+                  children: [
+                    label(hash.name),
+                    cell(Text(hash.hex.join('\n'), style: style)),
+                    cell(_ScrollBox(lines: hash.bin, style: style)),
+                  ],
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// [lines] on one line each, scrolled sideways when they do not fit.
+class _ScrollBox extends StatefulWidget {
+  final List<String> lines;
+  final TextStyle style;
+
+  const _ScrollBox({required this.lines, required this.style});
+
+  @override
+  State<_ScrollBox> createState() => _ScrollBoxState();
+}
+
+class _ScrollBoxState extends State<_ScrollBox> {
+  final _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+      child: RawScrollbar(
+        controller: _controller,
+        thumbVisibility: true,
+        thickness: 4,
+        thumbColor: SailTheme.of(context).colors.border,
+        child: SingleChildScrollView(
+          controller: _controller,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text(widget.lines.join('\n'), style: widget.style, softWrap: false),
+        ),
+      ),
+    );
   }
 }
 
