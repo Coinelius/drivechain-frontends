@@ -148,10 +148,11 @@ void main() {
     expect(await lastUsed(tester), 'a2a2a2a2');
   });
 
-  testWidgets('a bad link or a zero fee shows its error before the press and gets no fee', (tester) async {
+  testWidgets('Modern: a bad link or a zero fee shows its error before the press and gets no fee', (tester) async {
     await loadTopics(tester, lastUsed: 'a1a1a1a1');
     await tester.pumpSailPage(
       const SizedBox(width: 700, height: 700, child: BroadcastNewsView(topic: 'a1a1a1a1')),
+      style: SailThemeStyle.bitwindowV2,
     );
     await settle(tester);
     final fields = find.byType(EditableText);

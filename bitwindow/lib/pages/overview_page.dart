@@ -20,6 +20,7 @@ import 'package:bitwindow/widgets/headline_highlight_text_field.dart';
 import 'package:bitwindow/widgets/news_cost.dart';
 import 'package:bitwindow/widgets/news_send.dart';
 import 'package:bitwindow/widgets/news_topics.dart';
+import 'package:flutter/material.dart' show Theme;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
@@ -487,6 +488,7 @@ class _LatestBlocksTableState extends State<LatestBlocksTable> {
 Future<void> displayBroadcastNewsDialog(BuildContext context, {String? topic}) async {
   await widgetDialog(
     context: context,
+    maxWidth: context.sailTheme.isClassic ? broadcastDialogWidth(context) : 740,
     title: 'Broadcast News',
     subtitle: 'Broadcast News to the whole world',
     headerEnd: SailRowMenuButton(
@@ -553,6 +555,28 @@ void showNewsHelp(BuildContext context) {
   );
 }
 
+/// The width of the Broadcast News dialog that keeps a full headline of the widest letter on one line.
+double broadcastDialogWidth(BuildContext context) {
+  // The card and the field around the text, and room for the cursor.
+  const chrome = 56.0;
+  // A text field lays its style over the body text of the theme, as here.
+  final theme = Theme.of(context);
+  final base = theme.useMaterial3 ? theme.textTheme.bodyLarge : theme.textTheme.titleMedium;
+  final style = SailStyleValues.thirteen.copyWith(
+    fontSize: 13,
+    fontFamily: context.sailTheme.chrome.fontFamily,
+    fontFeatures: const [FontFeature.disable('calt')],
+  );
+  final painter = TextPainter(
+    text: TextSpan(text: 'W' * headlineMaxBytes, style: base?.merge(style) ?? style),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  final width = painter.width + chrome;
+  painter.dispose();
+  return max(740, width.ceilToDouble());
+}
+
 class BroadcastNewsView extends StatelessWidget {
   /// The topic that the dialog selects first. Null selects the topic of the last broadcast.
   final String? topic;
@@ -564,6 +588,16 @@ class BroadcastNewsView extends StatelessWidget {
     return ViewModelBuilder<BroadcastNewsViewModel>.reactive(
       viewModelBuilder: () => BroadcastNewsViewModel(topic: topic),
       builder: (context, viewModel, child) {
+        final classic = context.sailTheme.isClassic;
+        final fee = SailTextField(
+          controller: viewModel.feeController,
+          hintText: classic ? 'Fee' : 'Fee (optional)',
+          textFieldType: viewModel.feeUnit == BitcoinUnit.btc ? TextFieldType.bitcoin : TextFieldType.number,
+          suffixWidget: Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: SailText.secondary12(viewModel.feeUnit.symbol),
+          ),
+        );
         return SingleChildScrollView(
           child: SailColumn(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -590,47 +624,39 @@ class BroadcastNewsView extends StatelessWidget {
                 hintText: 'First 64 bytes (or until Enter) is the headline',
                 minLines: 9,
               ),
-              SailRow(
-                spacing: SailStyleValues.padding12,
-                children: [
-                  Expanded(
-                    child: SailTextField(
-                      controller: viewModel.urlController,
-                      hintText: 'Link URL (optional)',
-                    ),
-                  ),
-                  SailDropdownButton<int>(
-                    items: [
-                      for (final kind in storyKinds.entries) SailDropdownItem(value: kind.key, label: kind.value),
-                    ],
-                    value: viewModel.subtype,
-                    onChanged: viewModel.setSubtype,
-                  ),
-                ],
-              ),
-              SailRow(
-                spacing: SailStyleValues.padding12,
-                children: [
-                  SailCheckbox(
-                    value: viewModel.nsfw,
-                    onChanged: viewModel.setNsfw,
-                    label: 'NSFW',
-                  ),
-                  Expanded(
-                    child: SailTextField(
-                      controller: viewModel.feeController,
-                      hintText: 'Fee (optional)',
-                      textFieldType: viewModel.feeUnit == BitcoinUnit.btc
-                          ? TextFieldType.bitcoin
-                          : TextFieldType.number,
-                      suffixWidget: Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: SailText.secondary12(viewModel.feeUnit.symbol),
+              if (classic)
+                fee
+              else ...[
+                SailRow(
+                  spacing: SailStyleValues.padding12,
+                  children: [
+                    Expanded(
+                      child: SailTextField(
+                        controller: viewModel.urlController,
+                        hintText: 'Link URL (optional)',
                       ),
                     ),
-                  ),
-                ],
-              ),
+                    SailDropdownButton<int>(
+                      items: [
+                        for (final kind in storyKinds.entries) SailDropdownItem(value: kind.key, label: kind.value),
+                      ],
+                      value: viewModel.subtype,
+                      onChanged: viewModel.setSubtype,
+                    ),
+                  ],
+                ),
+                SailRow(
+                  spacing: SailStyleValues.padding12,
+                  children: [
+                    SailCheckbox(
+                      value: viewModel.nsfw,
+                      onChanged: viewModel.setNsfw,
+                      label: 'NSFW',
+                    ),
+                    Expanded(child: fee),
+                  ],
+                ),
+              ],
               if (viewModel.broadcastError ?? viewModel.inputError case final error?)
                 SailInlineError(error)
               else

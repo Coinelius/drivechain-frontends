@@ -190,11 +190,16 @@ class FeeCoinNewsLargeView extends ViewModelWidget<FeeCoinNewsLargeViewModel> {
     if (phone) {
       return SailColumn(spacing: SailStyleValues.padding16, mainAxisSize: MainAxisSize.min, children: cards);
     }
+    final density = context.sailTheme.chrome.density;
+    // Classic spaces the cards like the homepage spaces its widgets.
+    final gap = context.sailTheme.isClassic
+        ? (density.homepageGap ?? SailStyleValues.padding12) / density.spacingScale
+        : SailStyleValues.padding12;
     return SizedBox(
       height: _largeCardHeight,
       child: SailRow(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: SailStyleValues.padding12,
+        spacing: gap,
         children: [for (final card in cards) Expanded(child: card)],
       ),
     );
