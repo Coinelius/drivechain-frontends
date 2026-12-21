@@ -716,7 +716,7 @@ Future<void> runMainWindow(
   final look = await SailAppLook.load();
   final windowOptions = WindowOptions(
     minimumSize: const Size(400, 400),
-    size: Size(look.style == SailThemeStyle.classic ? classicWindowWidth(look.fontScale) : 1200, 600),
+    size: look.style == SailThemeStyle.classic ? classicWindowSize(look.fontScale) : const Size(1200, 600),
     titleBarStyle: TitleBarStyle.normal,
     title: 'BitWindow',
   );
@@ -759,11 +759,14 @@ Future<void> runMainWindow(
   return runApp(BitwindowApp(log: log, showRoot: showRoot, look: look));
 }
 
-/// The Classic window width at [fontScale]: full Coin News headlines, within the screen.
-double classicWindowWidth(double fontScale) {
+/// Height of a Classic window that shows the whole overview.
+const double classicWindowHeight = 1000;
+
+/// The Classic window size at [fontScale]: full Coin News headlines and the whole overview, within the screen.
+Size classicWindowSize(double fontScale) {
   final display = PlatformDispatcher.instance.displays.firstOrNull;
-  final screen = display == null ? double.infinity : display.size.width / display.devicePixelRatio;
-  return min(max(1200, coinNewsWindowWidth(fontScale)), screen);
+  final screen = display == null ? Size.infinite : display.size / display.devicePixelRatio;
+  return Size(min(max(1200, coinNewsWindowWidth(fontScale)), screen.width), min(classicWindowHeight, screen.height));
 }
 
 /// Runs the app of the chain [launch] names: its window, attached to the daemons of BitWindow.
