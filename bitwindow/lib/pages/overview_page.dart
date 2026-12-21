@@ -49,7 +49,11 @@ class _OverviewPageState extends State<OverviewPage> {
         child: context.sailTheme.isClassic
             ? HomepageHidden(
                 ids: const {'soft_forks'},
-                child: HomepageView(provider: GetIt.I.get<HomepageProvider>(), editButton: false),
+                child: HomepageView(
+                  provider: GetIt.I.get<HomepageProvider>(),
+                  editButton: false,
+                  stretch: const {'coin_news'},
+                ),
               )
             : HomepageView(provider: GetIt.I.get<HomepageProvider>()),
       ),
