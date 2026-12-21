@@ -545,7 +545,7 @@ class FeeCoinNewsTable extends StatelessWidget {
     final classic = context.sailTheme.isClassic;
     // Classic shows a story once a block holds it.
     final entries = classic ? this.entries.where((story) => !story.pending).toList() : this.entries;
-    final faint = classic ? context.sailTheme.colors.textSecondary : null;
+    final faint = classic ? context.sailTheme.colors.textTertiary : null;
 
     if (stacked || SailStyleValues.phoneLayout(context)) {
       return SailSkeletonizer(
