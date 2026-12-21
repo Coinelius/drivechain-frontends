@@ -42,7 +42,7 @@ class RecordingMisc extends MockMiscAPI {
   }
 
   final chain = [
-    Topic(topic: 'a1a1a1a1', name: 'Saved Topic', confirmed: true),
+    Topic(topic: 'a1a1a1a1', name: 'Saved Topic', confirmed: true, retentionDays: 7),
     Topic(topic: 'a3a3a3a3', name: 'Waiting Topic'),
     Topic(topic: 'c3c3c3c3', name: 'Other Topic', confirmed: true),
   ];
@@ -161,6 +161,20 @@ void main() {
 
     expect(find.textContaining('Could not read the topics'), findsNothing);
     expect(find.text('Saved Topic'), findsOneWidget);
+  });
+
+  testWidgets('Your Topics shows how long each topic keeps its stories', (tester) async {
+    await open(tester);
+
+    expect(find.text('Retention'), findsOneWidget);
+    expect(find.text('7 days'), findsOneWidget);
+    expect(find.text('Forever'), findsOneWidget);
+  });
+
+  test('a retention of 0 keeps stories forever', () {
+    expect(retentionText(0), 'Forever');
+    expect(retentionText(1), '1 day');
+    expect(retentionText(7), '7 days');
   });
 
   testWidgets('Your Topics shows Pending in the readable orange of the theme', (tester) async {

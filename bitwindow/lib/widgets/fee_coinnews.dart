@@ -543,6 +543,9 @@ class FeeCoinNewsTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final formatter = GetIt.I<FormatterProvider>();
     final classic = context.sailTheme.isClassic;
+    // Classic shows a story once a block holds it.
+    final entries = classic ? this.entries.where((story) => !story.pending).toList() : this.entries;
+    final faint = classic ? context.sailTheme.colors.textSecondary : null;
 
     if (stacked || SailStyleValues.phoneLayout(context)) {
       return SailSkeletonizer(
@@ -584,8 +587,9 @@ class FeeCoinNewsTable extends StatelessWidget {
               SailTableCell(
                 value: classic ? compactSats(entry.feeSats.toInt()) : formatter.formatSats(entry.feeSats.toInt()),
                 hugContent: true,
+                textColor: faint,
               ),
-              SailTableCell(value: storyTime(entry, (time) => formatTime(time)), hugContent: true),
+              SailTableCell(value: storyTime(entry, (time) => formatTime(time)), hugContent: true, textColor: faint),
               if (topicLabel case final label?)
                 SailTableCell(
                   value: label(entry.topic),

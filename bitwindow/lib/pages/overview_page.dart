@@ -946,6 +946,13 @@ SailTableCell _topicNameCell(Topic topic) => topic.name.characters.length <= top
         child: SailText.primary13(topic.name, overflow: TextOverflow.ellipsis),
       );
 
+/// How long a topic keeps its stories: "7 days", or "Forever" for 0.
+String retentionText(int days) => switch (days) {
+  <= 0 => 'Forever',
+  1 => '1 day',
+  _ => '$days days',
+};
+
 class _YourTopicsTab extends StatelessWidget {
   final ManageNewsSubscriptionsViewModel viewModel;
 
@@ -953,6 +960,7 @@ class _YourTopicsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final classic = context.sailTheme.isClassic;
     return SailColumn(
       spacing: SailStyleValues.padding16,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -961,10 +969,11 @@ class _YourTopicsTab extends StatelessWidget {
         Expanded(
           child: SailTable(
             getRowId: (index) => viewModel.topics[index].topic,
-            phoneColumns: const [0, 2],
+            phoneColumns: classic ? const [0, 3] : const [0, 2],
             headerBuilder: (context) => [
               const SailTableHeaderCell(name: 'Name'),
               const SailTableHeaderCell(name: 'Identifier'),
+              if (classic) const SailTableHeaderCell(name: 'Retention'),
               const SailTableHeaderCell(name: 'Status'),
             ],
             rowBuilder: (context, row, selected) {
@@ -972,6 +981,7 @@ class _YourTopicsTab extends StatelessWidget {
               return [
                 _topicNameCell(topic),
                 SailTableCell(value: topic.topic, monospace: true),
+                if (classic) SailTableCell(value: retentionText(topic.retentionDays), hugContent: true),
                 SailTableCell(
                   value: topic.confirmed ? 'Confirmed' : 'Pending',
                   textColor: topic.confirmed ? context.sailTheme.colors.success : context.sailTheme.colors.orange,

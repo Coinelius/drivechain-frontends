@@ -72,17 +72,54 @@ void main() {
     expect(storyTime(confirmed, formatTime), formatTime(mined));
   });
 
-  testWidgets('the fee table shows Pending in place of the time of a story in the mempool', (tester) async {
+  testWidgets('Modern: the fee table shows Pending in place of the time of a story in the mempool', (tester) async {
     await tester.pumpSailPage(
       SizedBox(
         width: 700,
         height: 300,
         child: FeeCoinNewsTable(emptyText: 'No stories yet.', entries: [pending], loading: false),
       ),
+      style: SailThemeStyle.bitwindowV2,
     );
     await tester.pumpAndSettle();
 
     expect(find.text('Pending'), findsOneWidget);
     expect(find.text(formatTime(seen)), findsNothing);
+  });
+
+  testWidgets('Classic: a story shows once a block holds it, with its fee and time in grey', (tester) async {
+    SailStyleValues.phoneLayoutOverride = false;
+    addTearDown(() => SailStyleValues.phoneLayoutOverride = null);
+    await tester.pumpSailPage(
+      SizedBox(
+        width: 700,
+        height: 300,
+        child: FeeCoinNewsTable(emptyText: 'No stories yet.', entries: [pending], loading: false),
+      ),
+      style: SailThemeStyle.classic,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('QA pending story'), findsNothing);
+    expect(find.text('No stories yet.'), findsOneWidget);
+
+    await tester.pumpSailPage(
+      SizedBox(
+        width: 700,
+        height: 300,
+        child: FeeCoinNewsTable(emptyText: 'No stories yet.', entries: [pending, confirmed], loading: false),
+      ),
+      style: SailThemeStyle.classic,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('QA pending story'), findsOneWidget);
+    expect(find.text('Pending'), findsNothing);
+    final grey = SailTheme.of(tester.element(find.text('QA pending story'))).colors.textSecondary;
+    SailTableCell cell(String value) =>
+        tester.widget(find.byWidgetPredicate((w) => w is SailTableCell && w.value == value));
+    expect(cell('3000').textColor, grey);
+    expect(cell(formatTime(mined)).textColor, grey);
+    expect(cell('QA pending story').textColor, isNull);
   });
 }
