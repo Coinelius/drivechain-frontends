@@ -80,7 +80,7 @@ void main() {
       await pump(tester, (_) {});
 
       expect(find.byType(SailTable), findsOneWidget);
-      expect(find.text('Fees'), findsOneWidget);
+      expect(find.text('Fee'), findsOneWidget);
     });
   });
 

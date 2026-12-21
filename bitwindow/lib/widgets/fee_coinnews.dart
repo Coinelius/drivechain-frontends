@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:bitwindow/env.dart';
 import 'package:bitwindow/main.dart';
 import 'package:bitwindow/pages/overview_page.dart';
+import 'package:bitwindow/utils/compact_number.dart';
 import 'package:bitwindow/providers/news_provider.dart';
 import 'package:bitwindow/widgets/soft_forks_widget.dart';
 import 'package:bitwindow/widgets/chain_activity.dart';
@@ -238,7 +239,7 @@ class _TopicCard extends StatelessWidget {
           loading: loading,
           shrinkWrap: phone,
           topicLabel: topicLabel,
-          stacked: true,
+          stacked: !context.sailTheme.isClassic,
           onArticleSelected: (news) => showCoinNewsArticle(context, news),
         );
     return SailCard(
@@ -541,6 +542,7 @@ class FeeCoinNewsTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final formatter = GetIt.I<FormatterProvider>();
+    final classic = context.sailTheme.isClassic;
 
     if (stacked || SailStyleValues.phoneLayout(context)) {
       return SailSkeletonizer(
@@ -571,15 +573,18 @@ class FeeCoinNewsTable extends StatelessWidget {
           getRowId: (index) => index.toString(),
           phoneColumns: const [2, 1],
           headerBuilder: (context) => [
-            const SailTableHeaderCell(name: 'Fees'),
+            SailTableHeaderCell(name: classic ? 'Fee' : 'Fees'),
             const SailTableHeaderCell(name: 'Time'),
             if (topicLabel != null) const SailTableHeaderCell(name: 'Topic'),
-            const SailTableHeaderCell(name: 'Headline'),
+            SailTableHeaderCell(name: classic ? 'News' : 'Headline'),
           ],
           rowBuilder: (context, row, selected) {
             final entry = entries[row];
             return [
-              SailTableCell(value: formatter.formatSats(entry.feeSats.toInt()), hugContent: true),
+              SailTableCell(
+                value: classic ? compactSats(entry.feeSats.toInt()) : formatter.formatSats(entry.feeSats.toInt()),
+                hugContent: true,
+              ),
               SailTableCell(value: storyTime(entry, (time) => formatTime(time)), hugContent: true),
               if (topicLabel case final label?)
                 SailTableCell(

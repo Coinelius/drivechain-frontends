@@ -11,6 +11,7 @@ import 'package:bitwindow/pages/explorer/load_transaction_dialog.dart';
 import 'package:bitwindow/providers/blockchain_provider.dart';
 import 'package:bitwindow/providers/news_provider.dart';
 import 'package:bitwindow/routing/router.dart';
+import 'package:bitwindow/utils/compact_number.dart';
 import 'package:bitwindow/utils/error_text.dart';
 import 'package:bitwindow/utils/explorer_url.dart';
 import 'package:bitwindow/utils/web_link.dart';
@@ -318,6 +319,7 @@ class _LatestTransactionTableState extends State<LatestTransactionTable> {
   Widget build(BuildContext context) {
     final entries = sortedInChainOrder(widget.entries, compare);
     final phone = SailStyleValues.phoneLayout(context);
+    final classic = context.sailTheme.isClassic;
     return SailTable(
       getRowId: (index) => entries[index].txid,
       phoneColumns: const [0, 1, 4],
@@ -327,7 +329,7 @@ class _LatestTransactionTableState extends State<LatestTransactionTable> {
           onSort: () => onSort('time'),
         ),
         SailTableHeaderCell(
-          name: 'Fee',
+          name: classic ? 'sats' : 'Fee',
           onSort: () => onSort('fee'),
         ),
         SailTableHeaderCell(
@@ -347,7 +349,10 @@ class _LatestTransactionTableState extends State<LatestTransactionTable> {
         final entry = entries[row];
         return [
           SailTableCell(value: formatTime(entry.time.toDateTime())),
-          SailTableCell(value: entry.feeSats.toString(), hugContent: phone),
+          SailTableCell(
+            value: classic ? compactSats(entry.feeSats.toInt()) : entry.feeSats.toString(),
+            hugContent: phone || classic,
+          ),
           SailTableCell(value: shortHash(entry.txid), copyValue: entry.txid),
           SailTableCell(value: entry.virtualSize.toString()),
           SailTableCell(
@@ -443,6 +448,7 @@ class _LatestBlocksTableState extends State<LatestBlocksTable> {
   @override
   Widget build(BuildContext context) {
     final blocks = sortedInChainOrder(widget.blocks, compare);
+    final classic = context.sailTheme.isClassic;
     return SailTable(
       getRowId: (index) => blocks[index].hash,
       phoneColumns: const [0, 1, 4],
@@ -457,7 +463,7 @@ class _LatestBlocksTableState extends State<LatestBlocksTable> {
         final entry = blocks[row];
         return [
           SailTableCell(value: formatTime(entry.blockTime.toDateTime())),
-          SailTableCell(value: entry.height.toString()),
+          SailTableCell(value: classic ? withCommas(entry.height) : entry.height.toString()),
           SailTableCell(value: shortHash(entry.hash), copyValue: entry.hash),
           SailTableCell(value: entry.txCount.toString()),
           SailTableCell(value: entry.hasPool() ? entry.pool.name : ''),

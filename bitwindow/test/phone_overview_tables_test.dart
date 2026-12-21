@@ -66,17 +66,17 @@ void main() {
       );
     }
 
-    for (final value in ['8601', '123456', '1022811', timeText]) {
+    for (final value in ['8601', '1.23e5', '1022811', timeText]) {
       expectOneLine(value);
     }
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('on the desktop the latest transactions keep their stretched columns', (tester) async {
+  testWidgets('on the desktop the fee column hugs its compact value, and the height stretches', (tester) async {
     SailStyleValues.phoneLayoutOverride = false;
     await pumpTable(tester, 1200);
 
-    expect(cellWidth(tester, '141'), greaterThan(56));
+    expect(cellWidth(tester, '141'), lessThanOrEqualTo(56));
     expect(cellWidth(tester, '1022811'), greaterThan(76));
   });
 

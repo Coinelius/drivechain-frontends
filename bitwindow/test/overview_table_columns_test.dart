@@ -100,10 +100,11 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byType(SailRowMenuButton), findsNothing, reason: 'right click opens the menu');
+        final height = style == SailThemeStyle.classic ? '1,022,814' : '1022814';
 
-        await tester.tap(find.text('1022814'));
+        await tester.tap(find.text(height));
         await tester.pump(kDoubleTapMinTime);
-        await tester.tap(find.text('1022814'));
+        await tester.tap(find.text(height));
         await tester.pumpAndSettle();
         expect(opened.single.$1, SubWindowTypes.blockExplorerId);
         expect(opened.single.$2, {'block_hash': blockHash});
