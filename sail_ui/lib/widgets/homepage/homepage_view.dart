@@ -16,6 +16,9 @@ class HomepageView extends StatefulWidget {
   /// column at the right.
   final bool halvesRight;
 
+  /// False leaves out the Edit homepage button under the widgets.
+  final bool editButton;
+
   static const double sideColumnWidth = 400;
   static const double rightColumnWidth = 380;
 
@@ -24,6 +27,7 @@ class HomepageView extends StatefulWidget {
     required this.provider,
     this.sideColumns = false,
     this.halvesRight = false,
+    this.editButton = true,
   });
 
   @override
@@ -56,17 +60,19 @@ class _HomepageViewState extends State<HomepageView> {
       builder: (context, _) {
         final provider = widget.provider;
         final editing = provider.editing;
-        final editButton = Center(
-          child: SailButton(
-            key: const Key('HomepageEdit'),
-            label: 'Edit homepage',
-            variant: ButtonVariant.outline,
-            small: true,
-            skipLoading: true,
-            disabled: !provider.ready,
-            onPressed: () async => provider.startEdit(),
-          ),
-        );
+        final editButton = !widget.editButton
+            ? null
+            : Center(
+                child: SailButton(
+                  key: const Key('HomepageEdit'),
+                  label: 'Edit homepage',
+                  variant: ButtonVariant.outline,
+                  small: true,
+                  skipLoading: true,
+                  disabled: !provider.ready,
+                  onPressed: () async => provider.startEdit(),
+                ),
+              );
         return LayoutBuilder(
           builder: (context, constraints) {
             if (!editing && constraints.maxHeight.isFinite && constraints.maxHeight >= _minFilledHeight) {
@@ -82,7 +88,7 @@ class _HomepageViewState extends State<HomepageView> {
     );
   }
 
-  Widget _scrolledRows(BuildContext context, bool editing, Widget editButton) {
+  Widget _scrolledRows(BuildContext context, bool editing, Widget? editButton) {
     final provider = widget.provider;
     final gap = _gap(context);
     return Column(
@@ -98,7 +104,7 @@ class _HomepageViewState extends State<HomepageView> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ..._rows(context, editing),
-                  if (!editing) editButton,
+                  if (!editing) ?editButton,
                 ],
               ),
             ),
@@ -123,7 +129,7 @@ class _HomepageViewState extends State<HomepageView> {
 
   /// The side-column layout with the full-width widgets stretched to the page height, so the tables
   /// do not scroll the page. Null when the layout does not apply or the page is too short for it.
-  Widget? _filledSideColumns(BuildContext context, Widget editButton) {
+  Widget? _filledSideColumns(BuildContext context, Widget? editButton) {
     if (!widget.sideColumns || SailStyleValues.phoneLayout(context)) {
       return null;
     }

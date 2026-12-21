@@ -209,8 +209,11 @@ class FeeCoinNewsLargeView extends ViewModelWidget<FeeCoinNewsLargeViewModel> {
 /// Both cards share one height, so their tables line up.
 const double _largeCardHeight = 300;
 
+/// The Classic grey of Coin News Fee and Time: the hint grey a fifth of the way to the card.
+Color coinNewsFaint(SailColor colors) => Color.lerp(colors.textTertiary, colors.backgroundSecondary, 0.2)!;
+
 /// The Classic window width that shows a full headline in both Coin News cards at [fontScale].
-double coinNewsWindowWidth(double fontScale) => 240 + 1280 * fontScale;
+double coinNewsWindowWidth(double fontScale) => 240 + 1360 * fontScale;
 
 /// One topic of the large Coin News widget: a card with its head over its stories.
 class _TopicCard extends StatelessWidget {
@@ -553,7 +556,7 @@ class FeeCoinNewsTable extends StatelessWidget {
     final classic = context.sailTheme.isClassic;
     // Classic shows a story once a block holds it.
     final entries = classic ? this.entries.where((story) => !story.pending).toList() : this.entries;
-    final faint = classic ? context.sailTheme.colors.textTertiary : null;
+    final faint = classic ? coinNewsFaint(context.sailTheme.colors) : null;
 
     if (stacked || SailStyleValues.phoneLayout(context)) {
       return SailSkeletonizer(

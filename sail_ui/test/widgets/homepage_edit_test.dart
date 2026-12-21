@@ -45,7 +45,12 @@ class _MemoryHomepageProvider extends HomepageProvider {
 
 List<String> _ids(List<HomepageWidgetConfig> widgets) => [for (final w in widgets) w.widgetId];
 
-Future<_MemoryHomepageProvider> _pump(WidgetTester tester, {SailThemeStyle style = SailThemeStyle.classic}) async {
+Future<_MemoryHomepageProvider> _pump(
+  WidgetTester tester, {
+  SailThemeStyle style = SailThemeStyle.classic,
+  Widget Function(HomepageView view)? wrap,
+  bool editButton = true,
+}) async {
   await tester.binding.setSurfaceSize(const Size(1600, 1200));
   addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -69,7 +74,7 @@ Future<_MemoryHomepageProvider> _pump(WidgetTester tester, {SailThemeStyle style
       home: Scaffold(
         body: Padding(
           padding: const EdgeInsets.all(SailStyleValues.padding12),
-          child: HomepageView(provider: provider),
+          child: (wrap ?? (view) => view)(HomepageView(provider: provider, editButton: editButton)),
         ),
       ),
     ),
@@ -130,6 +135,18 @@ void main() {
       expect(blocks.left - news.right, gap);
     });
   }
+
+  testWidgets('a homepage without the edit button and with a hidden widget leaves both out', (tester) async {
+    await _pump(
+      tester,
+      editButton: false,
+      wrap: (view) => HomepageHidden(ids: const {'blocks'}, child: view),
+    );
+
+    expect(find.byKey(const Key('HomepageEdit')), findsNothing);
+    expect(find.byKey(const ValueKey('HomepageWidget-blocks')), findsNothing);
+    expect(find.byKey(const ValueKey('HomepageWidget-news')), findsOneWidget);
+  });
 
   testWidgets('edit homepage starts edit mode, and done saves and ends it', (tester) async {
     final provider = await _pump(tester);

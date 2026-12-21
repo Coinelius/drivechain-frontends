@@ -45,7 +45,8 @@ void main() {
           topic: topic,
           headline: headline,
           feeSats: Int64(300000),
-          createTime: Timestamp.fromDateTime(DateTime(2026, 12, 14, 3, 27)),
+          // The widest time: a story of an earlier year.
+          createTime: Timestamp.fromDateTime(DateTime(DateTime.now().year - 1, 12, 31, 23, 59)),
         ),
     ];
     provider.initialized = true;

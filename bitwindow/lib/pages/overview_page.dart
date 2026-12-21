@@ -45,7 +45,14 @@ class _OverviewPageState extends State<OverviewPage> {
     final tabs = TabsRouterScope.of(context, watch: true)?.controller;
     return TickerMode(
       enabled: tabs == null || tabs.current.name == OverviewRoute.name,
-      child: QtPage(child: HomepageView(provider: GetIt.I.get<HomepageProvider>())),
+      child: QtPage(
+        child: context.sailTheme.isClassic
+            ? HomepageHidden(
+                ids: const {'soft_forks'},
+                child: HomepageView(provider: GetIt.I.get<HomepageProvider>(), editButton: false),
+              )
+            : HomepageView(provider: GetIt.I.get<HomepageProvider>()),
+      ),
     );
   }
 }

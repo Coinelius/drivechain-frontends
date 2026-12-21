@@ -115,7 +115,8 @@ void main() {
 
     expect(find.text('QA pending story'), findsOneWidget);
     expect(find.text('Pending'), findsNothing);
-    final grey = SailTheme.of(tester.element(find.text('QA pending story'))).colors.textTertiary;
+    final grey = coinNewsFaint(SailTheme.of(tester.element(find.text('QA pending story'))).colors);
+    expect(grey.toARGB32(), 0xff999999);
     SailTableCell cell(String value) =>
         tester.widget(find.byWidgetPredicate((w) => w is SailTableCell && w.value == value));
     expect(cell('3000').textColor, grey);
