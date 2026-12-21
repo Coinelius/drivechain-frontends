@@ -192,6 +192,21 @@ void main() {
     return model;
   }
 
+  testWidgets('the Overview fits the height the wallet page keeps for its tabs', (tester) async {
+    // The tab bar and its padding take 60 of the kept height.
+    final model = await pumpOverview(tester, size: const Size(1176, walletTabsMinHeight - 60));
+
+    expect(tester.takeException(), isNull);
+    model.dispose();
+  });
+
+  test('the claim card leaves the tabs their height, and keeps its own on a short window', () {
+    expect(claimCardMaxHeight(500), 180);
+    expect(claimCardMaxHeight(400), claimCardMinHeight);
+    expect(claimCardMaxHeight(100), 100);
+    expect(claimCardMaxHeight(double.infinity), double.infinity);
+  });
+
   testWidgets('the strip shows the stats and the Send and Receive buttons', (tester) async {
     final model = await pumpOverview(tester);
 
