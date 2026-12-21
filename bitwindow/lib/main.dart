@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:auto_updater/auto_updater.dart';
 import 'package:sidechain_core/gen/walletmanager/v1/walletmanager.pb.dart' as wmpb;
@@ -60,6 +62,7 @@ import 'package:bitwindow/services/daemon_warm_up.dart';
 import 'package:bitwindow/widgets/address_list.dart';
 import 'package:bitwindow/widgets/backend_swap.dart';
 import 'package:bitwindow/widgets/chain_rail.dart';
+import 'package:bitwindow/widgets/fee_coinnews.dart' show coinNewsWindowWidth;
 import 'package:bitwindow/widgets/datadir_network_notice.dart';
 import 'package:bitwindow/widgets/coinnews_window.dart';
 import 'package:bitwindow/widgets/converter_window.dart';
@@ -710,14 +713,13 @@ Future<void> runMainWindow(
     ),
   );
 
-  const windowOptions = WindowOptions(
-    minimumSize: Size(400, 400),
-    size: Size(1200, 600),
+  final look = await SailAppLook.load();
+  final windowOptions = WindowOptions(
+    minimumSize: const Size(400, 400),
+    size: Size(look.style == SailThemeStyle.classic ? classicWindowWidth(look.fontScale) : 1200, 600),
     titleBarStyle: TitleBarStyle.normal,
     title: 'BitWindow',
   );
-
-  final look = SailAppLook.load();
   if (hasDesktopWindow) {
     await windowManager.ensureInitialized();
     await windowManager.waitUntilReadyToShow(windowOptions, () async {
@@ -754,7 +756,14 @@ Future<void> runMainWindow(
     });
   }
 
-  return runApp(BitwindowApp(log: log, showRoot: showRoot, look: await look));
+  return runApp(BitwindowApp(log: log, showRoot: showRoot, look: look));
+}
+
+/// The Classic window width at [fontScale]: full Coin News headlines, within the screen.
+double classicWindowWidth(double fontScale) {
+  final display = PlatformDispatcher.instance.displays.firstOrNull;
+  final screen = display == null ? double.infinity : display.size.width / display.devicePixelRatio;
+  return min(max(1200, coinNewsWindowWidth(fontScale)), screen);
 }
 
 /// Runs the app of the chain [launch] names: its window, attached to the daemons of BitWindow.

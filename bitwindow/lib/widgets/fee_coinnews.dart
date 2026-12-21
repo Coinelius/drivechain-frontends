@@ -209,6 +209,9 @@ class FeeCoinNewsLargeView extends ViewModelWidget<FeeCoinNewsLargeViewModel> {
 /// Both cards share one height, so their tables line up.
 const double _largeCardHeight = 300;
 
+/// The Classic window width that shows a full headline in both Coin News cards at [fontScale].
+double coinNewsWindowWidth(double fontScale) => 240 + 1280 * fontScale;
+
 /// One topic of the large Coin News widget: a card with its head over its stories.
 class _TopicCard extends StatelessWidget {
   final List<Widget> head;
